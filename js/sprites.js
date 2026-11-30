@@ -22,85 +22,164 @@
   };
 
   /* ================= ГЕРОЙ =================
-     Хлопчик з фото: світле волосся з чубчиком, сіра футболка з принтом,
-     джинсові шорти з червоним ярличком, кросівки. Ширина 16, висота 31.  */
+     Устим у реалістичніших пропорціях: світле волосся з чубчиком, обличчя з тінями,
+     футболка з принтом, джинсові шорти з червоним ярличком, кросівки.
+     Тіло 20x41, полотно 24x47 (зверху й з боків — місце для шапок). Руки малюються окремо. */
   const HERO = [
-    '.....oooooo.....',
-    '...ooHHHHHHoo...',
-    '..oHHLLHHHHHHo..',
-    '..oHLLHHHHHHHo..',
-    '.oHHHHHHHHHHhHo.',
-    '.oHHHhHHHHHhHho.',
-    '.ohHHSHHSHHSHho.',
-    '.osSSSSSSSSSSso.',
-    '.oSSWESSSSWESSo.',
-    'SoSSEESSSSEESSoS',
-    '.osrSSSsSSSSrso.',
-    '.osSSMSSSSMSSso.',
-    '..osSSMMMMSSso..',
-    '...oosSSSSsoo...',
-    '.....osSSso.....',
-    '..ooTTTTTTTToo..',
-    '.oTTTTTTTTTTTTo.',
-    '.otTPPTpTTPPTto.',
-    '.otTPTpppTPTTto.',
-    '.otTPPTpTPPTTto.',
-    '.otTPTpTpPTPTto.',
-    '.otTTTTTTTTTTto.',
-    '..otTTTTTTTTto..',
-    '..oJJJJJJJJJJo..',
-    '..oJJJJJJJJRJo..',
-    '..ojJJJjjJJJjo..',
-    '..oJJJJooJJJJo..',
-    '...osSo..osSo...',
-    '...oSSo..oSSo...',
-    '..oKKKo..oKKKo..',
-    '..okkKKo.okkKKo.'
+    '.......oooooo.......',
+    '.....ooHLLHHHoo.....',
+    '....oHLLHHHHHHHo....',
+    '...oHLHHHHHHHHHHo...',
+    '..oHHHhHHHhHHHhHHo..',
+    '..ohHhHHhHHhHHhHho..',
+    '..ohhSHhSSHhSShhdo..',
+    '..odSSBBSSSSBBSSdo..',
+    '.oSsSWESSSSSWESSso..',
+    '.osSSSSSSSSrSSSSso..',
+    '..osScSSSSSSSScSo...',
+    '...osSSMSSSSMSso....',
+    '...osSSSMMMMSSso....',
+    '....oosSSSSSsoo.....',
+    '......osSSSso.......',
+    '....ooTTusSuTToo....',
+    '...oTTTTTuuTTTTTo...',
+    '..oTTTTTTTTTTTTTto..',
+    '..otTTPPTpTTPPTTto..',
+    '..otTTPTPpppPTPTto..',
+    '..otTTPPTTpTTPPTto..',
+    '..otTTPTPpTpPTPTto..',
+    '..otTTTTTTTTTTTTto..',
+    '..otTTTTTTTTTTTtto..',
+    '..otuTTTTTTTTTTuto..',
+    '..oJJJJJJgJJJJJJJo..',
+    '..oJjJJJJgJJJJRJJo..',
+    '..okJJJJJgJJJJJJjo..',
+    '..ojJJJJJoJJJJJJjo..',
+    '..okjJJJko.okJJJko..',
+    '...okkkko...okkkko..',
+    '....oSSo....oSSo....',
+    '....oSso....oSso....',
+    '....oSso....oSso....',
+    '....oSSo....oSSo....',
+    '....oSso....oSso....',
+    '....oSso....oSso....',
+    '....oQQo....oQQo....',
+    '...oKKKKo..oKKKKo...',
+    '...oKzKKKo.oKzKKKo..',
+    '...owwwwwo.owwwwwo..'
   ];
-  const HERO_PAL = {
-    o: '#2a1c16', H: '#f1d27a', h: '#c99d3e', L: '#fff3b8',
-    S: '#f6caa6', s: '#d9a27c', r: '#f2a08e', E: '#2b3a5e', W: '#ffffff', M: '#b5524a',
-    T: '#adb1b8', t: '#8a8e96', P: '#5d616e', p: '#f7f7f7',
-    J: '#4f7cc0', j: '#3a5f9a', R: '#d9483b', K: '#3a3a46', k: '#ececec'
+  const BASE_PAL = {
+    o: '#2a1a14', H: '#e6c066', h: '#b98c3a', L: '#fbe6a2', d: '#8a6428',
+    S: '#f2c4a0', s: '#d99c78', r: '#c07e60', c: '#efa088', E: '#33405e', W: '#f8f4f0', B: '#a9802e', M: '#a84a40',
+    J: '#4d79bb', j: '#3b5f99', k: '#2c4878', g: '#86a8dc', R: '#d34a3c',
+    Q: '#ececec', K: '#3a3a46', z: '#5a5a70', w: '#e2e2e2'
   };
-  const WINTER_PAL = Object.assign({}, HERO_PAL, { T: '#d8473c', t: '#a3322b', P: '#f4f4f4', p: '#ffd23f', J: '#2f3a58', j: '#232c44', R: '#2f3a58', K: '#4a2c1c', k: '#6a4430' });
-  const HAT_WINTER = [
-    '......oYYo......',
-    '....ooBBBBoo....',
-    '...oBBbBBBbBo...',
-    '..oBBBBBBBBBBo..',
-    '.oBbBBBbBBBbBBo.',
-    '.oYYYYYYYYYYYYo.',
-    '.ohYYYYYYYYYYho.'
-  ];
-  const HAT_PARTY = [
-    '.......oo.......',
-    '......oYYo......',
-    '.......oo.......',
-    '......oPPo......',
-    '......oPYo......',
-    '.....oPPPPo.....',
-    '.....oYPPYo.....',
-    '....oPPPPPPo....',
-    '....oPYPPYPo....'
-  ];
-  const HAT_PAL = { o: '#2a1c16', B: '#3b6fd4', b: '#2b55a8', Y: '#ffd23f', P: '#ff5d8f', h: '#c99d3e' };
-  S.HERO_W = 16;
-  S.HERO_H = 31;
-  S.HERO_PAD = 9; // запас зверху для шапок
-  S.hero = {};
-  S.buildHero = () => {
-    const mk = (pal, hat) => {
-      const [c, g] = U.canvas(16, S.HERO_H + S.HERO_PAD);
-      g.drawImage(S.fromMap(HERO, pal), 0, S.HERO_PAD);
-      if (hat === 'winter') g.drawImage(S.fromMap(HAT_WINTER, HAT_PAL), 0, S.HERO_PAD - 1);
-      if (hat === 'party') g.drawImage(S.fromMap(HAT_PARTY, HAT_PAL), 0, 0);
-      return c;
-    };
-    S.hero.base = mk(HERO_PAL);
-    S.hero.winter = mk(WINTER_PAL, 'winter');
-    S.hero.party = mk(HERO_PAL, 'party');
-    S.heroPal = { base: HERO_PAL, winter: WINTER_PAL, party: HERO_PAL };
+  const WINTER_LEGS = { J: '#2f3a58', j: '#232c44', k: '#1a2034', g: '#3a4a6a', R: '#2f3a58', Q: '#5a3a24', K: '#4a2c1c', z: '#6a4430', w: '#2a1a10' };
+  // Одяг: кольори для T t u (тканина) і P p (принт) або функція-візерунок
+  const SHIRTS = {
+    grey: { T: '#aeb2b9', t: '#8b8f97', u: '#6e727a', P: '#555a66', p: '#f0f0f0' },
+    blue: { T: '#4f86d6', t: '#3a68ad', u: '#2b4f86', P: '#dfe9ff', p: '#ffd23f' },
+    green: { T: '#5aa65a', t: '#438843', u: '#316a31', P: '#e8f4d0', p: '#ffffff' },
+    yellow: { T: '#f2c84a', t: '#d0a632', u: '#a8821e', P: '#7a4a1a', p: '#ffffff' },
+    gold: { T: '#ffd23f', t: '#e0a820', u: '#b07a10', P: '#fff4b0', p: '#ffffff' },
+    jacket: { T: '#d8473c', t: '#a3322b', u: '#7a241f', P: '#f4f4f4', p: '#ffd23f' },
+    stripes: (ch, x, y) => { const b = y % 2 ? '#2a4a9a' : '#f2f2f2'; return ch === 't' || ch === 'u' ? U.shade(b, -0.18) : b; },
+    plaid: (ch, x, y) => { const a = ((x >> 1) + (y >> 1)) % 2, l = x % 4 === 0 || y % 4 === 0; const b = l ? '#1e1a1a' : a ? '#c8362c' : '#9a2a24'; return ch === 't' || ch === 'u' ? U.shade(b, -0.2) : b; },
+    camo: (ch, x, y) => { const c = ['#5a6a3a', '#3e4a2a', '#7a7a4a', '#2e3420'][Math.floor(U.hash(x >> 1, y >> 1, 5) * 4)]; return ch === 'u' ? U.shade(c, -0.2) : c; },
+    vyshyvanka: { T: '#f6f4ee', t: '#d8d2c4', u: '#b4ac9c', P: '#c8282a', p: '#1a1a1a' }
+  };
+  S.shirtBase = (id) => { const s = SHIRTS[id] || SHIRTS.grey; return typeof s === 'function' ? s('T', 3, 2) : s.T; };
+  const HP = { o: '#2a1a14', C: '#d8392f', c: '#a82a22', V: '#9a241e', P: '#c8b98a', p: '#7a6a4a', R: '#c8282a', w: '#ffffff', U: '#6a4a30', u: '#4f3622', F: '#ece2d0', f: '#c8bca8', Y: '#e8c878', y: '#c8a050', W: '#f4f4f4', K: '#1e2230', B: '#3ab0ff', G: '#ffd23f', g: '#d89a1a', r: '#ff3b5c' };
+  const HATS = {
+    cap_red: { y: 4, pal: {}, rows: ['........oooooo..........', '......ooCCCCCCoo........', '.....oCCCCCCCCCCo.......', '....oCCCCCcCCCCCCo......', '....oCCCCCCCCCCCCCo.....', '....occcccccccccccoooo..', '....ooooooooooooooVVVVo.', '..................oooo..'] },
+    cap_blue: { y: 4, pal: { C: '#3a6fd4', c: '#2a52a0', V: '#22448a' }, rows: null },
+    panama: { y: 3, pal: {}, rows: ['........oooooooo........', '.......oPPPPPPPPo.......', '......oPPPPPPPPPPo......', '.....oPPPPPPPPPPPPo.....', '.....oppppppppppppo.....', '...ooPPPPPPPPPPPPPPoo...', '..oPPPPPPPPPPPPPPPPPPo..', '...oooooooooooooooooo...'] },
+    bandana: { y: 4, pal: {}, rows: ['........oooooooo........', '......ooRRRRRRRRoo......', '.....oRRwRRRRwRRRRo.....', '....oRRRRRRwRRRRRRRo....', '..ooRRoRRRRRRRRRRRRo....', '.oRRo.oooooooooooooo....', '..oo....................'] },
+    ushanka: { y: 3, pal: {}, rows: ['........oooooooo........', '......ooUUUUUUUUoo......', '.....oUUUuUUUUuUUUo.....', '....oUUUUUUUUUUUUUUo....', '...oFFFFFFFFFFFFFFFFo...', '...oFfFFFfFFFFfFFFfFo...', '...oFFo..........oFFo...', '...oFFo..........oFFo...', '...oFfo..........oFfo...', '...oFFo..........oFFo...', '...oFFo..........oFFo...', '....oo............oo....'] },
+    straw: { y: 4, pal: { R: '#b8322a' }, rows: ['.........oooooo.........', '........oYYYYYYo........', '.......oYyYYYYyYo.......', '.......oRRRRRRRRo.......', '.oooooYYYYYYYYYYYYooooo.', 'oYYyYYYYYyYYYYYyYYYYyYYo', '.oooooooooooooooooooooo.'] },
+    captain: { y: 4, pal: {}, rows: ['.......oooooooooo.......', '......oWWWWWWWWWWo......', '.....oWWWWWGWWWWWWo.....', '.....oWWWWGGGWWWWWo.....', '.....oKKKKKKKKKKKKo.....', '.....ooooooooooooKKKo...', '................oooo....'] },
+    crown: { y: 3, pal: {}, rows: ['.......G...G...G........', '......oGo.oGo.oGo.......', '......oGGoGrGoGGo.......', '......oGGGGGGGGGo.......', '......oGBGGrGGBGo.......', '......oggggggggggo......'.slice(0, 24), '.......oooooooooo.......'] }
+  };
+  HATS.cap_blue.rows = HATS.cap_red.rows;
+  S.HERO_W = 24;
+  S.HERO_H = 41;
+  S.HERO_PAD = 6;
+  S.HERO_OX = 2;
+  const heroCache = new Map();
+  // opts: { shirt, hat, winter }
+  S.heroSprite = (opts) => {
+    const winter = !!opts.winter;
+    const shirtId = winter ? 'jacket' : opts.shirt || 'grey';
+    let hat = opts.hat || 'none';
+    if (winter && hat === 'none') hat = 'ushanka';
+    const key = shirtId + '|' + hat + '|' + winter;
+    let c = heroCache.get(key);
+    if (c) return c;
+    const [cc, g] = U.canvas(S.HERO_W, S.HERO_H + S.HERO_PAD);
+    const pal = Object.assign({}, BASE_PAL, winter ? WINTER_LEGS : {});
+    const shirt = SHIRTS[shirtId] || SHIRTS.grey;
+    for (let y = 0; y < HERO.length; y++) {
+      for (let x = 0; x < HERO[y].length; x++) {
+        let ch = HERO[y][x];
+        if (ch === '.') continue;
+        if (winter && y >= 31 && y <= 37 && (ch === 'S' || ch === 's')) ch = ch === 'S' ? 'J' : 'j';
+        let col;
+        if ('TtuPp'.includes(ch)) {
+          if (typeof shirt === 'function') col = 'Pp'.includes(ch) ? shirt('T', x, y) : shirt(ch, x, y);
+          else col = shirt[ch];
+        } else col = pal[ch];
+        if (!col) continue;
+        g.fillStyle = col;
+        g.fillRect(x + S.HERO_OX, y + S.HERO_PAD, 1, 1);
+      }
+    }
+    const h = HATS[hat];
+    if (h) g.drawImage(S.fromMap(h.rows, Object.assign({}, HP, h.pal)), 0, h.y);
+    heroCache.set(key, cc);
+    return cc;
+  };
+  S.heroPal = (opts) => {
+    const winter = !!opts.winter;
+    return { skin: BASE_PAL.S, skinShade: BASE_PAL.s, sleeve: winter ? SHIRTS.jacket.T : S.shirtBase(opts.shirt), sleeveShade: U.shade(winter ? SHIRTS.jacket.T : S.shirtBase(opts.shirt), -0.2) };
+  };
+  // Мініатюри косметики для гардероба
+  S.cosmeticIcon = (slot, id) => {
+    const key = 'cos|' + slot + '|' + id;
+    let c = iconCache.get(key);
+    if (c) return c;
+    if (slot === 'bobber') {
+      const [bc, bg] = U.canvas(12, 14);
+      S.drawBobber(bg, 6, 11, id, 0);
+      c = bc;
+    } else {
+      const spr = S.heroSprite(slot === 'hat' ? { hat: id === 'none' ? 'none' : id } : { shirt: id });
+      const [hc, hg] = U.canvas(24, slot === 'hat' ? 22 : 20);
+      hg.drawImage(spr, 0, slot === 'hat' ? 0 : -18);
+      c = hc;
+    }
+    iconCache.set(key, c);
+    return c;
+  };
+  S.cosmeticURL = (slot, id) => S.cosmeticIcon(slot, id).toDataURL();
+  // Поплавці різних видів
+  S.drawBobber = (g, x, y, skin, t) => {
+    x = Math.round(x); y = Math.round(y);
+    const P = (px, py, c) => { g.fillStyle = c; g.fillRect(px, py, 1, 1); };
+    if (skin === 'duck') {
+      g.fillStyle = '#1b1020'; g.fillRect(x - 3, y - 4, 7, 5); g.fillRect(x - 1, y - 7, 4, 4);
+      g.fillStyle = '#ffd23f'; g.fillRect(x - 2, y - 3, 5, 3); g.fillRect(x, y - 6, 2, 3);
+      P(x + 2, y - 5, '#ff8a1a'); P(x + 3, y - 5, '#ff8a1a'); P(x + 1, y - 6, '#1b1020'); P(x - 2, y - 3, '#fff2a0');
+      return;
+    }
+    const top = { classic: '#ff3b3b', green: '#3ac05a', star: '#ffd23f', gold: '#ffd23f' }[skin] || '#ff3b3b';
+    const bot = { classic: '#ffffff', green: '#ffffff', star: '#3a6fd4', gold: '#e0a820' }[skin] || '#ffffff';
+    P(x, y - 6, top); P(x, y - 5, '#ffffff'); P(x, y - 4, top);
+    g.fillStyle = '#1b1020'; g.fillRect(x - 2, y - 3, 5, 5);
+    g.fillStyle = top; g.fillRect(x - 1, y - 3, 3, 2);
+    g.fillStyle = bot; g.fillRect(x - 1, y - 1, 3, 2);
+    P(x - 1, y - 3, U.shade(top, 0.4));
+    if (skin === 'star') { P(x, y - 7, '#ffd23f'); P(x - 1, y - 6, '#ffd23f'); P(x + 1, y - 6, '#ffd23f'); }
+    if (skin === 'gold' && Math.sin((t || 0) * 6) > 0.6) P(x + 1, y - 3, '#ffffff');
   };
 
   /* ================= РИБИ ================= */
@@ -165,13 +244,14 @@
   function paintFish(sp, L) {
     const sh = sp.shape;
     const kind = sh.kind || 'normal';
-    if (kind === 'cake') return paintCake(sp, L);
+    if (kind === 'ray') return paintRay(sp, L);
     if (kind === 'puffer') return paintPuffer(sp, L);
     L = Math.max(7, L);
     const H = Math.max(3, Math.round(L * sh.h));
     const dorsal = sh.dorsal != null ? sh.dorsal : 0.22;
     const finTop = Math.ceil(H * Math.max(dorsal, kind === 'shark' ? 0.75 : 0)) + (sh.crown ? 5 : 2);
-    const finBot = Math.ceil(H * 0.4) + 2;
+    const sturg = kind === 'sturgeon';
+    const finBot = Math.ceil(H * Math.max(0.4, sh.anal || 0)) + 2;
     const pad = 2;
     const tailFrac = kind === 'eel' ? 0.03 : sh.tail != null ? sh.tail : 0.2;
     const tailLen = Math.max(2, Math.round(L * tailFrac));
@@ -193,7 +273,7 @@
       else if (kind === 'flat') p = Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * u)), 0.55);
       else p = Math.pow(Math.sin(Math.PI * (0.1 + 0.84 * Math.pow(u, skew))), round);
       if (sh.snout && u > 0.78) p *= 1 - ((u - 0.78) / 0.22) * 0.55;
-      if (kind === 'shark' && u > 0.8) p *= 1 - ((u - 0.8) / 0.2) * 0.7;
+      if ((kind === 'shark' || sturg) && u > 0.8) p *= 1 - ((u - 0.8) / 0.2) * (sturg ? 0.85 : 0.7);
       return p;
     };
     const halfAt = [];
@@ -208,7 +288,7 @@
       for (let i = 0; i < tailLen; i++) {
         const t = 1 - i / tailLen;
         let up = spreadMax * (0.2 + 0.8 * t), dn = up;
-        if (kind === 'shark') { up *= 1.35; dn *= 0.55; }
+        if (kind === 'shark' || sturg) { up *= 1.35; dn *= 0.55; }
         const x = pad + i;
         for (let y = Math.round(cy - up); y <= Math.round(cy + dn); y++) {
           const a = (y - cy) / (y < cy ? up : dn || 1);
@@ -221,7 +301,7 @@
       }
     }
     // --- спинний плавець
-    const ds = sh.dStart != null ? sh.dStart : 0.35, de = sh.dEnd != null ? sh.dEnd : 0.72;
+    const ds = sh.dStart != null ? sh.dStart : sturg ? 0.12 : 0.35, de = sh.dEnd != null ? sh.dEnd : sturg ? 0.26 : 0.72;
     for (let i = 0; i < bodyLen; i++) {
       const u = (i + 0.5) / bodyLen;
       let s0 = ds, s1 = de;
@@ -231,11 +311,21 @@
       let hd;
       if (kind === 'shark') hd = H * 0.75 * (k < 0.35 ? k / 0.35 : Math.pow(1 - (k - 0.35) / 0.65, 1.5));
       else if (kind === 'flat') hd = 1.5;
-      else hd = H * dorsal * Math.pow(Math.sin(Math.PI * k), 0.6);
+      else if (sh.sail) hd = H * dorsal * Math.pow(Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.1)), 0.35) * (0.7 + 0.3 * k);
+      else hd = H * (sturg ? 0.3 : dorsal) * Math.pow(Math.sin(Math.PI * k), 0.6);
       if (sh.spiky && i % 2 === 1) hd = Math.max(0, hd - 1.5);
       const top = Math.round(cy - halfAt[i]);
       const n = Math.round(hd);
-      for (let j = 1; j <= n; j++) set(x0 + i, top - j, j === n ? U.shade(dcol, 0.15) : dcol);
+      for (let j = 1; j <= n; j++) {
+        let c = j === n ? U.shade(dcol, 0.15) : dcol;
+        if (sh.sail) { c = j % 2 ? dcol : U.shade(dcol, 0.25); if (U.hash(x0 + i, j, 31) < 0.14) c = U.hash(i, j, 32) < 0.5 ? '#ff6a5a' : '#6ac0ff'; }
+        set(x0 + i, top - j, c);
+      }
+      if (sh.anal) {
+        const bot = Math.round(cy + halfAt[i]);
+        const na = Math.round(H * sh.anal * Math.pow(Math.sin(Math.PI * k), 0.6));
+        for (let j = 1; j <= na; j++) set(x0 + i - Math.round(j * 0.3), bot + j, j === na ? U.shade(finC, 0.15) : finC);
+      }
       if (kind === 'eel' || kind === 'flat') {
         const bot = Math.round(cy + halfAt[i]);
         for (let j = 1; j <= n; j++) set(x0 + i, bot + j, finC);
@@ -280,7 +370,7 @@
           const st = sh.stripes;
           const ph = u * st.n + (st.wavy ? Math.sin(v * 6 + u * 10) * 0.3 : 0);
           const fr = ph - Math.floor(ph);
-          if (fr < st.w && v < (st.to != null ? st.to : 0.3) && u > 0.1 && u < 0.86) c = st.color;
+          if (fr < st.w && v < (st.to != null ? st.to : 0.3) && u > 0.1 && u < 0.86) c = st.edge && (fr < 0.25 / st.n * 0.6 || fr > st.w - 0.25 / st.n * 0.6) ? st.edge : st.color;
         }
         if (sh.spots) {
           const sp2 = sh.spots;
@@ -300,6 +390,15 @@
         } else if (kind !== 'eel' && kind !== 'flat' && Math.abs(u - 0.74) < 0.55 / bodyLen && Math.abs(v) < 0.62) c = U.shade(c, -0.25);
         set(x, y, c);
       }
+    }
+    // --- кістяні щитки й вусики осетрових
+    if (sturg) {
+      for (let i = 2; i < bodyLen - 3; i += 3) {
+        set(x0 + i, Math.round(cy - halfAt[i] * 0.85), '#efe6cc');
+        set(x0 + i + 1, Math.round(cy + halfAt[i] * 0.2), '#d8ceb4');
+      }
+      const nx = x0 + bodyLen - 4, ny = Math.round(cy + halfAt[bodyLen - 4] * 0.6);
+      set(nx, ny + 1, '#c8b890'); set(nx - 2, ny + 1, '#c8b890'); set(nx, ny + 2, '#c8b890'); set(nx - 2, ny + 2, '#c8b890');
     }
     // --- грудний плавець
     if (kind !== 'eel' && L >= 14) {
@@ -396,45 +495,32 @@
     return finish(buf, cw, ch, '#5a3a10');
   }
 
-  function paintCake(sp, L) {
-    L = Math.max(10, L);
-    const bw = Math.round(L * 0.7), bh = Math.round(L * 0.5);
-    const tail = Math.max(3, Math.round(L * 0.25));
-    const cw = bw + tail + 4, ch = bh + 10;
+  // Скат: вигляд згори — ромбоподібне «крило» і довгий хвіст з шипом
+  function paintRay(sp, L) {
+    const sh = sp.shape;
+    L = Math.max(12, L);
+    const bw = Math.round(L * 0.62), bh = Math.round(L * 0.52);
+    const tail = L - bw;
+    const cw = L + 4, ch = bh + 4;
     const buf = new Array(cw * ch).fill(null);
     const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < cw && y < ch) buf[y * cw + x] = c; };
-    const bx = 2 + tail, by = ch - 2 - bh;
-    // хвіст
-    for (let i = 0; i < tail; i++) {
-      const s = Math.round((1 - i / tail) * bh * 0.5) + 1;
-      for (let y = -s; y <= s; y++) if (!(i < tail * 0.4 && Math.abs(y) < s * 0.4)) set(2 + i, by + bh / 2 + y, (y & 1) ? '#ff8fc0' : '#ff6fa8');
-    }
-    // шари торта
-    for (let y = 0; y < bh; y++) {
-      const k = y / bh;
-      for (let x = 0; x < bw; x++) {
-        let c;
-        if (k < 0.28) c = '#ff8fc0';
-        else if (k < 0.42) c = '#fff3e0';
-        else if (k < 0.62) c = '#a0643a';
-        else if (k < 0.74) c = '#fff3e0';
-        else c = '#8a5030';
-        if (k < 0.34 && k >= 0.26 && (x % 4 === 1 || x % 4 === 2)) c = '#ff8fc0'; // підтьоки глазурі
-        if (k < 0.26 && U.hash(x, y, 5) < 0.18) c = MULTI[Math.floor(U.hash(x, y, 6) * MULTI.length)];
-        // закруглення кутів
-        if ((x === 0 || x === bw - 1) && (y === 0 || y === bh - 1)) continue;
-        set(bx + x, by + y, c);
+    const x0 = 2 + tail, cy = 2 + Math.floor(bh / 2);
+    for (let i = 0; i < bw; i++) {
+      const u = i / (bw - 1);
+      const half = (bh / 2) * (u < 0.55 ? Math.pow(u / 0.55, 0.8) : Math.pow((1 - u) / 0.45, 0.9)) + 0.6;
+      for (let y = Math.round(cy - half); y <= Math.round(cy + half); y++) {
+        const v = (y - cy) / half;
+        let c = Math.abs(v) > 0.75 ? sh.back : sh.side;
+        if (U.hash(x0 + i, y, 9) < sh.spots.d && Math.abs(v) < 0.8) c = sh.spots.color;
+        if (v < -0.8) c = U.shade(c, 0.1);
+        set(x0 + i, y, c);
       }
     }
-    // свічка
-    const sx = bx + Math.round(bw * 0.45);
-    for (let y = 1; y <= 5; y++) set(sx, by - y, y % 2 ? '#3ab0ff' : '#ffffff');
-    set(sx, by - 6, '#ff9a1a'); set(sx, by - 7, '#ffd23f');
-    // мордочка
-    const ex = bx + bw - 3, ey = by + Math.round(bh * 0.5);
-    set(ex, ey, '#121212'); set(ex, ey - 1, '#ffffff');
-    set(bx + bw - 1, ey + 2, '#c0402a'); set(bx + bw - 2, ey + 3, '#c0402a');
-    return finish(buf, cw, ch, '#5a2a3a');
+    for (let i = 0; i < tail; i++) set(2 + i, cy, i % 3 ? sh.fin : U.shade(sh.fin, -0.2));
+    set(2 + Math.round(tail * 0.6), cy - 1, '#e8e0d0');
+    const ex = x0 + Math.round(bw * 0.72);
+    set(ex, cy - 2, '#121212'); set(ex, cy + 2, '#121212');
+    return finish(buf, cw, ch, U.shade(sh.back, -0.6));
   }
 
   /* ================= ІКОНКИ ================= */
@@ -460,8 +546,29 @@
     twister: [['..........', '.oo.......', 'oSSo......', 'oSSoooo...', '.ooGGGGo..', '...oGGGGo.', '....ooGGo.', '......oGo.', '.....oGo..', '......o...']],
     spoon: [['....oo....', '...oWo....', '..oSSSo...', '.oSWSSSo..', '.oSWSSSo..', '.oSSSSso..', '..oSsso...', '...oRo....', '..oRoRo...', '...o.o....']],
     wobbler: [['..........', '.oooooo...', 'oYYYYYYoo.', 'oYoYYGGGGo', 'oYYYGGGGgo', '.ooooooo..', '..o..o....', '..o..o....', '.oo.oo....', '..........']],
-    candy: [['..........', '.o......o.', 'opo.oo.opo', 'oppoRRoppo', 'opoRWRRopo', 'opoRRWRopo', 'oppoRRoppo', 'opo.oo.opo', '.o......o.', '..........']],
     fullscreen: [['oooo..oooo', 'oWWo..oWWo', 'oWo....oWo', 'oo......oo', '..........', '..........', 'oo......oo', 'oWo....oWo', 'oWWo..oWWo', 'oooo..oooo']],
+    // погода
+    w_sun: [['....y.....', '.y..y..y..', '..oYYYo...', '.oYWYYYo..', 'yoYYYYYoy.', '.oYYYYyo..', '..oYYyo...', '.y..y..y..', '....y.....', '..........'], { y: '#ffe680' }],
+    w_moon: [['...oooo...', '..oYYYYo..', '.oYYYoo...', '.oYYo.....', '.oYYo.....', '.oYYo.....', '.oYYYoo...', '..oYYYYo..', '...oooo...', '..........'], { Y: '#f4eec8' }],
+    w_cloud: [['..........', '...ooo....', '..oWWWoo..', '.oWWWWWWo.', 'oWWWWWWWWo', 'oWWWWWWWSo', '.oSSSSSSo.', '..oooooo..', '..........', '..........']],
+    w_rain: [['...ooo....', '..oWWWoo..', '.oWWWWWWo.', 'oWWWWWWWWo', 'oSSSSSSSSo', '.oooooooo.', '..E..E..E.', '.E..E..E..', '..E..E....', '..........']],
+    w_storm: [['...ooo....', '..oSSSoo..', '.oSSSSSSo.', 'oSSSSSSSSo', 'ossssYssso', '.ooooYYoo.', '....YY....', '...YY.....', '....Y.....', '...Y......']],
+    w_fog: [['..........', '.SSSSSSS..', '..........', '...SSSSSSS', '..........', 'SSSSSSS...', '..........', '..SSSSSSSS', '..........', '..........']],
+    w_snow: [['....W.....', '.W..W..W..', '..W.W.W...', '...WWW....', 'WWWWWWWWW.', '...WWW....', '..W.W.W...', '.W..W..W..', '....W.....', '..........']],
+    w_wind: [['..........', '......oo..', 'WWWWWWW.o.', '.......o..', '.WWWWWWWW.', '..........', 'WWWWWW.o..', '......o...', '..........', '..........']],
+    // кейси (12x9)
+    case_wood: [['.oooooooooo.', 'oCCwCCCCwCCo', 'oCCwCCCCwCCo', 'oooooYYooooo', 'oCCwCYyCwCCo', 'oCCwCCCCwCCo', 'oCCwCCCCwCCo', 'owwwwwwwwwwo', 'oooooooooooo'], { C: '#a8682f', w: '#7a4a24' }],
+    case_silver: [['.oooooooooo.', 'oCCwCCCCwCCo', 'oCCwCCCCwCCo', 'oooooYYooooo', 'oCCwCYyCwCCo', 'oCCwCCCCwCCo', 'oCCwCCCCwCCo', 'owwwwwwwwwwo', 'oooooooooooo'], { C: '#c4ccd8', w: '#7a8494', Y: '#4da3ff', y: '#2a6ad0' }],
+    case_gold: [['.oooooooooo.', 'oCCwCCCCwCCo', 'oCCwCCCCwCCo', 'oooooYYooooo', 'oCCwCYyCwCCo', 'oCCwCCCCwCCo', 'oCCwCCCCwCCo', 'owwwwwwwwwwo', 'oooooooooooo'], { C: '#f2c94c', w: '#b8781a', Y: '#ff5d8f', y: '#c23a68' }],
+    // бусти
+    b_luck: [['....oo....', '...oWWo...', '....oo....', '...oGGo...', '..oGGGGo..', '.oGWGGGGo.', '.oGGGGGGo.', '.oGGGGgGo.', '..oggggo..', '...oooo...']],
+    b_coins: [['..oooooo..', '.oYYYYYYo.', 'oYWYYYYYyo', 'oYWoYYoYyo', 'oYYYooYYyo', 'oYYYooYYyo', 'oYYoYYoYyo', 'oYYYYYYyyo', '.oyyyyyyo.', '..oooooo..']],
+    b_reel: [['..oooooo..', '.oSSSSSSo.', 'oSsSSSSsSo', 'oSSoooSSSo', 'oSSoKoSSSo', 'oSSoooSSoo', 'oSsSSSSsoY', '.oSSSSSSoY', '..oooooo..', '..........']],
+    b_bite: [['..........', '.oooooooo.', 'oRRRooBBBo', 'oRRo..oBBo', 'oRRo..oBBo', 'oRRo..oBBo', 'oWWo..oWWo', 'oWWo..oWWo', '.oo....oo.', '..........']],
+    flag: [['oo........', 'oRRRRRoo..', 'oRWWRRRRo.', 'oRRWRRRRo.', 'oRRRRRRoo.', 'oRRoooo...', 'oo........', 'oo........', 'oo........', 'oo........']],
+    list: [['.oooooooo.', 'oPPPPPPPPo', 'oPKKKKKPPo', 'oPPPPPPPPo', 'oPKKKKPPPo', 'oPPPPPPPPo', 'oPKKKKKKPo', 'oPPPPPPPPo', 'oPPPPPPPPo', '.oooooooo.'], { K: '#6a5a4a' }],
+    hanger: [['....oo....', '...o..o...', '......o...', '.....o....', '....o.....', '...oWWo...', '..oWWWWo..', '.oWWWWWWo.', 'oWWWWWWWWo', 'oooooooooo']],
+    users: [['..oo...oo.', '.oSSo.oSSo', '.oSSo.oSSo', '..oo...oo.', '.oBBo.oRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', '..........', '..........'], { S: '#f2c4a0' }],
     // сміття (12x12)
     boot: [['...oooooo...', '...oCCCCo...', '...oCwCCo...', '...oCCCCo...', '...oCCCCo...', '...oCwCCo...', '...oCCCCoo..', '..oCCCCCCCo.', '.oCCCCCCCCCo', '.oCCCCwCCCCo', '.oKKKKKKKKKo', '..ooooooooo.']],
     can: [['..oooooooo..', '.oSSSSSSSSo.', '.oRRRRRRRRo.', '.oRWWRRRRRo.', '.oRWRRRRRRo.', '.oRRRRRRRRo.', '.oWWWWWWWWo.', '.oRRRRRRRRo.', '.oRRRRRRRro.', '.orrrrrrrro.', '.oSSSSSSSSo.', '..oooooooo..']],

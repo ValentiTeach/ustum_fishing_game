@@ -261,6 +261,30 @@
       src.start(t0, Math.random() * 0.5);
       src.stop(t0 + dur + 0.05);
     },
+    // Фоновий шум погоди: дощ і вітер (неперервні петлі з плавною гучністю)
+    amb(kind, level) {
+      const c = this.ctx;
+      if (!c) return;
+      this.loops = this.loops || {};
+      let L = this.loops[kind];
+      if (!L) {
+        const src = c.createBufferSource();
+        src.buffer = this.noiseBuf;
+        src.loop = true;
+        const f = c.createBiquadFilter();
+        f.type = kind === 'rain' ? 'highpass' : 'bandpass';
+        f.frequency.value = kind === 'rain' ? 1800 : 350;
+        f.Q.value = kind === 'rain' ? 0.5 : 0.7;
+        const g = c.createGain();
+        g.gain.value = 0;
+        src.connect(f); f.connect(g); g.connect(this.sfx);
+        src.start();
+        L = this.loops[kind] = { g, f, v: 0 };
+      }
+      const v = U.clamp(level, 0, 1) * (kind === 'rain' ? 0.22 : 0.18);
+      if (Math.abs(v - L.v) > 0.005) { L.v = v; L.g.gain.setTargetAtTime(v, c.currentTime, 0.6); }
+      if (kind === 'wind') L.f.frequency.setTargetAtTime(250 + Math.sin(c.currentTime * 0.7) * 120 + level * 150, c.currentTime, 0.5);
+    },
     play(name) {
       if (!this.ctx) return;
       const n = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -289,6 +313,13 @@
         case 'frenzy': [60, 62, 64, 67, 69, 72].forEach((m, i) => this.tone(n(m + 12), 0.08, { vol: 0.12, delay: i * 0.05 })); break;
         case 'magic': [84, 88, 91, 96, 91, 96, 100].forEach((m, i) => this.tone(n(m), 0.2, { vol: 0.09, delay: i * 0.09, type: 'triangle' })); break;
         case 'pop': this.tone(300, 0.06, { type: 'square', to: 900, vol: 0.12 }); break;
+        case 'thunder': this.noise(2.2, { f0: 400, f1: 60, vol: 0.55, attack: 0.05 }); this.tone(45, 1.6, { type: 'sawtooth', vol: 0.12, to: 30 }); break;
+        case 'tick': this.tone(1600, 0.025, { vol: 0.08, type: 'square' }); break;
+        case 'caseOpen': this.noise(0.4, { f0: 800, f1: 3000, ftype: 'bandpass', q: 3, vol: 0.2 }); [60, 67, 72].forEach((m, i) => this.tone(n(m), 0.12, { vol: 0.12, delay: 0.1 + i * 0.07 })); break;
+        case 'reveal': [72, 76, 79, 84, 88].forEach((m, i) => this.tone(n(m), 0.18, { vol: 0.14, delay: i * 0.06, type: 'triangle' })); break;
+        case 'legend': [72, 76, 79, 84, 79, 84, 88, 91, 96].forEach((m, i) => this.tone(n(m), 0.22, { vol: 0.13, delay: i * 0.08 })); break;
+        case 'count': this.tone(660, 0.12, { vol: 0.15 }); break;
+        case 'go': this.tone(990, 0.35, { vol: 0.18 }); this.tone(1320, 0.35, { vol: 0.1, delay: 0.05 }); break;
       }
     }
   });
@@ -343,28 +374,14 @@
     for (let i = 0; i < steps; i += 6) hat[i] = 0.3;
     return { bpm, steps, lead, bass, hat, wave: opt.wave || 'square', bassWave: 'triangle', loop: opt.loop !== false };
   }
-  // «Happy Birthday» (народна, суспільне надбання), сітка — шістнадцяті, 3/4
-  const BDAY = songFromNotes(
-    120,
-    [
-      [67, 3], [67, 1], [69, 4], [67, 4], [72, 4], [71, 8],
-      [67, 3], [67, 1], [69, 4], [67, 4], [74, 4], [72, 8],
-      [67, 3], [67, 1], [79, 4], [76, 4], [72, 4], [71, 4], [69, 8],
-      [77, 3], [77, 1], [76, 4], [72, 4], [74, 4], [72, 12], [null, 8]
-    ],
-    [[48, 4], [48, 12], [43, 12], [43, 12], [48, 12], [48, 12], [53, 12], [48, 12], [43, 6], [48, 18]],
-    { loop: false }
-  );
-
   const M = (G.music = {
     songs: {
-      bday: BDAY,
       river: makeSong(11, 72, 'major', 112, [0, 4, 5, 3, 0, 4, 3, 4]),
       lake: makeSong(23, 69, 'penta', 92, [0, 3, 1, 4, 0, 3, 4, 4], { busy: 0.5, wave: 'triangle' }),
       pond: makeSong(37, 69, 'minor', 84, [0, 5, 3, 4, 0, 5, 6, 4], { busy: 0.55, wave: 'triangle' }),
       winter: makeSong(41, 76, 'major', 100, [0, 3, 4, 0, 5, 3, 4, 4], { wave: 'triangle' }),
       sea: makeSong(53, 74, 'major', 124, [0, 0, 4, 4, 3, 3, 4, 0]),
-      lagoon: makeSong(67, 76, 'penta', 132, [0, 3, 4, 0, 0, 3, 4, 4], { busy: 0.15 })
+      lagoon: makeSong(67, 74, 'major', 104, [0, 3, 4, 0, 5, 3, 4, 4], { busy: 0.45, wave: 'triangle' })
     },
     cur: null, next: null, step: 0, nextT: 0, timer: null,
     play(id, then) {
@@ -407,44 +424,48 @@
     }
   });
 
-  /* ---------------- Збереження ---------------- */
-  const KEY = 'ustym-fishing-save-v1';
+  /* ---------------- Збереження (підписане, див. security.js) ---------------- */
+  const KEY = 'ustym-fishing-save-v2';
+  const OLD_KEY = 'ustym-fishing-save-v1';
   G.save = {
     data: null,
+    tampered: false,
     defaults() {
       return {
-        v: 1, coins: 50, xp: 0, level: 1,
+        v: 2, coins: 50, xp: 0, level: 1,
         rods: ['bamboo'], rod: 'bamboo',
         baits: ['worm'], bait: 'worm',
         upgrades: { line: 0, reel: 0, luck: 0 },
         locs: ['river'], loc: 'river', visited: ['river'],
         album: {}, ach: {},
-        stats: { caught: 0, released: 0, sold: 0, bosses: 0, bottles: 0, trash: 0, maxW: 0, frenzyBest: 0, golden: 0, junk: 0 },
+        stats: { caught: 0, released: 0, sold: 0, bosses: 0, bottles: 0, trash: 0, maxW: 0, frenzyBest: 0, golden: 0, junk: 0, night: 0, storm: 0, bestStreak: 0, casesOpened: 0, contracts: 0 },
         tut: { cast: 0, bite: 0, fight: 0 },
         settings: { music: true, sfx: true },
-        bottleIdx: 0
+        noteIdx: 0, clock: 0.32,
+        cos: { owned: { hat: ['none'], shirt: ['grey'], bobber: ['classic'] }, equip: { hat: 'none', shirt: 'grey', bobber: 'classic' } },
+        cases: { wood: 1, silver: 0, gold: 0 },
+        boosts: { luck: 0, coins: 0, reel: 0, bite: 0 },
+        contracts: [],
+        mp: { played: 0, wins: 0 },
+        nick: ''
       };
     },
     load() {
-      let d = null;
-      try {
-        const raw = localStorage.getItem(KEY);
-        if (raw) d = JSON.parse(raw);
-      } catch (e) { d = null; }
-      const def = this.defaults();
-      if (!d || typeof d !== 'object') d = def;
-      for (const k in def) if (d[k] === undefined) d[k] = def[k];
-      for (const k in def.stats) if (d.stats[k] === undefined) d.stats[k] = def.stats[k];
-      for (const k in def.upgrades) if (d.upgrades[k] === undefined) d.upgrades[k] = def.upgrades[k];
-      for (const k in def.tut) if (d.tut[k] === undefined) d.tut[k] = def.tut[k];
+      let raw = null;
+      try { raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); } catch (e) { raw = null; }
+      const r = G.sec.unpack(raw);
+      let d = G.sec.sanitize(r.data, this.defaults());
+      if (r.tampered) { d = G.sec.penalize(d); this.tampered = true; }
       this.data = d;
+      this.write();
       return d;
     },
     write() {
-      try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* приватний режим — гра працює без збереження */ }
+      try { localStorage.setItem(KEY, G.sec.pack(this.data)); } catch (e) { /* приватний режим — гра працює без збереження */ }
     },
     reset() {
       this.data = this.defaults();
+      try { localStorage.removeItem(OLD_KEY); } catch (e) { /* ок */ }
       this.write();
     }
   };

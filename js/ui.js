@@ -1,50 +1,63 @@
-/* Інтерфейс: HUD, магазин, мапа, альбом, нагороди, фото улову, титульний екран */
+/* Інтерфейс: HUD, магазин, мапа, альбом, інвентар і кейси, завдання, змагання, фото улову */
 (function () {
   'use strict';
   const G = window.G, U = G.U;
   const SV = () => G.save.data;
   const $ = (s, r = document) => r.querySelector(s);
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const ui = (G.ui = { screen: null, tab: null, albumSel: null, trophyRec: null });
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ui = (G.ui = { screen: null, tab: null, albumSel: null, trophyRec: null, fireworks: 0 });
   const ico = (n) => G.sprites.iconURL(n);
-  const coinImg = () => `<img class="pix" src="${ico('coin')}" alt="">`;
-  const BAIT_ICON = { worm: 'worm', maggot: 'maggot', corn: 'corn', shrimp: 'shrimp', twister: 'twister', spoon: 'spoon', wobbler: 'wobbler', candy: 'candy' };
+  const img = (src, cls = '') => `<img class="pix ${cls}" src="${src}" alt="">`;
+  const coinImg = () => img(ico('coin'));
+  const BAIT_ICON = { worm: 'worm', maggot: 'maggot', corn: 'corn', shrimp: 'shrimp', squid: 'shrimp', twister: 'twister', spoon: 'spoon', wobbler: 'wobbler' };
+  ui.baitIcon = (id) => ico(BAIT_ICON[id] || 'worm');
 
   ui.init = () => {
     const stage = $('#stage');
     stage.insertAdjacentHTML('beforeend', `
       <div id="hud" hidden>
         <div class="hud-top">
-          <div class="hud-left">
-            <div class="chip coins px-box" id="hCoins"><img class="ico pix" src="${ico('coin')}" alt=""><span id="coinsV">0</span></div>
-            <div class="chip px-box" title="Рівень"><span class="lvl-badge" id="lvV">1</span><span class="xpbar"><i id="xpFill" style="width:0"></i></span></div>
-            <div class="chip loc-chip px-box" id="locName"></div>
+          <div class="hud-col">
+            <div class="hud-row">
+              <div class="chip coins" id="hCoins">${img(ico('coin'), 'ico')}<span id="coinsV">0</span></div>
+              <div class="chip" title="Рівень"><span class="lvl-badge" id="lvV">1</span><span class="xpbar"><i id="xpFill"></i></span></div>
+              <div class="chip dim" id="locName"></div>
+            </div>
+            <div class="hud-row">
+              <div class="chip dim" id="wxChip" title="Погода і час доби">${img(ico('w_sun'), 'ico')}<span id="wxName"></span><span class="sep">·</span><span id="clockV"></span></div>
+              <div class="chip streak" id="streakChip" hidden></div>
+              <div class="chip dim" id="boostChip" hidden></div>
+            </div>
           </div>
           <div class="hud-right">
-            <button class="ibtn px-box" data-open="map" title="Мапа" aria-label="Мапа"><img class="pix" src="${ico('map')}" alt=""></button>
-            <button class="ibtn px-box" data-open="album" title="Альбом риб" aria-label="Альбом риб"><img class="pix" src="${ico('book')}" alt=""></button>
-            <button class="ibtn px-box" data-open="shop" title="Магазин" aria-label="Магазин"><img class="pix" src="${ico('bag')}" alt=""><i class="dot" id="shopDot" hidden></i></button>
-            <button class="ibtn px-box" data-open="ach" title="Нагороди" aria-label="Нагороди"><img class="pix" src="${ico('trophy')}" alt=""></button>
-            <button class="ibtn px-box" data-open="settings" title="Налаштування" aria-label="Налаштування"><img class="pix" src="${ico('gear')}" alt=""></button>
+            <button class="ibtn" data-open="map" title="Мапа" aria-label="Мапа">${img(ico('map'))}</button>
+            <button class="ibtn" data-open="album" title="Альбом риб" aria-label="Альбом риб">${img(ico('book'))}</button>
+            <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
+            <button class="ibtn" data-open="inv" title="Інвентар і кейси" aria-label="Інвентар і кейси">${img(ico('case_wood'))}<i class="dot" id="invDot" hidden></i></button>
+            <button class="ibtn" data-open="tasks" title="Завдання" aria-label="Завдання">${img(ico('list'))}<i class="dot" id="taskDot" hidden></i></button>
+            <button class="ibtn" data-open="net" title="Змагання" aria-label="Змагання">${img(ico('flag'))}</button>
+            <button class="ibtn" data-open="settings" title="Налаштування" aria-label="Налаштування">${img(ico('gear'))}</button>
           </div>
         </div>
+        <div id="mpPanel" class="mp-panel" hidden></div>
         <div class="hud-bottom">
-          <button class="chip gear-chip px-box" data-open="gear" title="Змінити вудку чи наживку">
-            <img class="ico pix" id="rodIco" alt=""><span id="rodName"></span><span class="sep">·</span>
-            <img class="ico pix" id="baitIco" alt=""><span id="baitName"></span>
+          <button class="chip gear-chip" data-open="gear" title="Змінити вудку чи наживку">
+            ${img('', 'ico" id="rodIco')}<span id="rodName"></span><span class="sep">·</span>${img('', 'ico" id="baitIco')}<span id="baitName"></span>
           </button>
         </div>
       </div>
       <div id="toasts" aria-live="polite"></div>
       <div id="modal" class="overlay" hidden>
-        <div class="panel px-box" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-          <header><h2 id="mTitle"></h2><div class="wallet" id="mWallet"></div><button class="xbtn px-box" id="mClose" aria-label="Закрити">X</button></header>
+        <div class="panel" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+          <header><h2 id="mTitle"></h2><div class="wallet" id="mWallet"></div><button class="xbtn" id="mClose" aria-label="Закрити">X</button></header>
           <nav class="tabs" id="mTabs"></nav>
           <div class="mbody" id="mBody"></div>
         </div>
       </div>
       <div id="trophy" class="overlay" hidden></div>
-      <div id="wish" class="overlay" hidden></div>
+      <div id="caseOv" class="overlay" hidden></div>
+      <div id="legend" class="overlay" hidden></div>
+      <div id="results" class="overlay" hidden></div>
       <div id="title" class="overlay" hidden></div>
     `);
     document.body.insertAdjacentHTML('beforeend', '<div id="rotate" hidden>Поверни телефон горизонтально — так гратиметься краще</div>');
@@ -55,17 +68,25 @@
       if (b.dataset.open) { G.audio.init(); G.audio.play('click'); ui.open(b.dataset.open); }
       if (b.dataset.tab) { G.audio.play('click'); ui.tab = b.dataset.tab; ui.render(); }
       if (b.dataset.act) ui.act(b.dataset.act, b.dataset.id, b);
-      b.blur();
+      if (!b.closest('form')) b.blur();
     });
+    stage.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; if (f.dataset.act) ui.act(f.dataset.act, null, f); });
     $('#mClose').addEventListener('click', () => ui.close());
     $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') ui.close(); });
     window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#modal').hidden) ui.close(); });
     const chk = () => { $('#rotate').hidden = !(window.innerHeight > window.innerWidth * 1.1 && window.innerWidth < 900); };
     window.addEventListener('resize', chk);
     chk();
+    if (G.save.tampered) setTimeout(() => ui.toast('Збереження змінено вручну', 'Монети й кейси скинуто, прогрес лишився', 'lock'), 1500);
   };
 
-  ui.blocking = () => !$('#modal').hidden || !$('#trophy').hidden || !$('#wish').hidden || !$('#title').hidden;
+  ui.blocking = () => ['#modal', '#trophy', '#caseOv', '#legend', '#results', '#title'].some((s) => !$(s).hidden);
+  ui.closeAll = () => {
+    for (const s of ['#modal', '#trophy', '#caseOv', '#legend', '#results']) $(s).hidden = true;
+    ui.screen = null;
+    G.game.paused = false;
+    G.input.reset();
+  };
 
   /* ---------- HUD ---------- */
   ui.updateHud = (bump) => {
@@ -77,45 +98,90 @@
     const a = G.LEVELS[s.level], b = G.LEVELS[Math.min(G.MAX_LEVEL, s.level + 1)];
     $('#xpFill').style.width = (s.level >= G.MAX_LEVEL ? 100 : U.clamp(((s.xp - a) / (b - a)) * 100, 0, 100)) + '%';
     if (G.game.loc) $('#locName').textContent = G.game.loc.name;
-    const rod = G.RODS[s.rod], bait = G.BAITS[s.bait];
+    const rod = G.game.rod(), bait = G.BAITS[s.bait];
     $('#rodIco').src = G.sprites.rodIconURL(rod);
     $('#rodName').textContent = rod.name;
-    $('#baitIco').src = ico(BAIT_ICON[bait.id]);
+    $('#baitIco').src = ui.baitIcon(bait.id);
     $('#baitName').textContent = bait.name;
-    // крапка на магазині, коли є що купити
     const can = G.ROD_LIST.some((id) => !s.rods.includes(id) && G.RODS[id].lvl <= s.level && G.RODS[id].price <= s.coins) ||
       G.BAIT_LIST.some((id) => !s.baits.includes(id) && G.BAITS[id].lvl <= s.level && G.BAITS[id].price <= s.coins);
     $('#shopDot').hidden = !can;
+    $('#invDot').hidden = !G.CASE_LIST.some((k) => s.cases[k] > 0);
+    $('#taskDot').hidden = !s.contracts.some((c) => c.have >= c.need);
+  };
+  // Дрібні оновлення раз на кадр-два (погода, годинник, серія, змагання)
+  let lastWx = '', hudT = 0;
+  ui.tickHud = (dt) => {
+    hudT -= dt;
+    if (hudT > 0 || !G.game.wx) return;
+    hudT = 0.25;
+    const s = SV(), gm = G.game;
+    const night = G.phaseOf(s.clock) === 'night';
+    const wxKey = gm.wx.type + night;
+    if (wxKey !== lastWx) {
+      lastWx = wxKey;
+      const Wd = G.WEATHER[gm.wx.type];
+      $('#wxChip img').src = ico(gm.wx.type === 'clear' && night ? 'w_moon' : Wd.icon);
+      $('#wxName').textContent = gm.wx.type === 'clear' && night ? 'Ясна ніч' : Wd.name;
+      $('#wxChip').title = 'Зараз: ' + Wd.name + ' · Далі: ' + G.WEATHER[gm.wx.next].name;
+    }
+    $('#clockV').textContent = G.clockText(s.clock) + ' ' + G.PHASES[G.phaseOf(s.clock)].toLowerCase();
+    const sk = $('#streakChip');
+    if (gm.streak >= 2) { sk.hidden = false; sk.textContent = 'Серія ×' + gm.streak + ' · +' + Math.min(gm.streak - 1, 10) * 5 + '%'; } else sk.hidden = true;
+    const bc = $('#boostChip');
+    const act = Object.keys(G.BOOSTS).filter((k) => s.boosts[k] > 0);
+    if (act.length && !(gm.match && gm.match.fair)) {
+      bc.hidden = false;
+      bc.innerHTML = act.map((k) => img(ico(G.BOOSTS[k].icon), 'ico') + '<span>' + Math.ceil(s.boosts[k] / 60) + 'хв</span>').join(' ');
+    } else bc.hidden = true;
+    ui.updateMatchHud();
+  };
+  ui.updateMatchHud = () => {
+    const p = $('#mpPanel'), m = G.net && G.net.match;
+    if (!m) { p.hidden = true; return; }
+    p.hidden = false;
+    const rows = G.net.standings().slice(0, 6);
+    const rem = m.phase === 'countdown' ? m.dur : G.net.remaining();
+    const mm = Math.floor(rem / 60), ss = Math.floor(rem % 60);
+    const val = (r) => (m.mode === 'weight' ? U.fmtW(r.g / 1000) : m.mode === 'biggest' ? U.fmtW(r.b / 1000) : r.n + (m.mode === 'target' ? '/' + m.target : ' риб'));
+    p.innerHTML = `<div class="mp-head"><span>${esc(G.net.MODES[m.mode].name)}</span><b>${mm}:${String(ss).padStart(2, '0')}</b></div>` +
+      rows.map((r, i) => `<div class="mp-row ${r.isMe ? 'me' : ''} ${r.ok ? '' : 'bad'}"><span>${i + 1}. ${esc(r.nick)}${r.ok ? '' : ' ⚠'}</span><b>${esc(val(r))}</b></div>`).join('');
   };
 
   ui.toast = (title, sub, icon) => {
     const el = document.createElement('div');
-    el.className = 'toast px-box';
-    el.innerHTML = `<img class="pix" src="${ico(icon || 'star')}" alt=""><div><b>${esc(title)}</b><span>${esc(sub || '')}</span></div>`;
+    el.className = 'toast';
+    el.innerHTML = `${img(ico(icon || 'star'))}<div><b>${esc(title)}</b><span>${esc(sub || '')}</span></div>`;
     $('#toasts').appendChild(el);
+    while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
     setTimeout(() => el.remove(), 3300);
   };
 
   /* ---------- модальні вікна ---------- */
   const SCREENS = {
-    shop: { title: 'Магазин', tabs: [['rods', 'Вудки'], ['baits', 'Наживки'], ['ups', 'Покращення']] },
+    shop: { title: 'Магазин', tabs: [['rods', 'Вудки'], ['baits', 'Наживки'], ['ups', 'Покращення'], ['cases', 'Кейси']] },
     gear: { title: 'Спорядження', tabs: [['baits', 'Наживка'], ['rods', 'Вудка']] },
     map: { title: 'Куди підемо рибалити?', tabs: null },
     album: { title: 'Альбом риб', tabs: null },
-    ach: { title: 'Нагороди', tabs: null },
+    inv: { title: 'Інвентар', tabs: [['cases', 'Кейси'], ['wardrobe', 'Гардероб'], ['boosts', 'Бусти']] },
+    tasks: { title: 'Завдання', tabs: [['orders', 'Замовлення'], ['ach', 'Досягнення']] },
+    net: { title: 'Змагання', tabs: null },
     settings: { title: 'Налаштування', tabs: null }
   };
+  const MATCH_LOCKED = ['shop', 'map', 'inv'];
   ui.open = (screen, tab) => {
-    if (!$('#trophy').hidden || !$('#wish').hidden) return;
+    if (!$('#trophy').hidden || !$('#caseOv').hidden || !$('#legend').hidden) return;
     const gs = G.game.state;
-    if (gs === 'fight' || gs === 'land' || gs === 'show') { G.audio.play('deny'); G.fx.text('Спершу витягни рибу!', G.game.L.heroX, G.game.L.feetY - 40, { c: '#ffe680', size: 6 }); return; }
+    if (gs === 'fight' || gs === 'land' || gs === 'show') { G.audio.play('deny'); G.fx.text('Спершу витягни рибу!', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
+    if (G.game.match && MATCH_LOCKED.includes(screen)) { G.audio.play('deny'); G.fx.text('Під час змагання недоступно', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
     ui.screen = screen;
     const def = SCREENS[screen];
     ui.tab = tab || (def.tabs ? def.tabs[0][0] : null);
-    if (screen === 'album') ui.tab = ui.tab || G.game.loc.id;
-    G.game.paused = true;
+    if (screen === 'album') ui.tab = tab || G.game.loc.id;
+    if (!G.game.match) G.game.paused = true;
     G.input.reset();
     $('#modal').hidden = false;
+    if (screen === 'net' && G.net && !G.net.detected) G.net.detect().then(() => ui.screen === 'net' && ui.render());
     ui.render();
   };
   ui.close = () => {
@@ -125,59 +191,59 @@
     G.input.reset();
     ui.updateHud();
   };
-
   ui.render = () => {
     const s = SV(), def = SCREENS[ui.screen];
+    if (!def) return;
     $('#mTitle').textContent = def.title;
     $('#mWallet').innerHTML = `${coinImg()}<span>${U.fmtN(s.coins)}</span>`;
     let tabs = def.tabs;
     if (ui.screen === 'album') tabs = G.LOC_LIST.map((id) => [id, G.LOCS[id].name]);
-    $('#mTabs').innerHTML = tabs ? tabs.map(([id, nm]) => `<button class="tab px-box" data-tab="${id}" aria-selected="${ui.tab === id}">${esc(nm)}</button>`).join('') : '';
+    $('#mTabs').innerHTML = tabs ? tabs.map(([id, nm]) => `<button class="tab" data-tab="${id}" aria-selected="${ui.tab === id}">${esc(nm)}</button>`).join('') : '';
     $('#mTabs').hidden = !tabs;
     const body = $('#mBody');
     const scroll = body.scrollTop;
+    const active = document.activeElement && document.activeElement.id;
     body.innerHTML = ui['r_' + ui.screen]();
     body.scrollTop = scroll;
+    if (active && $('#' + active)) $('#' + active).focus();
   };
+  ui.renderNet = () => { if (ui.screen === 'net') ui.render(); };
 
   const bar = (v, max) => `<span class="sbar"><i style="width:${Math.round(U.clamp(v / max, 0, 1) * 100)}%"></i></span>`;
-  const lockTag = (lvl) => `<span class="need"><img class="pix" src="${ico('lock')}" alt="">Рівень ${lvl}</span>`;
+  const lockTag = (lvl) => `<span class="need">${img(ico('lock'))}Рівень ${lvl}</span>`;
+  const tierTag = (t) => `<span class="tier" style="color:${G.TIERS[t].color}">${esc(G.TIERS[t].name)}</span>`;
 
   function rodCard(id, mode) {
     const s = SV(), r = G.RODS[id];
     const own = s.rods.includes(id), on = s.rod === id, locked = r.lvl > s.level;
     let action;
     if (on) action = '<span class="tag">У руках</span>';
-    else if (own) action = `<button class="btn green px-box" data-act="equipRod" data-id="${id}">Взяти</button>`;
+    else if (own) action = `<button class="btn green" data-act="equipRod" data-id="${id}">Взяти</button>`;
     else if (mode === 'gear') return '';
     else if (locked) action = lockTag(r.lvl);
-    else action = `<button class="btn px-box" data-act="buyRod" data-id="${id}" ${s.coins < r.price ? 'disabled' : ''}>${coinImg()}${U.fmtN(r.price)}</button>`;
-    return `<div class="card px-box ${on ? 'on' : ''} ${locked && !own ? 'locked' : ''}">
-      <div class="ic"><img class="pix" src="${G.sprites.rodIconURL(r)}" alt=""></div>
-      <div><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
-      <div class="stats">
-        <span>Міцність</span>${bar(r.power, 4.2)}
-        <span>Котушка</span>${bar(r.reel, 40)}
-        <span>Закид</span>${bar(r.cast, 1)}
-        <span>Чуйність</span>${bar(r.sens, 1.5)}
-      </div>
+    else action = `<button class="btn" data-act="buyRod" data-id="${id}" ${s.coins < r.price ? 'disabled' : ''}>${coinImg()}${U.fmtN(r.price)}</button>`;
+    return `<div class="card ${on ? 'on' : ''} ${locked && !own ? 'locked' : ''}">
+      <div class="ic">${img(G.sprites.rodIconURL(r))}</div>
+      <div class="ct"><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
+      <div class="stats"><span>Міцність</span>${bar(r.power, 4.2)}<span>Котушка</span>${bar(r.reel, 40)}<span>Закид</span>${bar(r.cast, 1)}<span>Чуйність</span>${bar(r.sens, 1.5)}</div>
       <div class="row"><span class="ds">Волосінь: ${Math.round(r.line / 5)} м</span>${action}</div>
     </div>`;
   }
   function baitCard(id, mode) {
-    const s = SV(), b = G.BAITS[id];
-    const own = s.baits.includes(id), on = s.bait === id, locked = b.lvl > s.level;
+    const s = SV(), b = G.BAITS[id], gm = G.game;
+    const own = gm.hasBait(id), on = s.bait === id, locked = b.lvl > s.level;
     let action;
     if (on) action = '<span class="tag">На гачку</span>';
-    else if (own) action = `<button class="btn green px-box" data-act="equipBait" data-id="${id}">Взяти</button>`;
+    else if (own) action = `<button class="btn green" data-act="equipBait" data-id="${id}">Взяти</button>`;
     else if (mode === 'gear') return '';
     else if (locked) action = lockTag(b.lvl);
-    else action = `<button class="btn px-box" data-act="buyBait" data-id="${id}" ${s.coins < b.price ? 'disabled' : ''}>${coinImg()}${U.fmtN(b.price)}</button>`;
+    else action = `<button class="btn" data-act="buyBait" data-id="${id}" ${s.coins < b.price ? 'disabled' : ''}>${coinImg()}${U.fmtN(b.price)}</button>`;
     const fans = G.FISH_LIST.filter((fid) => G.FISH[fid].baits.includes(id) && s.album[fid] && !G.FISH[fid].golden).map((fid) => G.FISH[fid].name);
-    return `<div class="card px-box ${on ? 'on' : ''} ${locked && !own ? 'locked' : ''}">
-      <div class="ic"><img class="pix" src="${ico(BAIT_ICON[id])}" alt=""></div>
-      <div><div class="nm">${esc(b.name)}</div><div class="ds">${esc(b.desc)}</div></div>
-      <div class="row"><span class="ds">${b.type === 'lure' ? 'Приманка: веди її, тримаючи кнопку' : 'Наживка з поплавком'}${fans.length ? '<br>Клюють: ' + esc(fans.slice(0, 4).join(', ')) + (fans.length > 4 ? '…' : '') : ''}</span>${action}</div>
+    const here = gm.loc && gm.loc.fish.some((fid) => G.FISH[fid].baits.includes(id));
+    return `<div class="card ${on ? 'on' : ''} ${locked && !own ? 'locked' : ''}">
+      <div class="ic">${img(ui.baitIcon(id))}</div>
+      <div class="ct"><div class="nm">${esc(b.name)} ${here && mode === 'gear' ? '<span class="tag small">тут клює</span>' : ''}</div><div class="ds">${esc(b.desc)}</div></div>
+      <div class="row"><span class="ds">${b.type === 'lure' ? 'Приманка: веди, тримаючи кнопку' : 'Наживка з поплавком'}${fans.length ? '<br>Клюють: ' + esc(fans.slice(0, 4).join(', ')) + (fans.length > 4 ? '…' : '') : ''}</span>${action}</div>
     </div>`;
   }
 
@@ -185,22 +251,28 @@
     const s = SV();
     if (ui.tab === 'rods') return `<div class="list">${G.ROD_LIST.map((id) => rodCard(id)).join('')}</div>`;
     if (ui.tab === 'baits') return `<div class="list">${G.BAIT_LIST.map((id) => baitCard(id)).join('')}</div>`;
+    if (ui.tab === 'cases') return `<p class="help">У кейсах — монети, бусти, наживки й одяг для Устима. Кейси також випадають за улов, рівні, замовлення й змагання.</p><div class="list three">${G.CASE_LIST.map((k) => {
+      const c = G.CASES[k];
+      return `<div class="card casecard"><div class="ic big">${img(ico(c.icon))}</div><div class="ct"><div class="nm">${esc(c.name)}</div><div class="ds">${oddsText(c)}</div></div>
+        <div class="row"><span class="ds">У тебе: ${s.cases[k]}</span><button class="btn" data-act="buyCase" data-id="${k}" ${s.coins < c.price ? 'disabled' : ''}>${coinImg()}${U.fmtN(c.price)}</button></div></div>`;
+    }).join('')}</div>`;
     return `<div class="list">${Object.keys(G.UPGRADES).map((id) => {
-      const u = G.UPGRADES[id], lv = s.upgrades[id], max = u.prices.length;
-      const price = u.prices[lv];
+      const u = G.UPGRADES[id], lv = s.upgrades[id], max = u.prices.length, price = u.prices[lv];
       const pips = `<span class="pips">${u.prices.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>`;
-      const action = lv >= max ? '<span class="tag">Максимум!</span>' : `<button class="btn px-box" data-act="buyUp" data-id="${id}" ${s.coins < price ? 'disabled' : ''}>${coinImg()}${U.fmtN(price)}</button>`;
-      return `<div class="card px-box"><div class="ic"><img class="pix" src="${ico(u.icon)}" alt=""></div>
-        <div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div>
-        <div class="row">${pips}${action}</div></div>`;
+      const action = lv >= max ? '<span class="tag">Максимум!</span>' : `<button class="btn" data-act="buyUp" data-id="${id}" ${s.coins < price ? 'disabled' : ''}>${coinImg()}${U.fmtN(price)}</button>`;
+      return `<div class="card"><div class="ic">${img(ico(u.icon))}</div><div class="ct"><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><div class="row">${pips}${action}</div></div>`;
     }).join('')}</div>`;
   };
+  const oddsText = (c) => Object.keys(c.odds).filter((t) => c.odds[t] > 0).map((t) => `<span style="color:${G.TIERS[t].color}">${G.TIERS[t].name} ${c.odds[t]}%</span>`).join(' · ');
   ui.r_gear = () => {
-    if (ui.tab === 'rods') return `<div class="list">${G.ROD_LIST.map((id) => rodCard(id, 'gear')).join('')}</div>`;
+    if (ui.tab === 'rods') {
+      if (G.game.match && G.game.match.fair) return `<p class="help">Рівні умови: у змаганні всі ловлять однією вудкою — «${esc(G.RODS[G.FAIR_ROD].name)}».</p>`;
+      return `<div class="list">${G.ROD_LIST.map((id) => rodCard(id, 'gear')).join('')}</div>`;
+    }
     const comp = G.BAIT_LIST.filter((id) => G.game.loc.fish.some((fid) => G.FISH[fid].baits.includes(id)));
-    return `<p class="help" style="margin-bottom:calc(var(--s)*2)">Тут, у «${esc(G.game.loc.name)}», клює на: <b>${esc(comp.map((id) => G.BAITS[id].name).join(', '))}</b>. Нові наживки — у магазині.</p>
+    return `<p class="help">У «${esc(G.game.loc.name)}» клює на: <b>${esc(comp.map((id) => G.BAITS[id].name).join(', '))}</b>.</p>
       <div class="list">${G.BAIT_LIST.map((id) => baitCard(id, 'gear')).join('')}</div>
-      <p style="margin-top:calc(var(--s)*3)"><button class="btn px-box" data-act="toShop"><img class="pix" src="${ico('bag')}" alt="">До магазину</button></p>`;
+      ${G.game.match ? '' : `<p class="mt"><button class="btn" data-act="toShop">${img(ico('bag'))}До магазину</button></p>`}`;
   };
 
   ui.r_map = () => {
@@ -214,13 +286,12 @@
       const got = all.filter((f) => s.album[f]).length;
       let action;
       if (here) action = '<span class="tag">Ти тут</span>';
-      else if (own) action = `<button class="btn green px-box" data-act="goto" data-id="${id}">Іти</button>`;
+      else if (own) action = `<button class="btn green" data-act="goto" data-id="${id}">Іти</button>`;
       else if (locked) action = lockTag(l.lvl);
-      else action = `<button class="btn px-box" data-act="buyLoc" data-id="${id}" ${s.coins < l.price ? 'disabled' : ''}>${coinImg()}${U.fmtN(l.price)}</button>`;
-      return `<div class="mapc px-box ${here ? 'on' : ''} ${!own ? 'locked' : ''}">
+      else action = `<button class="btn" data-act="buyLoc" data-id="${id}" ${s.coins < l.price ? 'disabled' : ''}>${coinImg()}${U.fmtN(l.price)}</button>`;
+      return `<div class="mapc ${here ? 'on' : ''} ${!own ? 'locked' : ''}">
         <img class="thumb" src="${sc.thumbURL}" alt="${esc(l.name)}">
-        <div class="nm">${esc(l.name)}</div>
-        <div class="ds">${esc(G.tpl(l.desc))}</div>
+        <div class="nm">${esc(l.name)}</div><div class="ds">${esc(G.tpl(l.desc))}</div>
         <div class="row"><span class="prog">Риби: ${got}/${all.length}</span>${action}</div>
       </div>`;
     }).join('')}</div>`;
@@ -233,83 +304,186 @@
     const total = G.FISH_LIST.length, got = G.FISH_LIST.filter((id) => s.album[id]).length;
     const cells = ids.map((id) => {
       const sp = G.FISH[id], rec = s.album[id];
-      return `<button class="fcell px-box" data-act="albumSel" data-id="${id}" aria-pressed="${ui.albumSel === id}">
-        <span class="fimg"><img src="${G.sprites.fishURL(sp, sp.boss ? 30 : 24, !!rec)}" alt=""></span>
+      return `<button class="fcell" data-act="albumSel" data-id="${id}" aria-pressed="${ui.albumSel === id}">
+        <span class="fimg">${img(G.sprites.fishURL(sp, sp.boss ? 30 : 24, !!rec))}</span>
         <span class="rar" style="background:${G.RARITY[sp.r].color}"></span>
-        <span class="nm">${rec ? esc(sp.name) : '???'}</span>
-      </button>`;
+        <span class="nm">${rec ? esc(sp.name) : '???'}</span></button>`;
     }).join('');
     const sp = G.FISH[ui.albumSel], rec = s.album[ui.albumSel];
-    const baits = sp.baits.filter((b) => b !== 'candy' || sp.id !== 'zolota');
+    const stars = `<div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span class="off">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>`;
+    const habits = [];
+    if (sp.act) habits.push('Активна ' + G.ACT[sp.act].name);
+    if (sp.wx) habits.push('Любить: ' + Object.keys(sp.wx).map((k) => G.WEATHER[k].name.toLowerCase()).join(', '));
     let detail;
     if (rec) {
-      detail = `<div class="big"><img src="${G.sprites.fishURL(sp, 44, true)}" alt=""></div>
-        <h3>${esc(sp.name)}</h3>
-        <div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span style="opacity:.25">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>
-        <p>${esc(G.tpl(sp.fact))}</p>
+      detail = `<div class="big">${img(G.sprites.fishURL(sp, 44, true))}</div><h3>${esc(sp.name)}</h3>${stars}<p>${esc(G.tpl(sp.fact))}</p>
+        ${habits.length ? `<p class="habit">${esc(habits.join(' · '))}</p>` : ''}
         <dl class="kv"><dt>Впіймано</dt><dd>${rec.n}</dd><dt>Рекорд</dt><dd>${U.fmtW(rec.best)} · ${rec.cm} см</dd></dl>
-        <div class="baitrow">${baits.slice(0, 6).map((b) => `<img class="pix" src="${ico(BAIT_ICON[b])}" title="${esc(G.BAITS[b].name)}" alt="${esc(G.BAITS[b].name)}">`).join('')}</div>`;
+        <div class="baitrow">${sp.baits.slice(0, 8).map((b) => `<img class="pix" src="${ui.baitIcon(b)}" title="${esc(G.BAITS[b].name)}" alt="${esc(G.BAITS[b].name)}">`).join('')}</div>`;
     } else {
-      const hint = sp.golden ? 'З’являється в Чарівній лагуні. Любить цукерки.' : sp.boss ? 'Бос! З’являється рідко, коронована тінь під водою. Любить: ' + G.BAITS[baits[0]].name + '.' : 'Підказка: любить ' + G.BAITS[baits[0]].name.toLowerCase() + '.';
-      detail = `<div class="big"><img src="${G.sprites.fishURL(sp, 44, false)}" alt=""></div>
-        <h3>???</h3>
-        <div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span style="opacity:.25">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>
-        <p>${esc(hint)}</p>`;
+      const hint = sp.golden ? 'Мешкає в Кораловій лагуні. Клює зрідка — будь уважним.' : sp.boss ? 'Бос! Коронована тінь з’являється рідко. Любить: ' + G.BAITS[sp.baits[0]].name.toLowerCase() + '.' : 'Підказка: любить ' + G.BAITS[sp.baits[0]].name.toLowerCase() + '.';
+      detail = `<div class="big">${img(G.sprites.fishURL(sp, 44, false))}</div><h3>???</h3>${stars}<p>${esc(hint)}</p>${habits.length ? `<p class="habit">${esc(habits.join(' · '))}</p>` : ''}`;
     }
-    return `<div class="album"><div class="fgrid">${cells}</div><div class="fdetail px-box">${detail}<div class="complete">Колекція: ${got} з ${total}</div></div></div>`;
+    return `<div class="album"><div class="fgrid">${cells}</div><div class="fdetail">${detail}<div class="complete">Колекція: ${got} з ${total}</div></div></div>`;
   };
 
-  ui.r_ach = () => {
+  /* ---------- інвентар: кейси, гардероб, бусти ---------- */
+  ui.r_inv = () => {
     const s = SV();
-    const done = G.ACH.filter((a) => s.ach[a.id]).length;
-    return `<p class="help" style="margin-bottom:calc(var(--s)*2)">Отримано ${done} з ${G.ACH.length}. За кожну нагороду — монети.</p><div class="achs">${G.ACH.map((a) => {
-      const d = !!s.ach[a.id];
-      return `<div class="ach px-box ${d ? 'done' : 'off'}"><img class="pix" src="${ico('trophy')}" alt=""><div><div class="nm">${esc(a.name)}</div><div class="ds">${esc(a.desc)}</div></div><div class="rw">${d ? 'Є!' : '+' + U.fmtN(a.reward)}</div></div>`;
+    if (ui.tab === 'wardrobe') {
+      return Object.keys(G.COSMETICS).map((slot) => `<h4 class="sub">${esc(G.SLOT_NAMES[slot])}</h4><div class="wgrid">${Object.keys(G.COSMETICS[slot]).map((id) => {
+        const c = G.COSMETICS[slot][id], own = s.cos.owned[slot].includes(id), on = s.cos.equip[slot] === id;
+        return `<button class="wcell ${on ? 'on' : ''} ${own ? '' : 'locked'}" data-act="${own ? 'equipCos' : 'noCos'}" data-id="${slot}:${id}" title="${esc(c.name)}">
+          <span class="wimg">${img(G.sprites.cosmeticURL(slot, id))}</span><span class="nm">${own ? esc(c.name) : '???'}</span>${tierTag(c.tier)}</button>`;
+      }).join('')}</div>`).join('') + '<p class="help mt">Нові речі випадають з кейсів.</p>';
+    }
+    if (ui.tab === 'boosts') {
+      return `<div class="list">${Object.keys(G.BOOSTS).map((k) => {
+        const b = G.BOOSTS[k], left = s.boosts[k];
+        return `<div class="card ${left > 0 ? 'on' : ''}"><div class="ic">${img(ico(b.icon))}</div><div class="ct"><div class="nm">${esc(b.name)}</div><div class="ds">${esc(b.desc)}</div></div>
+          <div class="row"><span class="ds">${left > 0 ? 'Діє ще ' + Math.ceil(left / 60) + ' хв' : 'Неактивний — випадає з кейсів'}</span></div></div>`;
+      }).join('')}</div>`;
+    }
+    return `<div class="list three">${G.CASE_LIST.map((k) => {
+      const c = G.CASES[k];
+      return `<div class="card casecard ${s.cases[k] ? 'on' : ''}"><div class="ic big">${img(ico(c.icon))}</div><div class="ct"><div class="nm">${esc(c.name)} × ${s.cases[k]}</div><div class="ds">${oddsText(c)}</div></div>
+        <div class="row"><button class="btn ${s.cases[k] ? 'green' : 'alt'}" data-act="openCase" data-id="${k}" ${s.cases[k] ? '' : 'disabled'}>Відкрити</button></div></div>`;
+    }).join('')}</div><p class="help mt">Дублікат одягу перетворюється на монети.</p>`;
+  };
+
+  /* ---------- завдання ---------- */
+  ui.r_tasks = () => {
+    const s = SV();
+    if (ui.tab === 'ach') {
+      const done = G.ACH.filter((a) => s.ach[a.id]).length;
+      return `<p class="help">Отримано ${done} з ${G.ACH.length}.</p><div class="achs">${G.ACH.map((a) => {
+        const d = !!s.ach[a.id];
+        return `<div class="ach ${d ? 'done' : 'off'}">${img(ico('trophy'))}<div><div class="nm">${esc(a.name)}</div><div class="ds">${esc(a.desc)}</div></div><div class="rw">${d ? 'Є!' : '+' + U.fmtN(a.reward) + (a.case ? ' ' + img(ico(G.CASES[a.case].icon), 'mini') : '')}</div></div>`;
+      }).join('')}</div>`;
+    }
+    G.game.ensureContracts();
+    return `<p class="help">Замовлення від рибного ринку. Виконай — забери нагороду. Невдале можна замінити за 30 монет.</p><div class="orders">${s.contracts.map((c) => {
+      const ready = c.have >= c.need;
+      return `<div class="order ${ready ? 'on' : ''}">${img(ico('list'))}<div class="ct"><div class="nm">${esc(c.text)}</div>
+        <div class="prog"><span class="sbar"><i style="width:${Math.round((Math.min(c.have, c.need) / c.need) * 100)}%"></i></span><span>${Math.min(c.have, c.need)}/${c.need}</span></div></div>
+        <div class="rw">${coinImg()}${c.reward.coins}${c.reward.case ? ' + ' + img(ico(G.CASES[c.reward.case].icon), 'mini') : ''}</div>
+        ${ready ? `<button class="btn green" data-act="claim" data-id="${esc(c.id)}">Забрати</button>` : `<button class="btn alt" data-act="skip" data-id="${esc(c.id)}">Замінити</button>`}</div>`;
     }).join('')}</div>`;
+  };
+
+  /* ---------- змагання ---------- */
+  ui.r_net = () => {
+    const N = G.net, s = SV();
+    if (!N.detected) return '<p class="help">Перевіряю зв’язок…</p>';
+    const nickForm = `<form class="frm" data-act="saveNick"><label for="nickIn">Твій нік</label><input id="nickIn" maxlength="14" autocomplete="off" value="${esc(s.nick || N.myNick())}"><button class="btn alt" type="submit">Зберегти</button></form>`;
+    if (!N.kind) {
+      return `<p class="help">Змагання працюють між кількома пристроями, тому потрібен спільний «майданчик». Зараз гра відкрита як файл, без нього.</p>
+        <ol class="steps"><li>На комп’ютері в теці гри запусти: <code>node server/server.js</code></li><li>На всіх телефонах і планшетах у тій самій Wi-Fi відкрий адресу, яку покаже сервер (напр. <code>http://192.168.0.5:8080</code>).</li><li>Один гравець створює кімнату, решта вводять її код.</li></ol>
+        <p class="help">Або грай в онлайн-версії гри на claude.ai — там кімнати працюють без сервера.</p>`;
+    }
+    const via = N.kind === 'room' ? 'Онлайн-кімнати claude.ai' : 'Сервер змагань';
+    if (!N.room) {
+      return `<p class="help">${esc(via)}: на зв’язку. Створи кімнату й назви код друзям — або введи код друга.</p>${nickForm}
+        <div class="netrow"><button class="btn green big" data-act="netCreate">${img(ico('flag'))}Створити кімнату</button>
+        <form class="frm" data-act="netJoin"><label for="codeIn">Код кімнати</label><input id="codeIn" maxlength="5" autocomplete="off" autocapitalize="none" placeholder="напр. k7mq"><button class="btn" type="submit">Увійти</button></form></div>
+        ${N.err ? `<p class="err">${esc(N.err)}</p>` : ''}
+        <p class="help small">Безпека: нік фільтрується, результати перевіряються (неможлива вага чи темп позначаються ⚠)${N.kind === 'ws' ? ', сервер додатково обмежує частоту й розмір повідомлень' : ''}.</p>`;
+    }
+    const peers = N.peers(), host = N.host(), amHost = N.amHost(), me = N.me();
+    const busy = host && host.presence.st === 'play';
+    const list = peers.map((p) => `<div class="pl ${p.isMe ? 'me' : ''}">${img(ico(p === host ? 'trophy' : 'users'), 'mini')}<span>${esc(N.nickOf(p))}${p.isMe ? ' (ти)' : ''}</span><b class="${p.presence.ready || p === host ? 'ok' : ''}">${p === host ? 'хост' : p.presence.ready ? 'готовий' : 'чекає'}</b></div>`).join('');
+    const cfg = ui.netCfg || (ui.netCfg = { mode: 'count', dur: 180, target: 5, loc: G.game.loc ? G.game.loc.id : 'river', fair: true });
+    const hostControls = amHost ? `<div class="hostcfg">
+        <div class="seg">${Object.keys(N.MODES).map((k) => `<button class="tab" data-act="cfgMode" data-id="${k}" aria-selected="${cfg.mode === k}">${esc(N.MODES[k].name)}</button>`).join('')}</div>
+        <p class="help small">${esc(N.MODES[cfg.mode].desc)}</p>
+        <div class="seg">${cfg.mode === 'target' ? [3, 5, 10].map((v) => `<button class="tab" data-act="cfgTarget" data-id="${v}" aria-selected="${cfg.target === v}">${v} риб</button>`).join('') : [120, 180, 300].map((v) => `<button class="tab" data-act="cfgDur" data-id="${v}" aria-selected="${cfg.dur === v}">${v / 60} хв</button>`).join('')}</div>
+        <div class="seg">${G.LOC_LIST.map((id) => `<button class="tab" data-act="cfgLoc" data-id="${id}" aria-selected="${cfg.loc === id}">${esc(G.LOCS[id].name)}</button>`).join('')}</div>
+        <div class="seg"><button class="tab" data-act="cfgFair" aria-selected="${cfg.fair}">Рівні умови: ${cfg.fair ? 'так' : 'ні'}</button></div>
+        <button class="btn green big" data-act="netStart">${img(ico('flag'))}Почати змагання</button>
+        ${peers.length < 2 ? '<p class="help small">Поки ти сам у кімнаті — можна почати й так, або дочекатися друзів.</p>' : ''}
+      </div>` : `<div class="hostcfg"><p class="help">${busy ? 'Змагання вже йде — дочекайся наступного раунду.' : 'Хост обирає правила і запускає змагання.'}</p>
+        <button class="btn ${me && me.presence.ready ? 'alt' : 'green'} big" data-act="netReady">${me && me.presence.ready ? 'Не готовий' : 'Я готовий!'}</button></div>`;
+    return `<div class="lobby"><div class="lobby-l">
+        <div class="code">Код кімнати<b>${esc(N.code.toUpperCase())}</b><button class="btn alt" data-act="copyCode">Копіювати</button></div>
+        <div class="players">${list}</div>
+        <button class="btn danger" data-act="netLeave">Вийти з кімнати</button>
+        ${N.err ? `<p class="err">${esc(N.err)}</p>` : ''}
+      </div><div class="lobby-r">${hostControls}${nickForm}</div></div>`;
   };
 
   ui.r_settings = () => {
     const st = SV().settings;
     return `<div class="setts">
-      <div class="setrow px-box"><div><b>Музика</b><div class="ds">Мелодії для кожної локації</div></div><button class="btn ${st.music ? 'green' : 'alt'} px-box" data-act="toggle" data-id="music">${st.music ? 'Увімкнено' : 'Вимкнено'}</button></div>
-      <div class="setrow px-box"><div><b>Звуки</b><div class="ds">Сплески, котушка, клювання</div></div><button class="btn ${st.sfx ? 'green' : 'alt'} px-box" data-act="toggle" data-id="sfx">${st.sfx ? 'Увімкнено' : 'Вимкнено'}</button></div>
-      <div class="setrow px-box"><div><b>На весь екран</b><div class="ds">Якщо браузер дозволяє</div></div><button class="btn alt px-box" data-act="fullscreen"><img class="pix" src="${ico('fullscreen')}" alt="">Розгорнути</button></div>
-      <p class="help"><b>Як грати.</b> Усе робиться однією кнопкою: мишка, дотик, пробіл або Enter. <b>Затисни</b> — замах, <b>відпусти</b> — закид (стеж за смужкою сили). Коли поплавок <b>пірне</b> — тисни! Під час боротьби <b>тримай</b>, щоб крутити котушку, і <b>відпускай</b>, коли стрілка в червоному або риба стрибає. Приманки (твістер, блешня, воблер) треба вести, тримаючи кнопку.</p>
-      <div class="setrow px-box"><div><b>Почати спочатку</b><div class="ds">Стерти весь прогрес</div></div><button class="btn danger px-box" data-act="reset">${ui.confirmReset ? 'Точно стерти?' : 'Скинути'}</button></div>
+      <div class="setrow"><div><b>Музика</b><div class="ds">Мелодії для кожної локації</div></div><button class="btn ${st.music ? 'green' : 'alt'}" data-act="toggle" data-id="music">${st.music ? 'Увімкнено' : 'Вимкнено'}</button></div>
+      <div class="setrow"><div><b>Звуки</b><div class="ds">Сплески, котушка, дощ, грім</div></div><button class="btn ${st.sfx ? 'green' : 'alt'}" data-act="toggle" data-id="sfx">${st.sfx ? 'Увімкнено' : 'Вимкнено'}</button></div>
+      <div class="setrow"><div><b>На весь екран</b><div class="ds">Якщо браузер дозволяє</div></div><button class="btn alt" data-act="fullscreen">${img(ico('fullscreen'))}Розгорнути</button></div>
+      <p class="help"><b>Як грати.</b> Усе робиться однією кнопкою: мишка, дотик, пробіл або Enter. <b>Затисни</b> — замах, <b>відпусти</b> — закид. Коли поплавок <b>пірне</b> — тисни! Під час боротьби <b>тримай</b>, щоб крутити котушку, і <b>відпускай</b>, коли стрілка в червоному або риба стрибає. Приманки (твістер, блешня, воблер) треба вести, тримаючи кнопку.</p>
+      <p class="help"><b>Погода й час.</b> Кожна риба має улюблений час доби й погоду — дивись в альбомі. Вітер зносить приманку, у тумані далеку рибу погано видно, у грозу великі риби активніші, але тягнуть сильніше.</p>
+      <div class="setrow"><div><b>Почати спочатку</b><div class="ds">Стерти весь прогрес</div></div><button class="btn danger" data-act="reset">${ui.confirmReset ? 'Точно стерти?' : 'Скинути'}</button></div>
     </div>`;
   };
 
+  /* ---------- дії ---------- */
   ui.act = (act, id, el) => {
-    const s = SV();
+    const s = SV(), N = G.net;
     const ok = () => { G.audio.play('buy'); G.save.write(); ui.updateHud(true); ui.render(); };
     const no = () => G.audio.play('deny');
     switch (act) {
-      case 'buyRod': { const r = G.RODS[id]; if (s.coins >= r.price && r.lvl <= s.level) { s.coins -= r.price; s.rods.push(id); s.rod = id; ui.toast('Нова вудка!', r.name, 'star'); ok(); } else no(); break; }
-      case 'equipRod': s.rod = id; ok(); break;
-      case 'buyBait': { const b = G.BAITS[id]; if (s.coins >= b.price && b.lvl <= s.level) { s.coins -= b.price; s.baits.push(id); s.bait = id; ui.toast('Нова наживка!', b.name, BAIT_ICON[id]); ok(); } else no(); break; }
+      case 'buyRod': { const r = G.RODS[id]; if (r && s.coins >= r.price && r.lvl <= s.level && !s.rods.includes(id)) { s.coins -= r.price; s.rods.push(id); s.rod = id; ui.toast('Нова вудка!', r.name, 'star'); ok(); } else no(); break; }
+      case 'equipRod': if (s.rods.includes(id)) { s.rod = id; ok(); } break;
+      case 'buyBait': { const b = G.BAITS[id]; if (b && s.coins >= b.price && b.lvl <= s.level && !s.baits.includes(id)) { s.coins -= b.price; s.baits.push(id); s.bait = id; ui.toast('Нова наживка!', b.name, BAIT_ICON[id]); ok(); } else no(); break; }
       case 'equipBait':
+        if (!G.game.hasBait(id)) return no();
         s.bait = id;
-        if (G.game.state === 'wait') { G.game.lure = null; G.game.biter = null; G.game.state = 'idle'; }
+        if (G.game.state === 'wait') G.game.endCast();
         ok();
         break;
-      case 'buyUp': { const u = G.UPGRADES[id], lv = s.upgrades[id]; const p = u.prices[lv]; if (p && s.coins >= p) { s.coins -= p; s.upgrades[id]++; ok(); } else no(); break; }
-      case 'buyLoc': { const l = G.LOCS[id]; if (s.coins >= l.price && l.lvl <= s.level) { s.coins -= l.price; s.locs.push(id); ok(); ui.toast('Нове місце!', l.name, 'map'); } else no(); break; }
-      case 'goto': G.audio.play('click'); ui.close(); G.game.enter(id); break;
-      case 'toShop': G.audio.play('click'); ui.open('shop', 'baits'); break;
+      case 'buyUp': { const u = G.UPGRADES[id]; const p = u && u.prices[s.upgrades[id]]; if (p && s.coins >= p) { s.coins -= p; s.upgrades[id]++; ok(); } else no(); break; }
+      case 'buyLoc': { const l = G.LOCS[id]; if (l && s.coins >= l.price && l.lvl <= s.level && !s.locs.includes(id)) { s.coins -= l.price; s.locs.push(id); ok(); ui.toast('Нове місце!', l.name, 'map'); } else no(); break; }
+      case 'buyCase': { const c = G.CASES[id]; if (c && s.coins >= c.price) { s.coins -= c.price; s.cases[id]++; ok(); ui.toast('Куплено', c.name, c.icon); } else no(); break; }
+      case 'goto': if (s.locs.includes(id)) { G.audio.play('click'); ui.close(); G.game.enter(id); } break;
       case 'albumSel': ui.albumSel = id; G.audio.play('click'); ui.render(); break;
+      case 'toShop': ui.open('shop', 'baits'); break;
+      case 'openCase': if (s.cases[id] > 0) ui.openCase(id); else no(); break;
+      case 'equipCos': { const [slot, cid] = id.split(':'); if (s.cos.owned[slot] && s.cos.owned[slot].includes(cid)) { s.cos.equip[slot] = cid; ok(); } break; }
+      case 'noCos': no(); G.fx.text('Знайди в кейсі!', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); break;
+      case 'claim': G.game.claimContract(id); ui.updateHud(true); ui.render(); break;
+      case 'skip': if (G.game.skipContract(id)) ok(); else no(); break;
       case 'toggle': s.settings[id] = !s.settings[id]; G.audio.applySettings(); G.save.write(); ui.render(); break;
       case 'fullscreen': {
-        const el2 = document.documentElement;
-        try { const p = el2.requestFullscreen ? el2.requestFullscreen() : el2.webkitRequestFullscreen && el2.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => ui.toast('Не вийшло', 'Браузер не дозволяє повний екран', 'gear')); } catch (e) { ui.toast('Не вийшло', 'Браузер не дозволяє повний екран', 'gear'); }
+        const d = document.documentElement;
+        try { const p = d.requestFullscreen ? d.requestFullscreen() : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => ui.toast('Не вийшло', 'Браузер не дозволяє повний екран', 'gear')); } catch (e) { ui.toast('Не вийшло', 'Браузер не дозволяє повний екран', 'gear'); }
         break;
       }
       case 'reset':
         if (!ui.confirmReset) { ui.confirmReset = true; ui.render(); setTimeout(() => { ui.confirmReset = false; if (ui.screen === 'settings') ui.render(); }, 4000); }
         else { ui.confirmReset = false; G.save.reset(); ui.close(); G.game.enter('river'); ui.toast('Прогрес скинуто', 'Почнімо з початку!', 'star'); }
         break;
+      // змагання
+      case 'saveNick': { const v = $('#nickIn').value; const n = N.setNick(v); if (n) { $('#nickIn').value = n; ui.toast('Нік збережено', n, 'users'); } else no(); break; }
+      case 'netCreate': N.create().then(() => ui.render()).catch((e) => { N.err = e.message; ui.render(); }); break;
+      case 'netJoin': N.join($('#codeIn').value).then(() => ui.render()).catch((e) => { N.err = e.message; ui.render(); }); break;
+      case 'netLeave': N.leave().then(() => ui.render()); break;
+      case 'netReady': { const me = N.me(); N.setReady(!(me && me.presence.ready)); setTimeout(() => ui.render(), 50); break; }
+      case 'netStart': N.start(ui.netCfg); break;
+      case 'cfgMode': ui.netCfg.mode = id; ui.render(); break;
+      case 'cfgDur': ui.netCfg.dur = +id; ui.render(); break;
+      case 'cfgTarget': ui.netCfg.target = +id; ui.render(); break;
+      case 'cfgLoc': ui.netCfg.loc = id; ui.render(); break;
+      case 'cfgFair': ui.netCfg.fair = !ui.netCfg.fair; ui.render(); break;
+      case 'copyCode': {
+        const code = (N.code || '').toUpperCase();
+        try { navigator.clipboard.writeText(code).then(() => ui.toast('Скопійовано', code, 'list'), () => ui.toast('Код кімнати', code, 'list')); } catch (e) { ui.toast('Код кімнати', code, 'list'); }
+        break;
+      }
+      case 'resLobby': $('#results').hidden = true; G.game.paused = false; ui.open('net'); break;
+      case 'resClose': $('#results').hidden = true; G.game.paused = false; break;
+      // оверлеї
       case 'sell': case 'release': case 'take': ui.closeTrophy(act); break;
-      case 'wishOk': ui.closeWish(); break;
-      case 'start': ui.startGame(); break;
+      case 'caseTake': ui.closeCase(); break;
+      case 'legendOk': ui.closeLegend(); break;
+      case 'start': ui.startGame(false); break;
+      case 'startNet': ui.startGame(true); break;
     }
   };
 
@@ -318,34 +492,32 @@
     ui.trophyRec = rec;
     G.game.paused = true;
     G.input.reset();
-    const el = $('#trophy');
-    const sp = rec.sp;
+    const el = $('#trophy'), sp = rec.sp;
     let badges = '';
     if (!rec.junk) {
-      if (rec.isNew) badges += '<span class="badge new px-box">НОВИЙ ВИД!</span>';
-      if (rec.isRecord) badges += '<span class="badge rec px-box">РЕКОРД!</span>';
-      if (sp.boss) badges += `<span class="badge boss px-box">${sp.golden ? 'ЛЕГЕНДА' : 'БОС'}</span>`;
-      if (G.game.frenzy()) badges += '<span class="badge px-box">ЖОР ×2</span>';
+      if (rec.isNew) badges += '<span class="badge new">НОВИЙ ВИД!</span>';
+      if (rec.isRecord) badges += '<span class="badge rec">РЕКОРД!</span>';
+      if (sp.boss) badges += `<span class="badge boss">${sp.golden ? 'ЛЕГЕНДА' : 'БОС'}</span>`;
+      if (G.game.frenzy()) badges += '<span class="badge">ЖОР ×2</span>';
+      if (rec.streak >= 3) badges += `<span class="badge streak">СЕРІЯ ×${rec.streak}</span>`;
     }
+    if (rec.caseWon) badges += `<span class="badge case">+ ${esc(G.CASES[rec.caseWon].name.toUpperCase())}</span>`;
     const date = new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
     let info;
     if (rec.junk) {
-      info = `<div class="badges"></div><h3>${esc(sp.name)}</h3>
-        ${rec.letter ? `<div class="letter px-box">«${esc(rec.letter)}»<small>— лист у пляшці</small></div>` : `<p>${esc(rec.note || sp.fact)}</p>`}
-        <dl class="tstats"><dt>Досвід</dt><dd>+${rec.xp} XP</dd>${rec.value ? `<dt>Монети</dt><dd>+${rec.value}</dd>` : ''}</dl>
-        <div class="tbtns"><button class="btn green px-box" data-act="take">Забрати</button></div>`;
+      info = `<div class="badges">${badges}</div><h3>${esc(sp.name)}</h3>
+        ${rec.letter ? `<div class="letter">«${esc(rec.letter)}»<small>— записка в пляшці</small></div>` : `<p>${esc(rec.note || sp.fact)}</p>`}
+        <dl class="tstats"><dt>Досвід</dt><dt>${rec.value ? 'Монети' : ''}</dt><dd>+${rec.xp} XP</dd><dd>${rec.value ? '+' + rec.value : ''}</dd></dl>
+        <div class="tbtns"><button class="btn green" data-act="take">Забрати</button></div>`;
     } else {
       info = `<div class="badges">${badges}</div>
         <h3 style="color:${G.RARITY[sp.r].color}">${esc(sp.name)}</h3>
-        <div class="stars">${'★'.repeat(sp.r)}<span style="opacity:.25">${'★'.repeat(5 - sp.r)}</span></div>
+        <div class="stars">${'★'.repeat(sp.r)}<span class="off">${'★'.repeat(5 - sp.r)}</span></div>
         <dl class="tstats"><dt>Вага</dt><dt>Довжина</dt><dd>${U.fmtW(rec.w)}</dd><dd>${rec.cm} см</dd></dl>
         <p>${esc(G.tpl(sp.fact))}</p>
-        <div class="tbtns">
-          <button class="btn px-box" data-act="sell">${coinImg()}Продати +${rec.value}</button>
-          <button class="btn pink px-box" data-act="release"><img class="pix" src="${ico('heart')}" alt="">Відпустити · ×2 XP</button>
-        </div>`;
+        <div class="tbtns"><button class="btn" data-act="sell">${coinImg()}Продати +${rec.value}</button><button class="btn pink" data-act="release">${img(ico('heart'))}Відпустити · ×2 XP</button></div>`;
     }
-    el.innerHTML = `<div class="tcard px-box"><div class="polaroid"><canvas class="pix" width="${photo.width}" height="${photo.height}"></canvas><div class="cap">${esc(G.heroName())} · ${esc(date)}</div><div class="flash"></div></div><div class="tinfo">${info}</div></div>`;
+    el.innerHTML = `<div class="tcard"><div class="polaroid"><canvas class="pix" width="${photo.width}" height="${photo.height}"></canvas><div class="cap">${esc(G.heroName())} · ${esc(date)}</div><div class="flash"></div></div><div class="tinfo">${info}</div></div>`;
     el.querySelector('canvas').getContext('2d').drawImage(photo, 0, 0);
     el.hidden = false;
     G.audio.play(rec.junk && rec.letter ? 'magic' : 'coin');
@@ -360,44 +532,129 @@
     G.game.resolveTrophy(rec, choice);
   };
 
-  /* ---------- Золота Рибка ---------- */
-  ui.showWish = () => {
-    const el = $('#wish');
-    const voc = G.config.heroNameVocative || G.heroName();
-    el.innerHTML = `<div class="w-wrap">
-      <img src="${G.sprites.fishURL(G.FISH.zolota, 48, true)}" alt="Золота Рибка">
-      <h2>Бажання збулося!</h2>
-      <p>${esc(voc)}, ${esc(G.config.finalWish || 'з днем народження!')}</p>
-      <button class="btn px-box" data-act="wishOk">Дякую, Золота Рибко!</button>
-    </div>`;
+  /* ---------- кейси: рулетка ---------- */
+  function rollItem(caseId) {
+    const c = G.CASES[caseId], s = SV();
+    const tier = U.weighted(Object.keys(c.odds), (t) => c.odds[t]);
+    let pool = G.ITEMS.filter((it) => it.tier === tier && !(it.kind === 'bait' && s.baits.includes(it.bait)));
+    if (!pool.length) pool = G.ITEMS.filter((it) => it.tier === tier);
+    return U.pick(pool);
+  }
+  function itemIcon(it) {
+    if (it.kind === 'coins') return ico('coin');
+    if (it.kind === 'boost') return ico(G.BOOSTS[it.boost].icon);
+    if (it.kind === 'bait') return ui.baitIcon(it.bait);
+    return G.sprites.cosmeticURL(it.slot, it.cid);
+  }
+  const itemCard = (it) => `<div class="icard" style="--tc:${G.TIERS[it.tier].color}">${img(itemIcon(it))}<span>${esc(G.itemName(it))}</span></div>`;
+  ui.openCase = (caseId) => {
+    const s = SV();
+    s.cases[caseId]--;
+    s.stats.casesOpened++;
+    const win = rollItem(caseId);
+    const strip = [];
+    for (let i = 0; i < 44; i++) strip.push(i === 36 ? win : rollItem(caseId));
+    G.save.write();
+    ui.caseWin = win;
+    const el = $('#caseOv');
+    el.innerHTML = `<div class="case-box"><h2>${esc(G.CASES[caseId].name)}</h2>
+      <div class="reel-win"><div class="reel-strip">${strip.map(itemCard).join('')}</div><div class="reel-mark"></div></div>
+      <div class="case-res" aria-live="polite"></div><div class="tbtns center"><button class="btn green" data-act="caseTake" disabled>Забрати</button></div></div>`;
     el.hidden = false;
     G.game.paused = true;
-    G.audio.play('magic');
+    G.audio.play('caseOpen');
+    const stripEl = el.querySelector('.reel-strip'), winEl = el.querySelector('.reel-win');
+    const card = stripEl.children[0];
+    const cw = card.getBoundingClientRect().width + parseFloat(getComputedStyle(stripEl).columnGap || 0);
+    const target = 36 * cw + cw / 2 - winEl.clientWidth / 2 + U.rand(-cw * 0.35, cw * 0.35);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dur = reduce ? 0.3 : 5.2;
+    requestAnimationFrame(() => {
+      stripEl.style.transition = `transform ${dur}s cubic-bezier(.1,.72,.12,1)`;
+      stripEl.style.transform = `translateX(${-target}px)`;
+    });
+    let lastIdx = -1;
+    const t0 = performance.now();
+    const tick = () => {
+      if (el.hidden) return;
+      const m = new DOMMatrix(getComputedStyle(stripEl).transform);
+      const idx = Math.floor((-m.m41 + winEl.clientWidth / 2) / cw);
+      if (idx !== lastIdx) { lastIdx = idx; G.audio.play('tick'); }
+      if (performance.now() - t0 < dur * 1000 + 60) requestAnimationFrame(tick);
+      else revealCase();
+    };
+    requestAnimationFrame(tick);
+  };
+  function revealCase() {
+    const it = ui.caseWin, s = SV(), el = $('#caseOv');
+    if (!it || !el.querySelector('.case-res')) return;
+    let note = '';
+    if (it.kind === 'coins') s.coins += it.amount;
+    else if (it.kind === 'boost') { s.boosts[it.boost] = Math.min(3600, s.boosts[it.boost] + it.dur); note = 'Буст активовано!'; }
+    else if (it.kind === 'bait') { if (!s.baits.includes(it.bait)) s.baits.push(it.bait); else { s.coins += 150; note = 'Вже є — +150 монет'; } }
+    else if (it.kind === 'cosmetic') {
+      const owned = s.cos.owned[it.slot];
+      if (owned.includes(it.cid)) { const r = G.TIERS[it.tier].refund; s.coins += r; note = 'Дублікат — +' + r + ' монет'; }
+      else { owned.push(it.cid); s.cos.equip[it.slot] = it.cid; note = 'Вже на Устимі!'; }
+    }
+    G.save.write();
+    G.game.checkAch();
+    ui.updateHud(true);
+    el.querySelector('.case-res').innerHTML = `<div class="win" style="--tc:${G.TIERS[it.tier].color}">${img(itemIcon(it))}<div><b>${esc(G.itemName(it))}</b><span>${esc(G.TIERS[it.tier].name)}${note ? ' · ' + esc(note) : ''}</span></div></div>`;
+    el.querySelector('[data-act=caseTake]').disabled = false;
+    G.audio.play(it.tier === 'legendary' || it.tier === 'epic' ? 'legend' : 'reveal');
+    if (it.tier === 'legendary') ui.fireworks = 3;
+    ui.caseWin = null;
+  }
+  ui.closeCase = () => {
+    $('#caseOv').hidden = true;
+    $('#caseOv').innerHTML = '';
+    G.game.paused = !$('#modal').hidden;
+    G.input.reset();
+    if (ui.screen) ui.render();
+  };
+
+  /* ---------- Золота Рибка ---------- */
+  ui.showLegend = () => {
+    const el = $('#legend');
+    el.innerHTML = `<div class="w-wrap">
+      ${img(G.sprites.fishURL(G.FISH.zolota, 48, true))}
+      <h2>Казка збулася!</h2>
+      <p>${esc(G.heroName())} упіймав саму Золоту Рибку! Вона дарує золотий кейс і обіцяє, що удача тепер завжди буде поруч.</p>
+      <button class="btn" data-act="legendOk">Дякую, Золота Рибко!</button></div>`;
+    el.hidden = false;
+    G.game.paused = true;
+    G.game.giveCase('gold', true);
+    G.audio.play('legend');
     ui.fireworks = 6;
   };
-  ui.closeWish = () => {
-    $('#wish').hidden = true;
-    G.game.paused = false;
-    G.input.reset();
-    G.fx.confettiRain(120);
+  ui.closeLegend = () => { $('#legend').hidden = true; G.game.paused = false; G.input.reset(); G.fx.confettiRain(100); };
+
+  /* ---------- результати змагання ---------- */
+  ui.showResults = (res) => {
+    const m = res.m, el = $('#results');
+    const val = (r) => (m.mode === 'weight' ? U.fmtW(r.g / 1000) : m.mode === 'biggest' ? U.fmtW(r.b / 1000) : r.n + ' риб · ' + U.fmtW(r.g / 1000));
+    el.innerHTML = `<div class="res-box"><h2>${res.won ? 'Перемога!' : res.place ? res.place + '-е місце' : 'Змагання завершено'}</h2>
+      <p class="help">${esc(G.net.MODES[m.mode].name)} · ${esc(G.LOCS[m.loc].name)}</p>
+      <div class="podium">${res.rows.map((r, i) => `<div class="pr ${r.isMe ? 'me' : ''} ${r.ok ? '' : 'bad'}"><span class="place">${r.ok ? i + 1 : '⚠'}</span><span class="nm">${esc(r.nick)}${r.isMe ? ' (ти)' : ''}</span><b>${esc(val(r))}</b>${r.ok ? '' : `<small>${esc(r.why || 'не перевірено')}</small>`}</div>`).join('')}</div>
+      <p class="prize">${img(ico(G.CASES[res.prize].icon))}Нагорода: ${esc(G.CASES[res.prize].name)}</p>
+      <div class="tbtns center"><button class="btn green" data-act="resLobby">До кімнати</button><button class="btn alt" data-act="resClose">Рибалити далі</button></div></div>`;
+    el.hidden = false;
+    G.game.paused = true;
+    if (res.won) ui.fireworks = 5;
   };
 
   /* ---------- титульний екран ---------- */
   ui.showTitle = () => {
-    const s = SV();
-    const voc = G.config.heroNameVocative || G.heroName();
-    const age = G.config.age;
-    const started = s.stats.caught > 0;
+    const started = SV().stats.caught > 0;
     $('#title').innerHTML = `<div class="t-wrap">
-      <div class="t-sub px-box">З днем народження, ${esc(voc)}!</div>
       <h1 class="t-title">${esc(G.heroName())}<span>і Золота Рибка</span></h1>
-      ${age ? `<div class="t-age">Тобі вже <b>${esc(age)}</b>!</div>` : ''}
-      <div class="t-btns"><button class="btn px-box" data-act="start">${started ? 'Продовжити' : 'Грати'}</button></div>
-      <div class="t-hint">Одна кнопка: мишка, дотик або пробіл</div>
-    </div>`;
+      <div class="t-sub">піксельна рибалка</div>
+      <div class="t-btns"><button class="btn big" data-act="start">${started ? 'Продовжити' : 'Грати'}</button><button class="btn alt big" data-act="startNet">${img(ico('flag'))}Змагання</button></div>
+      <div class="t-hint">Одна кнопка: мишка, дотик або пробіл</div></div>`;
     $('#title').hidden = false;
   };
-  ui.startGame = () => {
+  ui.startGame = (toNet) => {
     G.audio.init();
     G.audio.play('magic');
     $('#title').hidden = true;
@@ -405,11 +662,8 @@
     G.input.reset();
     const s = SV();
     G.game.enter(s.loc || 'river');
-    if (s.stats.caught === 0) {
-      G.music.play('bday', G.LOCS[s.loc].music);
-      G.fx.confettiRain(100);
-      G.fx.banner('З днем народження!', { sub: 'Впіймай свого першого окуня', c: '#ff8fc0', life: 3.2 });
-    }
+    if (s.stats.caught === 0) G.fx.banner('Тиха річка', { sub: 'Впіймай свого першого окуня', c: '#ffffff', life: 3 });
     ui.updateHud();
+    if (toNet) setTimeout(() => ui.open('net'), 200);
   };
 })();

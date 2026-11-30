@@ -1,4 +1,4 @@
-/* Ігрова логіка: закид, клювання, боротьба, улов, події, прогрес */
+/* Ігрова логіка: закид, клювання, боротьба, улов, погода й час доби, серії, кейси, замовлення, прогрес */
 (function () {
   'use strict';
   const G = window.G, U = G.U;
@@ -11,51 +11,118 @@
     fishes: [], hooked: null, biter: null, lure: null,
     power: 0, chargeT: 0, castT: 0, cast: null,
     rodA: -1.0, bend: 0, crank: 0, tip: [0, 0], hand: [0, 0],
-    tension: 0, overT: 0, slackT: 0, waitT: 0, idleT: 0, quietT: 0, hintCD: 0, reelTick: 0,
-    ev: null, show: null, wantPhoto: null, hint: '', hintBig: false, noCompatHint: false
+    tension: 0, overT: 0, slackT: 0, waitT: 0, idleT: 0, quietT: 0, reelTick: 0,
+    ev: null, show: null, wantPhoto: null, hint: '', hintBig: false, noCompatHint: false,
+    wx: null, env: null, streak: 0, blinkT: 3, match: null, rng: Math.random, saveT: 0
   });
 
   /* ---------- характеристики ---------- */
-  game.rod = () => G.RODS[SV().rod];
+  const fair = () => game.match && game.match.fair;
+  game.rod = () => G.RODS[fair() ? G.FAIR_ROD : SV().rod];
   game.bait = () => G.BAITS[SV().bait];
+  game.hasBait = (id) => fair() || SV().baits.includes(id);
+  game.boost = (k) => !fair() && SV().boosts[k] > 0;
   game.stats = () => {
-    const r = game.rod(), up = SV().upgrades;
+    const r = game.rod(), up = fair() ? { line: 1, reel: 1, luck: 0 } : SV().upgrades;
     return {
       power: r.power * (1 + 0.12 * up.line),
-      reel: r.reel * (1 + 0.12 * up.reel),
+      reel: r.reel * (1 + 0.12 * up.reel) * (game.boost('reel') ? 1.3 : 1),
       cast: r.cast, line: r.line,
       sens: r.sens * (1 + 0.1 * up.luck),
-      luck: r.luck + 0.06 * up.luck
+      luck: r.luck + 0.06 * up.luck + (game.boost('luck') ? 0.25 : 0)
     };
   };
   game.frenzy = () => game.ev && game.ev.frenzy > 0;
-  game.raining = () => game.ev && game.ev.rain > 0;
-  game.heroVariant = () => (game.loc && game.loc.theme === 'winter' ? 'winter' : game.loc && game.loc.theme === 'lagoon' ? 'party' : 'base');
+  game.heroOpts = () => {
+    const eq = SV().cos.equip;
+    return { shirt: eq.shirt, hat: eq.hat, winter: !!(game.loc && game.loc.theme === 'winter') };
+  };
   const isIce = () => game.L.kind === 'ice';
   const anchor = () => [game.L.anchorX, game.L.anchorY + (isIce() ? 4 : 0)];
   const bottomAt = (x) => game.sc.terr[U.clamp(Math.round(x), 0, W - 1)];
+  game.phase = () => G.phaseOf(SV().clock);
+
+  /* ---------- погода ---------- */
+  function rollWeather(loc, not) {
+    const r = game.rng;
+    const keys = Object.keys(loc.weather).filter((k) => k !== not);
+    let tot = 0;
+    for (const k of keys) tot += loc.weather[k];
+    let x = r() * tot;
+    for (const k of keys) { x -= loc.weather[k]; if (x <= 0) return k; }
+    return keys[0];
+  }
+  function windFor(type) {
+    const r = game.rng, sgn = r() < 0.5 ? -1 : 1;
+    if (type === 'wind') return sgn * (0.6 + r() * 0.4);
+    if (type === 'storm') return sgn * (0.5 + r() * 0.4);
+    return sgn * r() * 0.15;
+  }
+  function initWeather(loc) {
+    const r = game.rng;
+    const type = r() < 0.55 ? 'clear' : rollWeather(loc);
+    game.wx = { type, k: type === 'clear' ? 0 : 1, t: 50 + r() * 50, next: rollWeather(loc, type), wind: windFor(type), windT: 0 };
+    game.wx.windT = game.wx.wind;
+  }
+  function updateWeather(dt) {
+    const wx = game.wx;
+    wx.t -= dt;
+    if (wx.t > 4) wx.k = Math.min(1, wx.k + dt / 4);
+    else wx.k = Math.max(0, wx.k - dt / 4);
+    if (wx.t <= 0 && wx.k <= 0.01) {
+      wx.type = wx.next;
+      wx.next = rollWeather(game.loc, wx.type);
+      wx.t = 45 + game.rng() * 55;
+      wx.windT = windFor(wx.type);
+      if (wx.type !== 'clear') G.fx.banner(G.WEATHER[wx.type].name, { sub: weatherTip(wx.type), c: '#cfe8ff', life: 2.2 });
+    }
+    wx.wind += (wx.windT * (wx.type === 'wind' || wx.type === 'storm' ? wx.k : 1) - wx.wind) * Math.min(1, dt * 0.5);
+    G.audio.amb('rain', ((G.WEATHER[wx.type].rain || 0) / 11) * wx.k * (isIce() ? 0 : 1));
+    G.audio.amb('wind', Math.abs(wx.wind) * 0.9);
+  }
+  function weatherTip(type) {
+    return {
+      cloudy: 'Хижаки виходять на полювання', rain: 'У дощ клює краще', storm: 'Велика риба активна, але тягне сильніше',
+      fog: 'Далеку рибу погано видно', snow: 'Зимові риби оживають', wind: 'Вітер зносить приманку'
+    }[type] || '';
+  }
+  // Множник клювання від часу доби й погоди
+  game.activity = (sp) => {
+    const ph = game.phase();
+    let m = sp.act ? G.ACT[sp.act][ph] : 1;
+    const wx = game.wx, Wd = G.WEATHER[wx.type];
+    m *= U.lerp(1, Wd.bite, wx.k);
+    if (sp.wx && sp.wx[wx.type]) m *= U.lerp(1, sp.wx[wx.type], wx.k);
+    return m;
+  };
 
   /* ---------- вхід у локацію ---------- */
-  game.enter = (id) => {
+  game.enter = (id, opts = {}) => {
     const loc = G.LOCS[id];
     game.loc = loc;
     game.sc = G.world.get(id);
     game.L = game.sc.L;
     game.fishes = [];
-    game.hooked = game.biter = game.lure = null;
+    game.hooked = game.biter = game.lure = game.show = null;
     game.state = 'idle';
     game.rodA = -1.0;
     game.tension = 0;
-    game.ev = { timer: U.rand(30, 50), frenzy: 0, rain: 0, bossT: loc.boss === 'zolota' ? U.rand(15, 25) : U.rand(40, 70), frenzyCount: 0 };
+    game.rng = opts.seed != null ? U.rng(opts.seed) : Math.random;
+    game.ev = { timer: 30 + game.rng() * 20, frenzy: 0, bossT: loc.boss === 'zolota' ? 15 + game.rng() * 10 : 40 + game.rng() * 30, frenzyCount: 0 };
+    if (opts.clock != null) SV().clock = opts.clock;
+    initWeather(loc);
     G.fx.clear();
     for (let i = 0; i < 6; i++) spawnFish(true);
     const s = SV();
-    s.loc = id;
-    if (!s.visited.includes(id)) s.visited.push(id);
-    G.save.write();
+    if (!game.match) {
+      s.loc = id;
+      if (!s.visited.includes(id)) s.visited.push(id);
+      G.save.write();
+    }
     G.music.play(loc.music);
     G.ui.updateHud();
-    G.fx.banner(loc.name, { sub: G.tpl(loc.desc), life: 2.6, c: '#ffffff' });
+    if (!opts.quiet) G.fx.banner(loc.name, { sub: G.tpl(loc.desc), life: 2.6, c: '#ffffff' });
+    ensureContracts();
     checkAch();
   };
 
@@ -72,9 +139,9 @@
     const loc = game.loc, L = game.L;
     if (!sp) {
       const luck = game.stats().luck;
-      const id = U.weighted(loc.fish, (id) => {
-        const r = G.FISH[id].r;
-        return G.RARITY[r].spawn * (r >= 2 ? 1 + luck * r : 1) * (game.frenzy() && r >= 2 ? 1.4 : 1);
+      const id = U.weighted(loc.fish, (fid) => {
+        const f = G.FISH[fid], r = f.r;
+        return G.RARITY[r].spawn * (r >= 2 ? 1 + luck * r : 1) * (game.frenzy() && r >= 2 ? 1.4 : 1) * game.activity(f);
       });
       sp = G.FISH[id];
     }
@@ -128,7 +195,6 @@
           if (Math.random() < dt * 0.12) f.vx = -f.vx;
         }
         if (f.x > W + 40 || f.x < -40) f.dead = true;
-        // інтерес до наживки
         if (lp && f.cd <= 0 && !game.biter && f.sp.baits.includes(bait.id)) {
           const d = U.dist(f.x, f.y, lp[0], lp[1]);
           const isLure = bait.type === 'lure';
@@ -136,11 +202,10 @@
           if (isLure) R *= lureMoving() ? 2.0 : 0.6;
           else R *= 1 + Math.min(game.waitT, 8) / 8;
           if (game.frenzy()) R *= 1.5;
-          if (game.raining()) R *= 1.25;
           if (f.boss) R *= 1.2;
           if (d < R) {
             const rf = [0, 1, 0.8, 0.55, 0.45, 0.6][f.sp.r];
-            const p = 0.9 * rf * (game.frenzy() ? 2 : 1) * (game.raining() ? 1.3 : 1);
+            const p = 0.9 * rf * (game.frenzy() ? 2 : 1) * game.activity(f.sp) * (game.boost('bite') ? 1.7 : 1);
             if (Math.random() < p * dt) f.state = 'approach';
           }
         }
@@ -200,11 +265,9 @@
         break;
       }
     }
-    // межі води
     const top = L.waterY + 4, bot = bottomAt(f.x) - 2 - Math.floor(f.L * (f.sp.shape ? f.sp.shape.h : 0.5) * 0.4);
     f.y = U.clamp(f.y, top, Math.max(top, bot));
     if (f.state === 'wander' || f.state === 'flee') f.face = f.vx >= 0 ? 1 : -1;
-    // іскорки у босів
     if (f.boss && Math.random() < dt * 3) G.fx.sparkle(f.x + U.rand(-f.L / 2, f.L / 2), f.y + U.rand(-4, 4), f.sp.golden ? '#ffd23f' : '#e8c8ff');
     if (Math.random() < dt * 0.15) G.fx.bubble(f.x + f.face * f.L * 0.5, f.y - 1);
   }
@@ -224,7 +287,7 @@
   }
   function strike(f) {
     game.biter = f;
-    if (G.input.down) { f.state = 'bite'; hook(f, true); return; }
+    if (G.input.down && !game.needRelease) { f.state = 'bite'; hook(f, true); return; }
     bite(f);
   }
   function bite(f) {
@@ -245,12 +308,10 @@
     if (f.junk) { f.dead = true; if (game.lure) game.lure.dip = 0; return; }
     f.state = 'flee';
     f.fleeT = 2;
-    f.vx = (f.x > anchor()[0] + 40 ? 1 : 1) * f.spd;
+    f.vx = f.spd;
     f.ty = depthY(f.sp, f.x);
-    if (game.lure && game.lure.mode === 'float') {
-      say("Риба з'їла наживку! Закидай ще.");
-      endCast();
-    } else say('Не встиг підсікти!');
+    if (game.lure && game.lure.mode === 'float') { say("Риба з'їла наживку! Закидай ще."); endCast(); }
+    else say('Не встиг підсікти!');
   }
   function spook(f) {
     game.biter = null;
@@ -259,28 +320,34 @@
     f.vx = f.spd;
     f.ty = depthY(f.sp, f.x);
     if (game.lure) game.lure.dip = 0;
-    say('Зарано! Чекай, поки поплавок пірне під воду.', true);
+    say('Зарано! Чекай, поки поплавок пірне.', true);
   }
   function say(str, tut) {
-    G.fx.text(str, game.L.heroX + 4, game.L.feetY - 46, { c: tut ? '#ffe680' : '#ffffff', size: 6, life: 2.2, vy: -4 });
+    G.fx.text(str, game.L.heroX + 4, game.L.feetY - 54, { c: tut ? '#ffe680' : '#ffffff', size: 1, life: 2.2, vy: -4 });
   }
 
   /* ---------- закид ---------- */
+  function canFish() {
+    const m = game.match;
+    return !m || m.phase === 'play';
+  }
   function startCharge() {
+    if (!canFish()) return;
     if (isIce()) { startCast(0.5); return; }
     game.state = 'charge';
     game.chargeT = 0;
   }
-  function startCast(p) {
+  game.castTarget = (p) => {
     const L = game.L, st = game.stats();
+    if (isIce()) return L.holeX;
+    const minX = L.anchorX + 10, maxX = W - 6;
+    // вітер зносить приманку
+    return U.clamp(minX + p * st.cast * (maxX - minX) + game.wx.wind * 28 * (0.4 + p), minX, maxX);
+  };
+  function startCast(p) {
     game.state = 'cast';
     game.castT = 0;
-    let tx;
-    if (isIce()) tx = L.holeX;
-    else {
-      const minX = L.anchorX + 10, maxX = W - 6;
-      tx = minX + p * st.cast * (maxX - minX);
-    }
+    const tx = game.castTarget(p);
     game.cast = { tx, p, x0: game.tip[0], y0: game.tip[1], dur: isIce() ? 0.3 : 0.45 + p * 0.25 };
     G.audio.play('swish');
     SV().tut.cast++;
@@ -310,6 +377,7 @@
     game.state = 'idle';
     game.idleT = 0;
   }
+  game.endCast = endCast;
 
   /* ---------- підсічка й боротьба ---------- */
   function hook(f, auto) {
@@ -332,7 +400,7 @@
     game.lure = null;
     G.audio.play('hook');
     G.fx.shake(f.boss ? 3 : 1.5, 0.25);
-    G.fx.text(auto ? 'ХАП!' : 'ПІДСІЧКА!', game.L.heroX + 10, game.L.feetY - 44, { c: '#ffd23f', size: 9 });
+    G.fx.text(auto ? 'ХАП!' : 'ПІДСІЧКА!', game.L.heroX + 12, game.L.feetY - 54, { c: '#ffd23f', size: 2 });
     SV().tut.bite++;
     for (const o of game.fishes) if (U.dist(o.x, o.y, f.x, f.y) < 40 && o.state !== 'wander') { o.state = 'flee'; o.fleeT = 2; o.vx = o.spd; o.ty = o.y; }
   }
@@ -356,8 +424,7 @@
     f.mode = 'run';
     f.modeT = U.rand(0.8, 2.0) * (0.5 + 0.5 * f.St);
     f.runK = U.rand(0.85, 1.3);
-    const away = Math.atan2(f.y - ay, f.x - ax);
-    f.theta = away + U.rand(-0.9, 0.9);
+    f.theta = Math.atan2(f.y - ay, f.x - ax) + U.rand(-0.9, 0.9);
     if (f.boss) G.fx.shake(1.5, 0.3);
   }
 
@@ -370,9 +437,10 @@
     f.modeT -= dt;
     if (f.modeT <= 0) nextMode(f);
     const tired = 0.3 + 0.7 * f.St;
+    const stormK = game.wx.type === 'storm' ? 1 + 0.12 * game.wx.k : 1;
     let pull = 0;
     if (f.junk) pull = 0.25;
-    else if (f.mode === 'run') pull = sp.str * f.size * f.runK * tired;
+    else if (f.mode === 'run') pull = sp.str * f.size * f.runK * tired * stormK;
     else if (f.mode === 'rest') pull = sp.str * f.size * 0.22 * tired;
     else if (f.mode === 'jump') pull = sp.str * f.size * 0.5;
     const ratio = pull / st.power;
@@ -381,7 +449,6 @@
     if (airborne && hold) Tt += 0.85;
     game.tension += (Tt - game.tension) * Math.min(1, dt * (hold ? 5 : 3));
 
-    // рух
     const dx = f.x - ax, dy = f.y - ay, D = Math.hypot(dx, dy) || 1;
     if (f.mode === 'jump') {
       const j = f.jump;
@@ -392,7 +459,7 @@
           j.phase = 'air'; j.t = 0; j.x0 = f.x; j.y0 = L.waterY;
           j.h = U.rand(12, 22) * (f.boss ? 1.2 : 1); j.dx = U.rand(-8, 16); j.dur = U.rand(0.7, 1.0);
           G.fx.splash(f.x, L.waterY, 12); G.audio.play('jump');
-          G.fx.text('ВІДПУСТИ!', L.heroX + 14, L.feetY - 48, { c: '#ff6a5a', size: 8, life: 0.9 });
+          G.fx.text('ВІДПУСТИ!', L.heroX + 16, L.feetY - 58, { c: '#ff6a5a', size: 2, life: 0.9 });
         }
       } else {
         j.t += dt;
@@ -418,16 +485,13 @@
       f.y = U.clamp(f.y, top, Math.max(top, bot));
       f.x = U.clamp(f.x, L.fishMinX, W - 2);
     }
-    // котушка
     if (hold) {
       game.crank += dt * 14;
       game.reelTick -= dt;
       if (game.reelTick <= 0) { G.audio.play('reel'); game.reelTick = 0.07; }
     }
-    // витривалість
     f.St = U.clamp(f.St - (dt * (hold ? 0.035 + 0.16 * game.tension : 0.012)) / (sp.end || 1) + (!hold && f.mode === 'rest' ? 0.02 * dt : 0), 0.05, 1);
     if (Math.random() < dt * 4) G.fx.bubble(f.x, f.y - 2);
-    // обрив / сход / кінець волосіні
     if (game.tension > 1) {
       game.overT += dt;
       if (Math.random() < dt * 8) G.audio.play('warn');
@@ -447,19 +511,14 @@
     game.hooked = null;
     game.state = 'idle';
     game.idleT = 0;
+    if (game.streak >= 3) G.fx.text('Серію перервано', game.L.heroX, game.L.feetY - 64, { c: '#ff8a7a', size: 1 });
+    game.streak = 0;
     const msgs = { break: 'Волосінь порвалась!', slack: 'Риба зірвалась з гачка!', line: 'Риба забрала всю волосінь!' };
-    const tips = {
-      break: 'Коли стрілка в червоному — відпусти кнопку!',
-      slack: 'Не відпускай надовго — крути котушку!',
-      line: 'Підтягуй рибу, коли вона відпочиває.'
-    };
+    const tips = { break: 'Коли стрілка в червоному — відпусти кнопку!', slack: 'Не відпускай надовго — крути котушку!', line: 'Підтягуй рибу, коли вона відпочиває.' };
     G.fx.banner(msgs[why], { sub: tips[why], c: '#ff8a7a', life: 2.4 });
     G.audio.play(why === 'break' ? 'snap' : 'lose');
     G.fx.shake(2, 0.3);
-    if (f && !f.junk) {
-      f.state = 'flee'; f.fleeT = 3; f.vx = f.spd; f.ty = f.y; f.life = 10;
-      game.fishes.push(f);
-    }
+    if (f && !f.junk) { f.state = 'flee'; f.fleeT = 3; f.vx = f.spd; f.ty = f.y; f.life = 10; game.fishes.push(f); }
   }
 
   function land() {
@@ -482,41 +541,50 @@
       s.stats.junk++;
       if (j.id === 'boot' || j.id === 'can') { s.stats.trash++; rec.note = 'Дякуємо, що прибираєш воду!'; }
       if (j.id === 'bottle') {
-        const wl = G.config.wishes || [];
-        rec.letter = wl.length ? wl[s.bottleIdx % wl.length] : 'З днем народження!';
-        s.bottleIdx++;
+        const nl = G.config.notes || [];
+        rec.letter = nl.length ? nl[s.noteIdx % nl.length] : 'Порада: тримай натяг у зеленій зоні.';
+        s.noteIdx++;
         s.stats.bottles++;
       }
       if (j.id === 'chest') { rec.value = U.randi(60, 140) + s.level * 20; rec.note = 'Скарб: +' + rec.value + ' монет!'; }
-      if (j.id === 'gift') {
-        const cand = G.BAIT_LIST.filter((id) => !s.baits.includes(id) && G.BAITS[id].lvl <= s.level + 2 && id !== 'candy');
-        if (cand.length) { const b = U.pick(cand); s.baits.push(b); rec.note = 'У подарунку — нова наживка: ' + G.BAITS[b].name + '!'; rec.value = 0; }
-        else { rec.value = 120 + s.level * 15; rec.note = 'У подарунку — ' + rec.value + ' монет!'; }
-      }
-    } else {
-      const sp = f.sp, w = f.w;
-      const frac = U.clamp((w - sp.w[0]) / (sp.w[1] - sp.w[0] + 1e-6), 0, 1);
-      const prev = s.album[sp.id];
-      rec = {
-        junk: false, sp, w, cm: G.sprites.fishCm(sp, w),
-        value: Math.round(sp.price * (0.6 + 0.8 * frac) * (game.frenzy() ? 2 : 1)),
-        xp: Math.round(sp.xp * (0.8 + 0.6 * frac)),
-        isNew: !prev, isRecord: !!prev && w > prev.best
-      };
-      s.album[sp.id] = { n: (prev ? prev.n : 0) + 1, best: Math.max(prev ? prev.best : 0, w), cm: Math.max(prev ? prev.cm : 0, rec.cm) };
-      s.stats.caught++;
-      s.stats.maxW = Math.max(s.stats.maxW, w);
-      if (sp.boss && !sp.golden) s.stats.bosses++;
-      if (sp.golden) s.stats.golden++;
-      if (game.frenzy()) { game.ev.frenzyCount++; s.stats.frenzyBest = Math.max(s.stats.frenzyBest, game.ev.frenzyCount); }
+      if (j.id === 'lostcase') { const c = Math.random() < 0.8 ? 'wood' : 'silver'; rec.caseWon = c; rec.note = 'Усередині — ' + G.CASES[c].name + '!'; }
+      return rec;
     }
+    const sp = f.sp, w = f.w;
+    const frac = U.clamp((w - sp.w[0]) / (sp.w[1] - sp.w[0] + 1e-6), 0, 1);
+    const prev = s.album[sp.id];
+    game.streak++;
+    const streakK = 1 + Math.min(game.streak - 1, 10) * 0.05;
+    rec = {
+      junk: false, sp, w, cm: G.sprites.fishCm(sp, w),
+      value: Math.round(sp.price * (0.6 + 0.8 * frac) * (game.frenzy() ? 2 : 1) * (game.boost('coins') ? 2 : 1) * streakK),
+      xp: Math.round(sp.xp * (0.8 + 0.6 * frac)),
+      isNew: !prev, isRecord: !!prev && w > prev.best, streak: game.streak
+    };
+    s.album[sp.id] = { n: (prev ? prev.n : 0) + 1, best: Math.max(prev ? prev.best : 0, w), cm: Math.max(prev ? prev.cm : 0, rec.cm) };
+    s.stats.caught++;
+    s.stats.maxW = Math.max(s.stats.maxW, w);
+    s.stats.bestStreak = Math.max(s.stats.bestStreak, game.streak);
+    if (game.phase() === 'night') s.stats.night++;
+    if (game.wx.type === 'storm' && game.wx.k > 0.5) s.stats.storm++;
+    if (sp.boss && !sp.golden) s.stats.bosses++;
+    if (sp.golden) s.stats.golden++;
+    if (game.frenzy()) { game.ev.frenzyCount++; s.stats.frenzyBest = Math.max(s.stats.frenzyBest, game.ev.frenzyCount); }
+    // кейс-сюрприз
+    if (!game.match) {
+      let c = null;
+      if (sp.golden) c = 'gold';
+      else if (sp.boss) c = 'silver';
+      else if (Math.random() < 0.03 + 0.02 * sp.r) c = sp.r >= 3 && Math.random() < 0.3 ? 'silver' : 'wood';
+      if (c) rec.caseWon = c;
+    }
+    progressContracts(rec);
     G.save.write();
     return rec;
   }
 
   game.resolveTrophy = (rec, choice) => {
-    const s = SV();
-    const L = game.L;
+    const s = SV(), L = game.L;
     if (rec.junk) {
       if (rec.value) addCoins(rec.value);
       addXp(rec.xp);
@@ -524,6 +592,7 @@
       addXp(rec.xp * 2);
       addCoins(Math.round(rec.value * 0.25));
       s.stats.released++;
+      progressContracts(rec, 'release');
       G.fx.hearts(L.anchorX, L.waterY - 4, 10);
       G.fx.splash(L.anchorX + 6, L.waterY, 8);
       G.audio.play('heart');
@@ -532,6 +601,7 @@
       addXp(rec.xp);
       s.stats.sold++;
     }
+    if (rec.caseWon) giveCase(rec.caseWon);
     checkAch();
     G.save.write();
     G.ui.updateHud();
@@ -539,27 +609,39 @@
     game.idleT = 0;
     game.show = null;
     game.paused = false;
-    if (!rec.junk && rec.sp.golden) setTimeout(() => G.ui.showWish(), 300);
+    if (!rec.junk && rec.sp.golden) setTimeout(() => G.ui.showLegend(), 300);
   };
+
+  // У змаганні — без фото: швидко продаємо, щоб не гаяти час
+  function quickResolve(rec) {
+    const L = game.L;
+    G.fx.text((rec.junk ? rec.sp.name : rec.sp.name + ' · ' + U.fmtW(rec.w)), L.heroX + 6, L.feetY - 60, { c: rec.junk ? '#cfd8e0' : G.RARITY[rec.sp.r].color, size: 1, life: 1.8 });
+    if (!rec.junk && G.net) G.net.onCatch(rec);
+    game.state = 'idle';
+    game.idleT = 0;
+    game.show = null;
+  }
 
   /* ---------- прогрес ---------- */
   function addCoins(n) {
     if (!n) return;
     SV().coins += n;
-    G.fx.text('+' + n, game.L.heroX, game.L.feetY - 40, { c: '#ffd23f', size: 8 });
+    G.fx.text('+' + n, game.L.heroX, game.L.feetY - 50, { c: '#ffd23f', size: 2 });
     G.audio.play('coin');
     G.ui.updateHud(true);
   }
+  game.addCoins = addCoins;
   function addXp(n) {
     const s = SV();
     s.xp += n;
-    G.fx.text('+' + n + ' XP', game.L.heroX + 20, game.L.feetY - 34, { c: '#9ae6ff', size: 6 });
+    G.fx.text('+' + n + ' XP', game.L.heroX + 24, game.L.feetY - 42, { c: '#9ae6ff', size: 1 });
     const nl = G.levelFromXp(s.xp);
     if (nl > s.level) {
+      for (let l = s.level + 1; l <= nl; l++) giveCase(l % 3 === 0 ? 'silver' : 'wood', true);
       s.level = nl;
       G.audio.play('level');
       G.fx.banner('Новий рівень: ' + nl + '!', { sub: unlockText(nl), c: '#63d471', life: 3 });
-      G.fx.confetti(game.L.heroX, game.L.feetY - 30, 60);
+      G.fx.confetti(game.L.heroX, game.L.feetY - 30, 50);
     }
     G.ui.updateHud();
   }
@@ -567,63 +649,141 @@
     const items = [];
     for (const id of G.ROD_LIST) if (G.RODS[id].lvl === l) items.push(G.RODS[id].name);
     for (const id of G.BAIT_LIST) if (G.BAITS[id].lvl === l) items.push(G.BAITS[id].name);
-    for (const id of G.LOC_LIST) if (G.LOCS[id].lvl === l) items.push('локація «' + G.LOCS[id].name + '»');
-    return items.length ? 'Відкрито: ' + items.join(', ') : 'Ти стаєш справжнім рибалкою!';
+    for (const id of G.LOC_LIST) if (G.LOCS[id].lvl === l) items.push('«' + G.LOCS[id].name + '»');
+    return (items.length ? 'Відкрито: ' + items.join(', ') + ' · ' : '') + 'Нагорода: кейс';
   }
+  function giveCase(type, silent) {
+    SV().cases[type]++;
+    if (!silent) G.ui.toast('Отримано кейс!', G.CASES[type].name, G.CASES[type].icon);
+    G.audio.play('caseOpen');
+    G.ui.updateHud();
+  }
+  game.giveCase = giveCase;
   function checkAch() {
     const s = SV();
     for (const a of G.ACH) {
-      if (s.ach[a.id]) continue;
-      if (a.check(s)) {
-        s.ach[a.id] = Date.now();
-        s.coins += a.reward;
-        G.ui.toast('Досягнення: ' + a.name, '+' + a.reward + ' монет', 'trophy');
-        G.audio.play('ach');
-      }
+      if (s.ach[a.id] || !a.check(s)) continue;
+      s.ach[a.id] = Date.now();
+      s.coins += a.reward;
+      if (a.case) s.cases[a.case]++;
+      G.ui.toast('Досягнення: ' + a.name, '+' + a.reward + ' монет' + (a.case ? ' і ' + G.CASES[a.case].name.toLowerCase() : ''), 'trophy');
+      G.audio.play('ach');
     }
     G.ui.updateHud();
   }
   game.checkAch = checkAch;
 
-  /* ---------- події: жор, дощ, боси ---------- */
+  /* ---------- замовлення ---------- */
+  function genContract() {
+    const s = SV();
+    const r = Math.random;
+    const loc = G.LOCS[U.pick(s.locs)];
+    const pool = loc.fish.filter((id) => G.FISH[id].r <= 2 || (G.FISH[id].r === 3 && r() < 0.3));
+    const type = U.pick(['species', 'species', 'loc', 'weight', 'night', 'weather', 'release']);
+    const id = Math.random().toString(36).slice(2, 8);
+    if (type === 'species' && pool.length) {
+      const sp = G.FISH[U.pick(pool)];
+      const need = sp.r === 1 ? U.randi(3, 5) : sp.r === 2 ? U.randi(2, 3) : 1;
+      return { id, type, target: sp.id, need, have: 0, text: 'Впіймай ' + need + ' × ' + sp.name + ' («' + loc.name + '»)', reward: { coins: 35 * need * sp.r + 30, case: sp.r >= 2 ? 'wood' : null } };
+    }
+    if (type === 'weight') {
+      const sp = G.FISH[U.pick(pool.length ? pool : loc.fish)];
+      const X = Math.max(0.2, Math.round((sp.w[0] + (sp.w[1] - sp.w[0]) * 0.4) * 2) / 2);
+      return { id, type, target: X, need: 1, have: 0, text: 'Впіймай рибу важчу за ' + U.fmtW(X), reward: { coins: Math.min(600, 100 + Math.round(X * 25)), case: 'wood' } };
+    }
+    if (type === 'night') { const need = U.randi(2, 4); return { id, type, need, have: 0, text: 'Впіймай ' + need + ' риби вночі', reward: { coins: 60 * need, case: 'wood' } }; }
+    if (type === 'weather') {
+      const wx = U.pick(['rain', 'cloudy', 'wind', 'fog']);
+      const need = U.randi(2, 3);
+      return { id, type, target: wx, need, have: 0, text: 'Впіймай ' + need + ' риби, коли ' + { rain: 'йде дощ', cloudy: 'хмарно', wind: 'дме вітер', fog: 'туман' }[wx], reward: { coins: 70 * need, case: 'wood' } };
+    }
+    if (type === 'release') { const need = 3; return { id, type, need, have: 0, text: 'Відпусти ' + need + ' риби назад у воду', reward: { coins: 150, case: null } }; }
+    const need = U.randi(4, 7);
+    return { id, type: 'loc', target: loc.id, need, have: 0, text: 'Впіймай ' + need + ' риб у «' + loc.name + '»', reward: { coins: 25 * need, case: null } };
+  }
+  function ensureContracts() {
+    const s = SV();
+    while (s.contracts.length < 3) s.contracts.push(genContract());
+  }
+  game.ensureContracts = ensureContracts;
+  function progressContracts(rec, kind) {
+    if (game.match) return;
+    const s = SV();
+    for (const c of s.contracts) {
+      if (c.have >= c.need) continue;
+      let ok = false;
+      if (kind === 'release') ok = c.type === 'release';
+      else if (!rec.junk) {
+        if (c.type === 'species') ok = rec.sp.id === c.target;
+        else if (c.type === 'loc') ok = game.loc.id === c.target;
+        else if (c.type === 'weight') ok = rec.w >= c.target;
+        else if (c.type === 'night') ok = game.phase() === 'night';
+        else if (c.type === 'weather') ok = game.wx.type === c.target && game.wx.k > 0.4;
+      }
+      if (ok) {
+        c.have++;
+        if (c.have >= c.need) { G.ui.toast('Замовлення виконано!', c.text, 'list'); G.audio.play('ach'); }
+      }
+    }
+  }
+  game.claimContract = (id) => {
+    const s = SV();
+    const i = s.contracts.findIndex((c) => c.id === id);
+    if (i < 0) return;
+    const c = s.contracts[i];
+    if (c.have < c.need) return;
+    s.contracts.splice(i, 1);
+    s.coins += c.reward.coins;
+    if (c.reward.case) s.cases[c.reward.case]++;
+    s.stats.contracts++;
+    ensureContracts();
+    checkAch();
+    G.audio.play('buy');
+    G.save.write();
+  };
+  game.skipContract = (id) => {
+    const s = SV();
+    const i = s.contracts.findIndex((c) => c.id === id);
+    if (i < 0 || s.coins < 30) return false;
+    s.coins -= 30;
+    s.contracts.splice(i, 1, genContract());
+    G.save.write();
+    return true;
+  };
+
+  /* ---------- події: жор і боси ---------- */
   function updateEvents(dt) {
     const ev = game.ev, loc = game.loc;
-    if (ev.frenzy > 0) { ev.frenzy -= dt; if (ev.frenzy <= 0) { ev.frenzyCount = 0; } }
-    if (ev.rain > 0) ev.rain -= dt;
+    if (ev.frenzy > 0) { ev.frenzy -= dt; if (ev.frenzy <= 0) ev.frenzyCount = 0; }
     ev.timer -= dt;
     if (ev.timer <= 0 && game.state !== 'fight') {
-      ev.timer = U.rand(45, 80);
-      const r = Math.random();
-      if (r < 0.42) {
+      ev.timer = 45 + game.rng() * 35;
+      if (game.rng() < 0.42) {
         ev.frenzy = 22;
         ev.frenzyCount = 0;
         G.fx.banner('ЖОР!', { sub: 'Риба клює як навіжена · монети ×2', c: '#ffd23f', life: 2.4 });
         G.audio.play('frenzy');
         for (let i = 0; i < 4; i++) spawnFish(false);
-      } else if (r < 0.7 && loc.rain) {
-        ev.rain = 40;
-        G.fx.banner('Пішов дощ', { sub: 'У дощ риба клює краще', c: '#9ae6ff', life: 2.2 });
       }
     }
     ev.bossT -= dt;
     if (ev.bossT <= 0) {
-      ev.bossT = U.rand(55, 100);
+      ev.bossT = 55 + game.rng() * 45;
       const hasBoss = game.fishes.some((f) => f.boss) || (game.hooked && game.hooked.boss);
       if (!hasBoss) {
         let sp = null;
-        if (loc.boss && U.chance(0.65)) sp = G.FISH[loc.boss];
-        if (SV().rod === 'birthday' && loc.boss !== 'zolota' && U.chance(0.3)) sp = G.FISH.zolota;
+        if (loc.boss && game.rng() < 0.65 * (G.FISH[loc.boss].act ? G.ACT[G.FISH[loc.boss].act][game.phase()] : 1)) sp = G.FISH[loc.boss];
+        if (game.rod().id === 'rainbow' && loc.boss !== 'zolota' && game.rng() < 0.3) sp = G.FISH.zolota;
         if (sp) {
           const f = spawnFish(false, sp, { x: W + 30 });
           f.vx = -Math.abs(f.vx) * 0.7;
-          G.fx.banner(sp.golden ? 'Щось золоте блиснуло!' : 'Під водою щось величезне…', { sub: 'Подивись на рибу з короною!', c: sp.golden ? '#ffd23f' : '#d38bff', life: 2.6 });
+          G.fx.banner(sp.golden ? 'Щось золоте блиснуло!' : 'Під водою щось величезне…', { sub: 'Шукай рибу з короною!', c: sp.golden ? '#ffd23f' : '#d38bff', life: 2.6 });
           G.audio.play(sp.golden ? 'magic' : 'boss');
           G.fx.shake(2, 0.6);
         }
       }
     }
-    // підтримка популяції
-    const target = (game.frenzy() ? 11 : 6) + (game.raining() ? 1 : 0);
+    const target = (game.frenzy() ? 11 : 6) + (game.wx.type === 'rain' || game.wx.type === 'storm' ? 1 : 0);
     const alive = game.fishes.filter((f) => !f.dead).length;
     if (alive < target && Math.random() < dt * 0.6) spawnFish(false);
   }
@@ -631,9 +791,18 @@
   /* ---------- головне оновлення ---------- */
   game.update = (dt) => {
     game.t += dt;
-    const inp = G.input, L = game.L;
+    const inp = G.input, L = game.L, s = SV();
     if (!L) return;
+    // годинник і погода йдуть завжди
+    s.clock = (s.clock + dt / G.DAY_LEN) % 1;
+    if (game.wx) updateWeather(dt);
+    game.env = G.world.env(s.clock, game.wx ? game.wx.type : 'clear', game.wx ? game.wx.k : 0, game.wx ? game.wx.wind : 0);
+    game.blinkT -= dt;
+    if (game.blinkT < -0.13) game.blinkT = U.rand(2.5, 5);
     if (game.state === 'title') { idleRod(dt); return; }
+    for (const k in s.boosts) if (s.boosts[k] > 0) s.boosts[k] = Math.max(0, s.boosts[k] - dt);
+    game.saveT += dt;
+    if (game.saveT > 10) { game.saveT = 0; G.save.write(); }
     updateEvents(dt);
     for (const f of game.fishes) updateFish(f, dt);
     for (let i = game.fishes.length - 1; i >= 0; i--) if (game.fishes[i].dead) game.fishes.splice(i, 1);
@@ -669,9 +838,10 @@
         if (sh.t >= 0.75) {
           game.state = 'show';
           sh.t = 0;
-          G.fx.confetti(L.heroX - 10, L.feetY - 30, 50);
-          G.audio.play('catch');
           sh.rec = finishCatch(sh.f);
+          if (game.match) { quickResolve(sh.rec); break; }
+          G.fx.confetti(L.heroX - 10, L.feetY - 34, 40);
+          G.audio.play('catch');
         }
         break;
       }
@@ -679,17 +849,13 @@
         const sh = game.show;
         sh.t += dt;
         aimRod(-2.6, dt * 6);
-        if (sh.t >= 0.9 && !sh.photo) {
-          sh.photo = true;
-          game.wantPhoto = sh.rec;
-        }
+        if (sh.t >= 0.9 && !sh.photo) { sh.photo = true; game.wantPhoto = sh.rec; }
         break;
       }
     }
-    // кінчик вудки повертається плавно
     const bt = game.state === 'fight' ? game.tension : game.biter && game.biter.state === 'bite' ? 0.35 : game.lure && game.lure.dip > 0 && game.lure.mode !== 'float' ? 0.15 : 0;
     game.bend += (bt - game.bend) * Math.min(1, dt * 10);
-    updateHints(dt);
+    updateHints();
   };
 
   function idleRod(dt) { aimRod(-1.0 + Math.sin(game.t * 1.5) * 0.05, dt * 5); }
@@ -700,14 +866,12 @@
     game.waitT += dt;
     aimRod(isIce() ? 0.55 : -0.45 + Math.sin(game.t * 1.2) * 0.03, dt * 6);
     if (l.dip > 0 && l.dipK > 0) { l.dipK -= dt * 6; if (l.dipK <= 0) l.dip = 0; }
-    // натискання під час клювання
     if (inp.pressed && game.biter) {
       if (game.biter.state === 'bite') { hook(game.biter, false); return; }
-      if (game.biter.state === 'nibble') { spook(game.biter); }
+      if (game.biter.state === 'nibble') spook(game.biter);
     }
     if (!inp.down) game.needRelease = false;
     const hold = inp.down && !game.needRelease;
-    // ведеш приманку і відчуваєш поклівку — підсічка сама собою
     if (hold && l.mode !== 'float' && game.biter && game.biter.state === 'bite') { hook(game.biter, true); return; }
     if (hold) {
       game.reelTick -= dt;
@@ -716,14 +880,16 @@
     }
     const [ax] = anchor();
     if (l.mode === 'float') {
+      // вітер зносить поплавок
+      if (!game.biter) l.x = U.clamp(l.x + game.wx.wind * 2.2 * dt, ax + 6, W - 4);
       if (hold && !(game.biter && game.biter.state === 'bite')) {
         l.x -= st.reel * 0.7 * dt;
         l.movedAt = game.t;
-        l.hy = L.waterY + Math.max(6, (bottomAt(l.x) - L.waterY) * 0.72);
         if (game.biter && game.biter.state === 'nibble') { game.biter.state = 'wander'; game.biter.cd = 3; game.biter = null; }
         if (game.biter && game.biter.junk) { game.biter.dead = true; game.biter = null; l.dip = 0; }
         if (l.x <= ax + 3) { endCast(); return; }
       }
+      l.hy = L.waterY + Math.max(6, (bottomAt(l.x) - L.waterY) * 0.72);
     } else if (l.mode === 'spin') {
       if (hold) {
         l.x -= st.reel * 0.85 * dt;
@@ -736,8 +902,7 @@
         l.vy = Math.min(l.vy + 30 * dt, 14);
         l.y = Math.min(l.y + l.vy * dt, bottomAt(l.x) - 3);
       }
-    } else { // ice
-      // у лунці приманку не витягуємо: тримай — піднімаєш, відпусти — опускається
+    } else {
       if (hold) {
         l.y = Math.max(L.waterY + 4, l.y - st.reel * 0.35 * dt);
         l.vy = 0;
@@ -748,7 +913,6 @@
       }
       l.x = L.holeX + Math.sin(game.t * 2) * 0.3;
     }
-    // допомога: щоб чекати не було нудно
     const busy = game.biter || game.fishes.some((f) => f.state === 'approach' || f.state === 'hover');
     if (busy) game.quietT = 0;
     else game.quietT += dt;
@@ -756,15 +920,16 @@
     const s = SV();
     if (!comp.length && game.waitT > 4 && !game.noCompatHint) {
       game.noCompatHint = true;
-      G.fx.banner('Тут не клює на «' + game.bait().name + '»', { sub: 'Спробуй іншу наживку (кнопка внизу)', c: '#ffe680', life: 3 });
+      G.fx.banner('Тут не клює на «' + game.bait().name + '»', { sub: 'Зміни наживку (кнопка внизу)', c: '#ffe680', life: 3 });
     }
     const lp = lurePoint();
-    const firstEver = s.stats.caught === 0 && game.loc.id === 'river' && comp.includes('okun');
-    if (!busy && lp && comp.length && game.quietT > (firstEver ? 2.5 : 8)) {
+    const firstEver = s.stats.caught === 0 && game.loc.id === 'river' && comp.includes('okun') && !game.match;
+    const assistAt = firstEver ? 2.5 : game.boost('bite') ? 5 : 8;
+    if (!busy && lp && comp.length && game.quietT > assistAt) {
       game.quietT = 0;
       let sp;
       if (firstEver) sp = G.FISH.okun;
-      else sp = G.FISH[U.weighted(comp.filter((id) => !G.FISH[id].boss), (id) => G.RARITY[G.FISH[id].r].spawn) || comp[0]];
+      else sp = G.FISH[U.weighted(comp.filter((id) => !G.FISH[id].boss), (id) => G.RARITY[G.FISH[id].r].spawn * game.activity(G.FISH[id])) || comp[0]];
       if (sp && !sp.boss) {
         const fromX = lp[0] + 70 > W ? W + 20 : lp[0] + 70;
         const f = spawnFish(false, sp, { x: fromX, y: lp[1], w: firstEver ? U.rand(0.32, 0.5) : undefined });
@@ -772,25 +937,24 @@
         f.alpha = fromX > W ? 1 : 0.3;
       }
     }
-    // сміття і скарби
-    if (!game.biter && l && !lureMoving() && game.waitT > 3 && Math.random() < dt * 0.03) {
+    if (!game.biter && l && !lureMoving() && game.waitT > 3 && Math.random() < dt * 0.03 && !game.match) {
       const j = G.JUNK[U.weighted(Object.keys(G.JUNK), (id) => G.JUNK[id].weight)];
-      const f = { junk: true, sp: j, w: U.rand(j.w[0], j.w[1]), L: 12, x: lp[0], y: lp[1], face: 1, state: 'bite', alpha: 1, spd: 0, t: 0 };
+      const f = { junk: true, sp: j, w: U.rand(j.w[0], j.w[1]), L: 12, x: lp[0], y: lp[1], face: 1, state: 'bite', alpha: 1, spd: 0, t: 0, hidden: true };
       game.fishes.push(f);
-      f.hidden = true;
       bite(f);
-      if (l.mode === 'float') { l.dip = 4; }
+      if (l.mode === 'float') l.dip = 4;
     }
   }
 
   /* ---------- підказки ---------- */
-  function updateHints(dt) {
+  function updateHints() {
     const s = SV();
     let h = '', big = false;
     const st = game.state;
+    if (game.match && game.match.phase === 'countdown') { game.hint = ''; return; }
     if (st === 'idle') {
-      if (s.tut.cast < 3 || game.idleT > 6) h = isIce() ? 'Натисни — опусти приманку в лунку' : 'Натисни й тримай — замах. Відпусти — закид!';
-    } else if (st === 'charge') h = 'Відпусти, щоб закинути!';
+      if (s.tut.cast < 3 || game.idleT > 6) h = isIce() ? 'Натисни — опусти приманку в лунку' : 'Затисни й тримай — замах. Відпусти — закид!';
+    } else if (st === 'charge') h = Math.abs(game.wx.wind) > 0.4 ? 'Відпусти! Вітер зносить приманку ' + (game.wx.wind > 0 ? 'вправо' : 'вліво') : 'Відпусти, щоб закинути!';
     else if (st === 'wait') {
       const b = game.biter;
       if (b && b.state === 'bite') { h = 'ТИСНИ!'; big = true; }
@@ -798,7 +962,7 @@
       else if (s.tut.bite < 3) {
         if (game.lure.mode === 'float') h = 'Чекай, поки поплавок пірне. Тримай — підтягнути';
         else if (game.lure.mode === 'spin') h = 'Тримай — веди приманку. Хижаки люблять рух!';
-        else h = 'Тримай — підняти, відпусти — опустити. Хижаки люблять рух!';
+        else h = 'Тримай — підняти, відпусти — опустити';
       }
     } else if (st === 'fight') {
       const f = game.hooked;
@@ -812,105 +976,98 @@
 
   /* ---------- малювання героя, вудки, волосіні ---------- */
   const px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  function line(g, x0, y0, x1, y1, c, th = 1) {
+  function line(g, x0, y0, x1, y1, c) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
     g.fillStyle = c;
-    for (let i = 0; i <= n; i++) { const t = i / n; g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), th, th); }
+    for (let i = 0; i <= n; i++) { const t = i / n; g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), 1, 1); }
   }
   game.heroGeom = () => {
     const L = game.L, Sp = G.sprites;
-    const hx0 = L.heroX - 8;
+    const hx0 = L.heroX - 12;
     const hy0 = L.feetY - (Sp.HERO_H + Sp.HERO_PAD);
-    return { hx0, hy0, by: hy0 + Sp.HERO_PAD };
+    return { hx0, hy0, by: hy0 + Sp.HERO_PAD, bx: hx0 + Sp.HERO_OX };
   };
 
   game.drawHero = (g) => {
-    const L = game.L, Sp = G.sprites, rod = game.rod();
-    const { hx0, hy0, by } = game.heroGeom();
-    const variant = game.heroVariant();
-    const pal = Sp.heroPal[variant];
+    const Sp = G.sprites, rod = game.rod();
+    const { hx0, hy0, by, bx } = game.heroGeom();
+    const opts = game.heroOpts();
+    const pal = Sp.heroPal(opts);
     const st = game.state;
-    // поза
     let hand;
-    if (st === 'charge' || (st === 'cast' && game.castT < 0.12)) hand = [hx0 + 14, by + 13];
-    else if (st === 'fight') hand = [hx0 + 15, by + 18];
-    else if (st === 'land' || st === 'show') hand = [hx0 + 13, by + 14];
-    else hand = [hx0 + 15, by + 20];
+    if (st === 'charge' || (st === 'cast' && game.castT < 0.12)) hand = [bx + 18, by + 14];
+    else if (st === 'fight') hand = [bx + 20, by + 21];
+    else if (st === 'land' || st === 'show') hand = [bx + 17, by + 15];
+    else hand = [bx + 20, by + 23];
     game.hand = hand;
-    // тіло
-    g.drawImage(Sp.hero[variant], hx0, hy0);
-    // пара з рота взимку
-    if (variant === 'winter' && Math.floor(game.t * 10) % 25 === 0 && Math.random() < 0.5) G.fx.puff(hx0 + 10, by + 12);
+    g.drawImage(Sp.heroSprite(opts), hx0, hy0);
+    // моргання
+    if (game.blinkT < 0) { g.fillStyle = pal.skinShade; g.fillRect(bx + 5, by + 8, 2, 1); g.fillRect(bx + 12, by + 8, 2, 1); }
+    if (opts.winter && Math.floor(game.t * 10) % 25 === 0 && Math.random() < 0.5) G.fx.puff(bx + 14, by + 12);
     // вудка
-    const len = isIce() ? 14 : rod.len;
+    const len = isIce() ? 16 : rod.len;
     const a = game.rodA;
     const dx = Math.cos(a), dy = Math.sin(a);
-    const butt = [hand[0] - dx * 4, hand[1] - dy * 4];
+    const butt = [hand[0] - dx * 5, hand[1] - dy * 5];
     const tip0 = [hand[0] + dx * len, hand[1] + dy * len];
     const b = game.bend;
     const tip = [tip0[0] - b * len * 0.12, tip0[1] + b * len * 0.45];
     const ctrl = [hand[0] + dx * len * 0.55, hand[1] + dy * len * 0.55];
     game.tip = tip;
     const N = Math.ceil(len * 2.2);
-    let reelPos = null;
+    let reelPos = null, grip = null;
     for (let i = 0; i <= N; i++) {
       const t = i / N, it = 1 - t;
       const x = it * it * butt[0] + 2 * it * t * ctrl[0] + t * t * tip[0];
       const y = it * it * butt[1] + 2 * it * t * ctrl[1] + t * t * tip[1];
-      let c = t < 0.26 ? rod.col.handle : rod.col.blank;
-      if (rod.rainbow && t >= 0.26) c = ['#ff4d4d', '#ffa33a', '#ffe14d', '#59d66b', '#4db8ff', '#9a6bff'][Math.floor(t * 18) % 6];
+      let c = t < 0.24 ? rod.col.handle : rod.col.blank;
+      if (rod.rainbow && t >= 0.24) c = ['#ff4d4d', '#ffa33a', '#ffe14d', '#59d66b', '#4db8ff', '#9a6bff'][Math.floor(t * 18) % 6];
       if (t > 0.95) c = rod.col.tip;
       if (Math.abs(t - 0.55) < 0.02 || Math.abs(t - 0.75) < 0.02 || Math.abs(t - 0.9) < 0.015) c = '#d8d8d8';
       px(g, x, y, c);
-      if (t < 0.18) px(g, x, y + 1, U.shade(c, -0.3));
-      if (Math.abs(t - 0.16) < 0.01) reelPos = [x, y];
+      if (t < 0.2) px(g, x, y + 1, U.shade(c, -0.3));
+      if (Math.abs(t - 0.15) < 0.01) reelPos = [x, y];
+      if (Math.abs(t - 0.04) < 0.01) grip = [x, y];
     }
-    // котушка
     if (reelPos) {
-      g.fillStyle = '#1b1020';
-      g.fillRect(Math.round(reelPos[0]) - 1, Math.round(reelPos[1]) + 1, 4, 4);
-      g.fillStyle = rod.col.reel;
-      g.fillRect(Math.round(reelPos[0]), Math.round(reelPos[1]) + 2, 2, 2);
-      const ca = game.crank;
-      const kx = reelPos[0] + 1 + Math.cos(ca) * 2, ky = reelPos[1] + 3 + Math.sin(ca) * 2;
+      g.fillStyle = '#1b1020'; g.fillRect(Math.round(reelPos[0]) - 1, Math.round(reelPos[1]) + 1, 4, 4);
+      g.fillStyle = rod.col.reel; g.fillRect(Math.round(reelPos[0]), Math.round(reelPos[1]) + 2, 2, 2);
+      const kx = reelPos[0] + 1 + Math.cos(game.crank) * 2, ky = reelPos[1] + 3 + Math.sin(game.crank) * 2;
       px(g, kx, ky, '#e8e8e8');
       game.reelPos = [kx, ky];
     }
-    // руки
-    const sleeve = pal.T, skin = pal.S;
+    // руки: рукав, передпліччя з тінню, кисть
     const arm = (sx, sy, ex, ey) => {
       const n = Math.max(1, Math.ceil(Math.hypot(ex - sx, ey - sy)));
       for (let i = 0; i <= n; i++) {
         const t = i / n;
-        g.fillStyle = t < 0.35 ? sleeve : skin;
-        g.fillRect(Math.round(sx + (ex - sx) * t), Math.round(sy + (ey - sy) * t), 2, 2);
+        const x = Math.round(sx + (ex - sx) * t), y = Math.round(sy + (ey - sy) * t);
+        if (t < 0.32) { g.fillStyle = pal.sleeve; g.fillRect(x, y, 3, 3); g.fillStyle = pal.sleeveShade; g.fillRect(x, y + 2, 3, 1); }
+        else { g.fillStyle = pal.skin; g.fillRect(x, y, 2, 2); g.fillStyle = pal.skinShade; g.fillRect(x, y + 1, 1, 1); }
       }
-      g.fillStyle = skin;
-      g.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 3);
+      g.fillStyle = pal.skin; g.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 3);
+      g.fillStyle = pal.skinShade; g.fillRect(Math.round(ex) - 1, Math.round(ey) + 1, 3, 1);
     };
-    // права рука тримає вудку
-    arm(hx0 + 13, by + 16, hand[0], hand[1]);
-    // ліва рука: крутить котушку або тримає вудлище
-    const leftT = st === 'fight' || (st === 'wait' && G.input.down);
-    if (leftT && game.reelPos) arm(hx0 + 1, by + 16, game.reelPos[0], game.reelPos[1]);
-    else if (st === 'show' || st === 'land') arm(hx0 + 1, by + 16, hx0 - 2, by + 6); // радісно піднята рука
-    else arm(hx0 + 1, by + 16, hx0 + 1, by + 22);
+    arm(bx + 16, by + 16, hand[0], hand[1]);
+    const reeling = st === 'fight' || (st === 'wait' && G.input.down);
+    if (reeling && game.reelPos) arm(bx + 1, by + 16, game.reelPos[0], game.reelPos[1]);
+    else if (st === 'show' || st === 'land') arm(bx + 1, by + 16, bx - 3, by + 7);
+    else if (grip && st !== 'charge') arm(bx + 1, by + 16, grip[0], grip[1]);
+    else arm(bx + 1, by + 16, bx, by + 24);
   };
 
-  // Волосінь, поплавок, приманка
   game.drawTackle = (g) => {
-    const L = game.L, sc = game.sc, t = game.t;
+    const L = game.L, sc = game.sc, t = game.t, env = game.env;
     const tip = game.tip;
-    const lineCol = '#eef4ff';
     const drawLine = (x1, y1, sag) => {
       const n = Math.ceil(Math.hypot(x1 - tip[0], y1 - tip[1]) * 1.2) + 1;
-      const cx = (tip[0] + x1) / 2, cy = (tip[1] + y1) / 2 + sag;
+      const cx = (tip[0] + x1) / 2 + game.wx.wind * 4, cy = (tip[1] + y1) / 2 + sag;
       for (let i = 0; i <= n; i++) {
         const k = i / n, ik = 1 - k;
         const x = ik * ik * tip[0] + 2 * ik * k * cx + k * k * x1;
         const y = ik * ik * tip[1] + 2 * ik * k * cy + k * k * y1;
         const under = y > L.waterY + 1 && !(isIce() && Math.abs(x - L.holeX) < 5 && y < L.waterY + 2);
-        g.fillStyle = under ? 'rgba(230,240,255,0.35)' : game.state === 'fight' && game.tension > 0.86 ? '#ff8a7a' : lineCol;
+        g.fillStyle = under ? 'rgba(230,240,255,0.35)' : game.state === 'fight' && game.tension > 0.86 ? '#ff8a7a' : '#eef4ff';
         g.fillRect(Math.round(x), Math.round(y), 1, 1);
       }
     };
@@ -925,16 +1082,15 @@
     } else if (st === 'wait' && game.lure) {
       const l = game.lure;
       if (l.mode === 'float') {
-        const sy = G.world.surfY(sc, l.x, t);
+        const sy = G.world.surfY(sc, l.x, t, env);
         let dip = l.dip;
         if (game.biter && game.biter.state === 'bite') dip = 5 + Math.sin(t * 30) * 1.5;
         const by = sy + dip * (l.dipK > 0 ? Math.sin(l.dipK * 6) : 1);
         drawLine(l.x, by - 3, 3);
-        // поводок під водою до гачка
         g.fillStyle = 'rgba(230,240,255,0.3)';
         for (let y = by + 2; y < l.hy; y++) g.fillRect(Math.round(l.x), y, 1, 1);
         drawLureSprite(g, l.x, l.hy, false);
-        drawBobber(g, l.x, by);
+        G.sprites.drawBobber(g, l.x, by, SV().cos.equip.bobber, t);
       } else if (l.mode === 'spin') {
         drawLine(l.x, l.y, G.input.down ? 1 : 6);
         drawLureSprite(g, l.x, l.y, false);
@@ -954,15 +1110,6 @@
       drawLine(p[0], p[1], 0);
     }
   };
-  function drawBobber(g, x, y) {
-    x = Math.round(x); y = Math.round(y);
-    px(g, x, y - 5, '#ff3b3b');
-    px(g, x, y - 4, '#ffffff');
-    g.fillStyle = '#1b1020'; g.fillRect(x - 2, y - 3, 5, 5);
-    g.fillStyle = '#ff3b3b'; g.fillRect(x - 1, y - 3, 3, 2);
-    g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 3, 2);
-    px(g, x - 1, y - 3, '#ff9a9a');
-  }
   function drawLureSprite(g, x, y, flying) {
     const b = SV().bait, t = game.t;
     x = Math.round(x); y = Math.round(y);
@@ -971,7 +1118,7 @@
       case 'maggot': px(g, x, y, '#fff6e0'); px(g, x + 1, y, '#e8dcc0'); break;
       case 'corn': px(g, x, y, '#ffd23f'); px(g, x + 1, y, '#f0b020'); break;
       case 'shrimp': px(g, x, y, '#ff9a7a'); px(g, x + 1, y, '#ff7a5a'); px(g, x - 1, y - 1, '#ff9a7a'); break;
-      case 'candy': px(g, x, y, '#ff5d8f'); px(g, x + 1, y, '#ffffff'); px(g, x - 1, y, '#ff5d8f'); break;
+      case 'squid': px(g, x, y, '#f4e8f0'); px(g, x + 1, y, '#e8c8d8'); px(g, x - 1, y + 1, '#d8a8c0'); break;
       case 'twister': g.fillStyle = '#5cd65c'; g.fillRect(x - 1, y, 3, 2); px(g, x + 2 + (Math.sin(t * 20) > 0 ? 1 : 0), y + 1, '#3a9a3a'); px(g, x - 2, y, '#c8d0dc'); break;
       case 'spoon': g.fillStyle = Math.sin(t * 18) > 0 ? '#ffffff' : '#a8b4c4'; g.fillRect(x - 1, y - 1, 2, 3); px(g, x, y + 2, '#ff3b3b'); break;
       case 'wobbler': g.fillStyle = '#ffd23f'; g.fillRect(x - 2, y - 1, 4, 2); g.fillStyle = '#5cd65c'; g.fillRect(x, y - 1, 2, 2); px(g, x - 2, y - 1, '#121212'); break;
@@ -979,54 +1126,52 @@
     if (flying && Math.random() < 0.3) G.fx.sparkle(x, y, '#ffffff');
   }
 
-  // Риба, що висить на волосіні (пози «як на фото»)
   game.danglePos = () => {
     const sh = game.show, tip = game.tip;
     if (!sh) return tip;
     if (game.state === 'land') {
       const k = U.easeOutCubic(Math.min(1, sh.t / 0.75));
-      const tx = tip[0], ty = tip[1] + 6;
-      return [U.lerp(sh.x0, tx, k), U.lerp(sh.y0, ty, k) - Math.sin(k * Math.PI) * 20];
+      return [U.lerp(sh.x0, tip[0], k), U.lerp(sh.y0, tip[1] + 6, k) - Math.sin(k * Math.PI) * 20];
     }
     return [tip[0] + Math.sin(game.t * 3) * 1.2, tip[1] + 4];
   };
 
-  game.drawFishes = (g) => drawFishLayer(g, true);
-  game.drawAirFish = (g) => {
-    const h = game.hooked;
-    if (h && game.state === 'fight' && h.y < game.L.waterY) drawHooked(g, h, true);
-  };
-  function drawFishLayer(g) {
-    const L = game.L;
+  game.drawFishes = (g) => {
+    const L = game.L, env = game.env;
     for (const f of game.fishes) {
       if (f.hidden || f.junk) continue;
       const spr = G.sprites.fish(f.sp, f.L, f.face < 0);
-      g.globalAlpha = f.alpha;
+      g.globalAlpha = f.alpha * G.world.fishVis(game.sc, f.x, env);
       g.drawImage(spr, Math.round(f.x - spr.width / 2), Math.round(f.y - spr.height / 2));
       g.globalAlpha = 1;
     }
     const h = game.hooked;
     if (h && game.state === 'fight' && h.y >= L.waterY) drawHooked(g, h, false);
-  }
+  };
+  game.drawAirFish = (g) => {
+    const h = game.hooked;
+    if (h && game.state === 'fight' && h.y < game.L.waterY) drawHooked(g, h, true);
+  };
   function drawHooked(g, h, above) {
-        if (h.junk) {
-          g.globalAlpha = 0.75;
-          g.drawImage(G.sprites.icon('bag'), Math.round(h.x - 5), Math.round(h.y - 5));
-          g.globalAlpha = 1;
-        } else {
-          const spr = G.sprites.fish(h.sp, h.L, h.face < 0);
-          g.save();
-          const cx = Math.round(h.x), cy = Math.round(h.y);
-          if (above) {
-            g.translate(cx, cy);
-            g.rotate(h.jump && h.jump.phase === 'air' ? (h.jump.t / h.jump.dur - 0.5) * 1.2 * (h.face < 0 ? -1 : 1) : 0);
-            g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
-          } else {
-            const wig = Math.sin(game.t * 18) > 0 ? 1 : 0;
-            g.drawImage(spr, cx - Math.round(spr.width / 2), cy - Math.round(spr.height / 2) + wig);
-          }
-          g.restore();
-        }
+    if (h.junk) {
+      g.globalAlpha = 0.6;
+      g.fillStyle = '#1a2430';
+      g.fillRect(Math.round(h.x - 4), Math.round(h.y - 3), 8, 6);
+      g.globalAlpha = 1;
+      return;
+    }
+    const spr = G.sprites.fish(h.sp, h.L, h.face < 0);
+    const cx = Math.round(h.x), cy = Math.round(h.y);
+    g.save();
+    if (above) {
+      g.translate(cx, cy);
+      g.rotate(h.jump && h.jump.phase === 'air' ? (h.jump.t / h.jump.dur - 0.5) * 1.2 * (h.face < 0 ? -1 : 1) : 0);
+      g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
+    } else {
+      const wig = Math.sin(game.t * 18) > 0 ? 1 : 0;
+      g.drawImage(spr, cx - Math.round(spr.width / 2), cy - Math.round(spr.height / 2) + wig);
+    }
+    g.restore();
   }
 
   game.drawCatch = (g) => {
@@ -1038,11 +1183,9 @@
       g.drawImage(spr, Math.round(p[0] - spr.width / 2), Math.round(p[1]));
       return;
     }
-    const Ld = Math.min(f.L, 34);
-    const spr = G.sprites.fish(f.sp, Ld, false);
+    const spr = G.sprites.fish(f.sp, Math.min(f.L, 36), false);
     g.save();
     g.translate(Math.round(p[0]), Math.round(p[1]));
-    // голова вгору, як упійманий окунь на фото
     g.rotate(-Math.PI / 2 + Math.sin(game.t * 4) * 0.08);
     g.drawImage(spr, -spr.width + 2, -Math.round(spr.height / 2));
     g.restore();
