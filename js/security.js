@@ -98,6 +98,13 @@
       s.settings.music = d.settings.music !== false;
       s.settings.sfx = d.settings.sfx !== false;
       s.settings.quality = ['auto', 'high', 'low'].includes(d.settings.quality) ? d.settings.quality : 'auto';
+      s.settings.musicVol = num(d.settings.musicVol, 0, 1, 0.8);
+      s.settings.sfxVol = num(d.settings.sfxVol, 0, 1, 0.8);
+      for (const k of ['shake', 'hints', 'trajectory', 'vibrate']) s.settings[k] = d.settings[k] !== false;
+      s.settings.autoSell = d.settings.autoSell === true;
+      s.settings.difficulty = ['easy', 'normal', 'hard'].includes(d.settings.difficulty) ? d.settings.difficulty : 'normal';
+      s.settings.dayLen = [0, 180, 360, 720].includes(d.settings.dayLen) ? d.settings.dayLen : 360;
+      s.settings.weather = ['auto', 'calm', 'clear'].includes(d.settings.weather) ? d.settings.weather : 'auto';
     }
     if (d.mini && typeof d.mini === 'object') for (const k in s.mini) {
       const m = d.mini[k];
@@ -121,6 +128,7 @@
     if (Array.isArray(d.contracts)) s.contracts = d.contracts.filter(SEC.validContract).slice(0, 3);
     if (d.mp && typeof d.mp === 'object') { s.mp.played = int(d.mp.played, 0, 1e6, 0); s.mp.wins = int(d.mp.wins, 0, 1e6, 0); }
     s.nick = SEC.cleanNick(d.nick) || '';
+    s.heroName = SEC.cleanNick(d.heroName) || '';
     return s;
   };
   SEC.validContract = (c) =>

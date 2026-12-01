@@ -569,6 +569,7 @@
     list: [['.oooooooo.', 'oPPPPPPPPo', 'oPKKKKKPPo', 'oPPPPPPPPo', 'oPKKKKPPPo', 'oPPPPPPPPo', 'oPKKKKKKPo', 'oPPPPPPPPo', 'oPPPPPPPPo', '.oooooooo.'], { K: '#6a5a4a' }],
     hanger: [['....oo....', '...o..o...', '......o...', '.....o....', '....o.....', '...oWWo...', '..oWWWWo..', '.oWWWWWWo.', 'oWWWWWWWWo', 'oooooooooo']],
     users: [['..oo...oo.', '.oSSo.oSSo', '.oSSo.oSSo', '..oo...oo.', '.oBBo.oRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', '..........', '..........'], { S: '#f2c4a0' }],
+    pause: [['..........', '.oooo.oooo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oooo.oooo', '..........']],
     // міні-ігри
     joy: [['..........', '.oooooooo.', 'oKKKKKKKKo', 'oKWKKKRKKo', 'oWWWKRKRKo', 'oKWKKKRKKo', 'oKKKKKKKKo', '.oo....oo.', '..........', '..........'], { K: '#4a4a5e' }],
     mg_cast: [['oooooooooo', 'o........o', 'o.RRRRRR.o', 'o.RWWWWR.o', 'o.RWYYWR.o', 'o.RWYYWR.o', 'o.RWWWWR.o', 'o.RRRRRR.o', 'o........o', 'oooooooooo'], { '.': null }],

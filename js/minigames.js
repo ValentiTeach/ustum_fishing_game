@@ -204,6 +204,14 @@
     G.audio.play(isBest ? 'level' : 'catch');
     G.ui.showMiniResult({ id: st.id, name: mini.DEFS[st.id].name, score: st.score, best: rec.best, isBest, coins, lines });
   }
+  // вихід без нагороди (у головне меню)
+  mini.abort = () => {
+    if (!mini.active) return;
+    mini.active = null;
+    G.game.lockInput = false;
+    G.game.hideRod = false;
+    G.ui.setMiniHud(false);
+  };
   mini.quit = () => { if (mini.active) { mini.active.over = true; mini.active.endT = 0.01; } };
 
   /* ---------- малювання поверх світу ---------- */

@@ -33,6 +33,14 @@
     };
   };
   game.frenzy = () => game.ev && game.ev.frenzy > 0;
+  // Складність (у змаганні завжди «нормальна» — для чесності)
+  const DIFF = {
+    easy: { name: 'Легко', window: 1.35, wear: 0.6, hook: 0.6, net: 1.3, pull: 0.85 },
+    normal: { name: 'Нормально', window: 1, wear: 1, hook: 1, net: 1, pull: 1 },
+    hard: { name: 'Складно', window: 0.75, wear: 1.45, hook: 1.4, net: 0.75, pull: 1.15 }
+  };
+  game.DIFF = DIFF;
+  game.diff = () => DIFF[game.match ? 'normal' : SV().settings.difficulty] || DIFF.normal;
   game.heroOpts = () => {
     const eq = SV().cos.equip;
     return { shirt: eq.shirt, hat: eq.hat, winter: !!(game.loc && game.loc.theme === 'winter') };
@@ -45,7 +53,11 @@
   /* ---------- погода ---------- */
   function rollWeather(loc, not) {
     const r = game.rng;
-    const keys = Object.keys(loc.weather).filter((k) => k !== not);
+    const pref = game.match ? 'auto' : SV().settings.weather;
+    if (pref === 'clear') return 'clear';
+    let keys = Object.keys(loc.weather).filter((k) => k !== not);
+    if (pref === 'calm') keys = keys.filter((k) => !['storm', 'fog', 'wind'].includes(k));
+    if (!keys.length) return 'clear';
     let tot = 0;
     for (const k of keys) tot += loc.weather[k];
     let x = r() * tot;
@@ -58,9 +70,11 @@
     if (type === 'storm') return sgn * (0.5 + r() * 0.4);
     return sgn * r() * 0.15;
   }
+  game.reweather = () => { if (game.loc && game.state !== 'title') initWeather(game.loc); };
   function initWeather(loc) {
     const r = game.rng;
     const type = r() < 0.55 ? 'clear' : rollWeather(loc);
+    if (!game.match && SV().settings.weather === 'clear') { game.wx = { type: 'clear', k: 0, t: 9999, next: 'clear', wind: 0, windT: 0 }; return; }
     game.wx = { type, k: type === 'clear' ? 0 : 1, t: 50 + r() * 50, next: rollWeather(loc, type), wind: windFor(type), windT: 0 };
     game.wx.windT = game.wx.wind;
   }
@@ -294,7 +308,8 @@
     game.biter = f;
     f.state = 'bite';
     const st = game.stats();
-    f.window = (f.junk ? 1.4 : 1.0) * st.sens * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1);
+    f.window = (f.junk ? 1.4 : 1.0) * st.sens * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1) * game.diff().window;
+    G.vib(60);
     G.audio.play('bite');
     if (game.lure) {
       game.lure.dip = 9;
@@ -409,6 +424,7 @@
     game.fightT = 0;
     game.lure = null;
     G.audio.play('hook');
+    G.vib([40, 40, 80]);
     G.fx.shake(f.boss ? 3 : 1.5, 0.25);
     G.fx.text(auto ? 'ХАП!' : 'ПІДСІЧКА!', game.L.heroX + 12, game.L.feetY - 54, { c: '#ffd23f', size: 2 });
     SV().tut.bite++;
@@ -460,7 +476,7 @@
     const stormK = game.wx.type === 'storm' ? 1 + 0.12 * game.wx.k : 1;
     let pull;
     if (f.junk) pull = 0.25;
-    else if (f.mode === 'run') pull = sp.str * f.size * f.runK * tired * stormK;
+    else if (f.mode === 'run') pull = sp.str * f.size * f.runK * tired * stormK * game.diff().pull;
     else if (f.mode === 'shake') pull = sp.str * f.size * 0.55 * tired;
     else if (f.mode === 'dive') pull = sp.str * f.size * 0.8 * tired;
     else if (f.mode === 'jump') pull = sp.str * f.size * 0.5;
@@ -529,14 +545,14 @@
     // волосінь зношується в червоній зоні
     const lineK = 1 + 0.15 * (fair() ? 1 : SV().upgrades.line);
     if (T > 0.82) {
-      Fs.line -= (dt * (0.55 + (T - 0.82) * 3)) / lineK;
+      Fs.line -= (dt * (0.55 + (T - 0.82) * 3) * game.diff().wear) / lineK;
       Fs.warnT -= dt;
       if (Fs.warnT <= 0) { G.audio.play('warn'); Fs.warnT = 0.18; }
       if (Fs.line <= 0) return lose('break');
     } else Fs.line = Math.min(1, Fs.line + dt * 0.1);
     // гачок тримається гірше, коли волосінь провисла
     if (zone === 'slack' && !airborne) {
-      Fs.hookH -= (dt * (f.mode === 'shake' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18)) / ((sp.slack || 3.2) / 3.2);
+      Fs.hookH -= (dt * (f.mode === 'shake' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18) * game.diff().hook) / ((sp.slack || 3.2) / 3.2);
       if (Fs.hookH <= 0) return lose('slack');
     } else Fs.hookH = Math.min(1, Fs.hookH + dt * 0.3);
     // риба заплуталась у траві на дні
@@ -565,7 +581,7 @@
       pos: 0, dir: 1, t: 0, ready: !G.input.down,
       speed: 0.7 + f.sp.str * 0.08 + f.St * 0.5,
       c: U.rand(0.35, 0.65),
-      w: U.clamp(0.22 + 0.26 * (1 - f.St) - (f.boss ? 0.04 : 0), 0.16, 0.5)
+      w: U.clamp((0.22 + 0.26 * (1 - f.St) - (f.boss ? 0.04 : 0)) * game.diff().net, 0.12, 0.6)
     };
     G.audio.play('bite');
   }
@@ -621,6 +637,7 @@
     const tips = { break: 'Червона зона рве волосінь — відпускай вчасно', slack: 'Слабкий натяг — гачок вилітає. Тримай стрілку в зеленому', line: 'Підтягуй рибу, коли вона відпочиває', snag: 'Коли риба тікає на дно — тримай натяг!', net: 'Тисни, коли біла риска в зеленому' };
     G.fx.banner(msgs[why], { sub: tips[why], c: '#ff8a7a', life: 2.6 });
     G.audio.play(why === 'break' ? 'snap' : 'lose');
+    G.vib(200);
     G.fx.shake(2, 0.3);
     if (f && !f.junk) { f.state = 'flee'; f.fleeT = 3; f.vx = f.spd; f.ty = f.y; f.life = 10; game.fishes.push(f); }
   }
@@ -900,7 +917,8 @@
     const inp = G.input, L = game.L, s = SV();
     if (!L) return;
     // годинник і погода йдуть завжди
-    s.clock = (s.clock + dt / G.DAY_LEN) % 1;
+    const dayLen = game.match ? G.DAY_LEN : s.settings.dayLen;
+    if (dayLen > 0) s.clock = (s.clock + dt / dayLen) % 1;
     if (game.wx) updateWeather(dt);
     game.env = G.world.env(s.clock, game.wx ? game.wx.type : 'clear', game.wx ? game.wx.k : 0, game.wx ? game.wx.wind : 0);
     game.blinkT -= dt;
@@ -955,7 +973,16 @@
         const sh = game.show;
         sh.t += dt;
         aimRod(-2.6, dt * 6);
-        if (sh.t >= 0.9 && !sh.photo) { sh.photo = true; game.wantPhoto = sh.rec; }
+        if (sh.t >= 0.9 && !sh.photo) {
+          sh.photo = true;
+          if (SV().settings.autoSell) {
+            // швидкий режим: без фото, риба продається сама
+            const rec = sh.rec;
+            G.fx.text(rec.sp.name + (rec.junk ? '' : ' · ' + U.fmtW(rec.w)), L.heroX + 6, L.feetY - 62, { c: rec.junk ? '#cfd8e0' : G.RARITY[rec.sp.r].color, size: 1, life: 1.8 });
+            if (rec.letter) G.ui.toast('Записка в пляшці', rec.letter, 'bottle');
+            game.resolveTrophy(rec, 'sell');
+          } else game.wantPhoto = sh.rec;
+        }
         break;
       }
     }
@@ -1077,6 +1104,7 @@
       else if (Fs.T < 0.2 && Fs.hookH < 0.6) { h = 'ТЯГНИ!'; big = true; }
       else if (s.tut.fight < 15) h = 'Тримай стрілку в зеленому';
     }
+    if (!s.settings.hints && !big) h = '';
     game.hint = h;
     game.hintBig = big;
   }

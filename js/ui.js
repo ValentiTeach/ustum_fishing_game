@@ -30,6 +30,7 @@
             </div>
           </div>
           <div class="hud-right">
+            <button class="ibtn" data-act="pause" title="Пауза (Esc або P)" aria-label="Пауза">${img(ico('pause'))}</button>
             <button class="ibtn" data-open="map" title="Мапа" aria-label="Мапа">${img(ico('map'))}</button>
             <button class="ibtn" data-open="album" title="Альбом риб" aria-label="Альбом риб">${img(ico('book'))}</button>
             <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
@@ -60,6 +61,7 @@
       <div id="caseOv" class="overlay" hidden></div>
       <div id="legend" class="overlay" hidden></div>
       <div id="results" class="overlay" hidden></div>
+      <div id="pauseOv" class="overlay" hidden></div>
       <div id="title" class="overlay" hidden></div>
     `);
     document.body.insertAdjacentHTML('beforeend', '<div id="rotate" hidden>Поверни телефон горизонтально — так гратиметься краще</div>');
@@ -75,14 +77,31 @@
     stage.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; if (f.dataset.act) ui.act(f.dataset.act, null, f); });
     $('#mClose').addEventListener('click', () => ui.close());
     $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') ui.close(); });
-    window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#modal').hidden) ui.close(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.target && e.target.tagName === 'INPUT') return;
+      if (e.code === 'Escape' && !$('#modal').hidden) { ui.close(); return; }
+      if (e.code === 'Escape' || e.code === 'KeyP') { if (ui.pauseOpen) ui.resume(); else ui.pause(); }
+    });
+    // ховаємо вкладку чи згортаємо додаток — гра стає на паузу
+    document.addEventListener('visibilitychange', () => { if (document.hidden) ui.pause(true); });
+    // повзунки гучності
+    stage.addEventListener('input', (e) => {
+      const el = e.target;
+      if (!el.dataset || !el.dataset.set) return;
+      const s = SV().settings, v = U.clamp(+el.value / 100, 0, 1);
+      s[el.dataset.set] = v;
+      const lab = $('#' + el.id + '_v');
+      if (lab) lab.textContent = Math.round(v * 100) + '%';
+      G.audio.applySettings();
+    });
+    stage.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.set) { G.save.write(); G.audio.play('click'); } });
     const chk = () => { $('#rotate').hidden = !(window.innerHeight > window.innerWidth * 1.1 && window.innerWidth < 900); };
     window.addEventListener('resize', chk);
     chk();
     if (G.save.tampered) setTimeout(() => ui.toast('Збереження змінено вручну', 'Монети й кейси скинуто, прогрес лишився', 'lock'), 1500);
   };
 
-  ui.blocking = () => ['#modal', '#trophy', '#caseOv', '#legend', '#results', '#title'].some((s) => !$(s).hidden);
+  ui.blocking = () => ['#modal', '#trophy', '#caseOv', '#legend', '#results', '#title', '#pauseOv'].some((s) => !$(s).hidden);
   ui.closeAll = () => {
     for (const s of ['#modal', '#trophy', '#caseOv', '#legend', '#results']) $(s).hidden = true;
     ui.screen = null;
@@ -169,13 +188,14 @@
     tasks: { title: 'Завдання', tabs: [['orders', 'Замовлення'], ['ach', 'Досягнення']] },
     net: { title: 'Змагання', tabs: null },
     mini: { title: 'Міні-ігри', tabs: null },
-    settings: { title: 'Налаштування', tabs: null }
+    settings: { title: 'Налаштування', tabs: [['game', 'Гра'], ['sound', 'Звук'], ['view', 'Графіка'], ['other', 'Інше']] }
   };
   const MATCH_LOCKED = ['shop', 'map', 'inv'];
   ui.open = (screen, tab) => {
     if (!$('#trophy').hidden || !$('#caseOv').hidden || !$('#legend').hidden) return;
     const gs = G.game.state;
     if (gs === 'fight' || gs === 'land' || gs === 'show') { G.audio.play('deny'); G.fx.text('Спершу витягни рибу!', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
+    if (ui.pauseOpen && screen !== 'settings') return;
     if (G.mini.active && screen !== 'settings') { G.audio.play('deny'); G.fx.text('Спершу заверши міні-гру', G.W / 2, 100, { c: '#ffe680', size: 1 }); return; }
     if (G.game.match && MATCH_LOCKED.includes(screen)) { G.audio.play('deny'); G.fx.text('Під час змагання недоступно', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
     ui.screen = screen;
@@ -191,7 +211,8 @@
   ui.close = () => {
     $('#modal').hidden = true;
     ui.screen = null;
-    G.game.paused = false;
+    G.game.paused = !!ui.pauseOpen;
+    if (ui.pauseOpen) ui.renderPause();
     G.input.reset();
     ui.updateHud();
   };
@@ -437,18 +458,96 @@
     G.game.paused = true;
   };
 
+  /* ---------- налаштування ---------- */
+  const setRow = (title, desc, ctrl) => `<div class="setrow"><div class="ct"><b>${title}</b>${desc ? `<div class="ds">${desc}</div>` : ''}</div>${ctrl}</div>`;
+  const tog = (key) => { const v = SV().settings[key]; return `<button class="btn ${v ? 'green' : 'alt'}" data-act="setTog" data-id="${key}">${v ? 'Так' : 'Ні'}</button>`; };
+  const seg = (key, opts) => { const v = SV().settings[key]; return `<div class="seg">${opts.map(([k, n]) => `<button class="tab" data-act="setVal" data-id="${key}:${k}" aria-selected="${String(v) === String(k)}">${n}</button>`).join('')}</div>`; };
+  const slider = (key) => { const v = Math.round((SV().settings[key] == null ? 0.8 : SV().settings[key]) * 100); return `<div class="slider"><input type="range" id="set_${key}" min="0" max="100" step="5" value="${v}" data-set="${key}" aria-label="Гучність"><span id="set_${key}_v">${v}%</span></div>`; };
   ui.r_settings = () => {
-    const st = SV().settings;
-    const q = st.quality || 'auto';
-    return `<div class="setts">
-      <div class="setrow"><div><b>Якість графіки</b><div class="ds">${G.Q && G.Q.low ? 'Зараз: економна' : 'Зараз: висока'}. «Авто» сама вмикає економну на слабких пристроях</div></div><div class="seg">${[['auto', 'Авто'], ['high', 'Висока'], ['low', 'Економна']].map(([k, n]) => `<button class="tab" data-act="quality" data-id="${k}" aria-selected="${q === k}">${n}</button>`).join('')}</div></div>
-      <div class="setrow"><div><b>Музика</b><div class="ds">Мелодії для кожної локації</div></div><button class="btn ${st.music ? 'green' : 'alt'}" data-act="toggle" data-id="music">${st.music ? 'Увімкнено' : 'Вимкнено'}</button></div>
-      <div class="setrow"><div><b>Звуки</b><div class="ds">Сплески, котушка, дощ, грім</div></div><button class="btn ${st.sfx ? 'green' : 'alt'}" data-act="toggle" data-id="sfx">${st.sfx ? 'Увімкнено' : 'Вимкнено'}</button></div>
-      <div class="setrow"><div><b>На весь екран</b><div class="ds">Якщо браузер дозволяє</div></div><button class="btn alt" data-act="fullscreen">${img(ico('fullscreen'))}Розгорнути</button></div>
-      <p class="help"><b>Як грати.</b> Усе робиться однією кнопкою: мишка, дотик, пробіл або Enter. <b>Затисни</b> — замах, <b>відпусти</b> — закид. Коли поплавок <b>пірне</b> — тисни! Під час боротьби <b>тримай</b>, щоб крутити котушку, і <b>відпускай</b>, коли стрілка в червоному або риба стрибає. Приманки (твістер, блешня, воблер) треба вести, тримаючи кнопку.</p>
-      <p class="help"><b>Погода й час.</b> Кожна риба має улюблений час доби й погоду — дивись в альбомі. Вітер зносить приманку, у тумані далеку рибу погано видно, у грозу великі риби активніші, але тягнуть сильніше.</p>
-      <div class="setrow"><div><b>Почати спочатку</b><div class="ds">Стерти весь прогрес</div></div><button class="btn danger" data-act="reset">${ui.confirmReset ? 'Точно стерти?' : 'Скинути'}</button></div>
+    const st = SV().settings, s = SV();
+    const matchNote = G.game.match ? '<p class="help">Під час змагання діють стандартні правила: складність «Нормально», звичайна доба й погода.</p>' : '';
+    if (ui.tab === 'sound') {
+      return `<div class="setts">
+        ${setRow('Музика', 'Мелодії для кожної локації', tog('music'))}
+        ${setRow('Гучність музики', '', slider('musicVol'))}
+        ${setRow('Звуки', 'Сплески, котушка, дощ, грім', tog('sfx'))}
+        ${setRow('Гучність звуків', '', slider('sfxVol'))}
+        ${setRow('Вібрація', 'Телефон вібрує, коли клює і коли рветься волосінь', tog('vibrate'))}
+      </div>`;
+    }
+    if (ui.tab === 'view') {
+      const q = st.quality || 'auto';
+      return `<div class="setts">
+        <div class="setrow"><div class="ct"><b>Якість графіки</b><div class="ds">${G.Q && G.Q.low ? 'Зараз: економна' : 'Зараз: висока'}. «Авто» сама вмикає економну на слабких пристроях</div></div><div class="seg">${[['auto', 'Авто'], ['high', 'Висока'], ['low', 'Економна']].map(([k, n]) => `<button class="tab" data-act="quality" data-id="${k}" aria-selected="${q === k}">${n}</button>`).join('')}</div></div>
+        ${setRow('Трясіння екрана', 'Під час підсічки, стрибків і боротьби з босом', tog('shake'))}
+        ${setRow('Траєкторія закиду', 'Пунктир і хрестик, куди впаде приманка', tog('trajectory'))}
+        ${setRow('Підказки', 'Навчальні написи внизу екрана (важливі «ТИСНИ!» лишаються)', tog('hints'))}
+        ${setRow('На весь екран', 'Якщо браузер дозволяє', `<button class="btn alt" data-act="fullscreen">${img(ico('fullscreen'))}Розгорнути</button>`)}
+      </div>`;
+    }
+    if (ui.tab === 'other') {
+      return `<div class="setts">
+        <p class="help"><b>Як грати.</b> Усе робиться однією кнопкою: мишка, дотик, пробіл або Enter. <b>Затисни</b> — замах, <b>відпусти</b> — закид. Коли поплавок <b>пірне</b> — тисни! Під час боротьби тримай стрілку манометра в <b>зеленому</b>: тримаєш кнопку — натяг росте, відпускаєш — слабшає. Наприкінці тисни, коли риска підсаку в зеленому. <b>Esc</b> або <b>P</b> — пауза.</p>
+        <p class="help"><b>Погода й час.</b> Кожна риба має улюблений час доби й погоду — дивись в альбомі. Вітер зносить приманку, у тумані далеку рибу погано видно, у грозу великі риби активніші.</p>
+        ${setRow('Почати спочатку', 'Стерти весь прогрес', `<button class="btn danger" data-act="reset">${ui.confirmReset ? 'Точно стерти?' : 'Скинути'}</button>`)}
+      </div>`;
+    }
+    const D = G.game.DIFF[st.difficulty] || G.game.DIFF.normal;
+    const diffDesc = { easy: 'Довше клює, волосінь міцніша, гачок надійніший, ширший підсак', normal: 'Збалансована риболовля', hard: 'Коротке клювання, риба сильніша, волосінь рветься швидше' }[st.difficulty];
+    return `<div class="setts">${matchNote}
+      <form class="setrow" data-act="saveHero"><div class="ct"><b>Ім’я героя</b><div class="ds">Видно на титулі та на фото улову</div></div><div class="frm"><input id="heroIn" maxlength="14" autocomplete="off" value="${esc(s.heroName || G.heroName())}"><button class="btn alt" type="submit">Зберегти</button></div></form>
+      ${setRow('Складність', esc(D.name) + ': ' + esc(diffDesc), seg('difficulty', [['easy', 'Легко'], ['normal', 'Нормально'], ['hard', 'Складно']]))}
+      ${setRow('Тривалість доби', 'Як швидко минає день і ніч', seg('dayLen', [[180, '3 хв'], [360, '6 хв'], [720, '12 хв'], [0, 'Стоп']]))}
+      ${setRow('Час доби зараз', 'Перемотати годинник', `<div class="seg">${[['0.25', 'Світанок'], ['0.45', 'День'], ['0.76', 'Захід'], ['0.95', 'Ніч']].map(([k, n]) => `<button class="tab" data-act="setClock" data-id="${k}">${n}</button>`).join('')}</div>`)}
+      ${setRow('Погода', 'Змінна — будь-яка; спокійна — без грози, туману й вітру', seg('weather', [['auto', 'Змінна'], ['calm', 'Спокійна'], ['clear', 'Завжди ясно']]))}
+      ${setRow('Швидкий улов', 'Без фото: риба продається сама, не зупиняючи гру', tog('autoSell'))}
     </div>`;
+  };
+
+  /* ---------- пауза ---------- */
+  ui.pauseOpen = false;
+  ui.pause = (auto) => {
+    if (ui.pauseOpen || $('#hud').hidden) return;
+    if (['#modal', '#trophy', '#caseOv', '#legend', '#results'].some((s) => !$(s).hidden)) return;
+    if (G.game.match) { if (!auto) ui.toast('Пауза недоступна', 'Змагання триває для всіх гравців', 'flag'); return; }
+    ui.pauseOpen = true;
+    G.game.paused = true;
+    G.input.reset();
+    try { if (G.audio.ctx) G.audio.ctx.suspend(); } catch (e) { /* ок */ }
+    ui.renderPause();
+    $('#pauseOv').hidden = false;
+  };
+  ui.renderPause = () => {
+    const s = SV(), gm = G.game;
+    const wx = gm.wx ? G.WEATHER[gm.wx.type].name : '';
+    $('#pauseOv').innerHTML = `<div class="res-box pause-box"><h2>Пауза</h2>
+      <p class="help">${esc(gm.loc ? gm.loc.name : '')} · ${esc(G.clockText(s.clock))} · ${esc(wx)}${G.mini.active ? ' · міні-гра «' + esc(G.mini.DEFS[G.mini.active.id].name) + '»' : ''}</p>
+      <div class="pause-btns">
+        <button class="btn green big" data-act="resume">Продовжити</button>
+        <button class="btn alt" data-act="pauseSettings">${img(ico('gear'))}Налаштування</button>
+        <button class="btn alt" data-act="pauseHelp">${img(ico('book'))}Як грати</button>
+        <button class="btn alt" data-act="toTitle">Головне меню</button>
+      </div>
+      <p class="help small">Esc або P — продовжити. Прогрес зберігається автоматично.</p></div>`;
+  };
+  ui.resume = () => {
+    if (!ui.pauseOpen) return;
+    ui.pauseOpen = false;
+    $('#pauseOv').hidden = true;
+    G.game.paused = !$('#modal').hidden;
+    G.input.reset();
+    try { if (G.audio.ctx) G.audio.ctx.resume(); } catch (e) { /* ок */ }
+  };
+  ui.toTitle = () => {
+    ui.resume();
+    if (G.mini.active) G.mini.abort();
+    const gm = G.game;
+    gm.endCast();
+    gm.hooked = null; gm.F = null; gm.show = null;
+    gm.state = 'title';
+    G.save.write();
+    $('#hud').hidden = true;
+    ui.showTitle();
   };
 
   /* ---------- дії ---------- */
@@ -478,6 +577,21 @@
       case 'claim': G.game.claimContract(id); ui.updateHud(true); ui.render(); break;
       case 'skip': if (G.game.skipContract(id)) ok(); else no(); break;
       case 'toggle': s.settings[id] = !s.settings[id]; G.audio.applySettings(); G.save.write(); ui.render(); break;
+      case 'setTog': s.settings[id] = !s.settings[id]; G.audio.applySettings(); G.save.write(); G.audio.play('click'); ui.render(); break;
+      case 'setVal': {
+        const [k, v] = id.split(':');
+        s.settings[k] = k === 'dayLen' ? +v : v;
+        if (k === 'weather') G.game.reweather();
+        G.save.write(); G.audio.play('click'); ui.render(); ui.updateHud();
+        break;
+      }
+      case 'setClock': s.clock = +id; G.save.write(); G.audio.play('click'); G.fx.text('Час: ' + G.clockText(s.clock), G.W / 2, 100, { c: '#ffffff', size: 1 }); break;
+      case 'saveHero': { const n = G.sec.cleanNick($('#heroIn').value); s.heroName = n && n !== G.config.heroName ? n : ''; G.save.write(); $('#heroIn').value = G.heroName(); ui.toast('Ім’я збережено', G.heroName(), 'users'); break; }
+      case 'pause': ui.pause(); break;
+      case 'resume': ui.resume(); break;
+      case 'pauseSettings': ui.open('settings', 'game'); break;
+      case 'pauseHelp': ui.open('settings', 'other'); break;
+      case 'toTitle': ui.toTitle(); break;
       case 'quality': s.settings.quality = id; if (id !== 'auto') G.Q.low = id === 'low'; else G.Q.low = false; G.Q.apply(); G.save.write(); ui.render(); break;
       case 'miniPlay': ui.close(); G.mini.start(id); break;
       case 'miniExit': G.mini.quit(); break;

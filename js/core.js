@@ -5,7 +5,8 @@
   G.W = 320;
   G.H = 180;
   G.config = window.GAME_CONFIG || {};
-  G.heroName = () => G.config.heroName || 'Рибалка';
+  G.heroName = () => (G.save && G.save.data && G.save.data.heroName) || G.config.heroName || 'Рибалка';
+  G.vib = (ms) => { try { if (G.save.data.settings.vibrate && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* немає вібрації */ } };
   G.tpl = (s) => String(s).replace(/\{name\}/g, G.heroName());
 
   /* ---------------- Утиліти ---------------- */
@@ -218,8 +219,8 @@
     applySettings() {
       if (!this.ctx) return;
       const s = G.save && G.save.data ? G.save.data.settings : { sfx: true, music: true };
-      this.sfx.gain.value = s.sfx ? 0.5 : 0;
-      this.mus.gain.value = s.music ? 0.2 : 0;
+      this.sfx.gain.value = s.sfx ? 0.5 * (s.sfxVol == null ? 0.8 : s.sfxVol) : 0;
+      this.mus.gain.value = s.music ? 0.25 * (s.musicVol == null ? 0.8 : s.musicVol) : 0;
     },
     tone(f, dur, o = {}) {
       const c = this.ctx;
@@ -440,7 +441,8 @@
         album: {}, ach: {},
         stats: { caught: 0, released: 0, sold: 0, bosses: 0, bottles: 0, trash: 0, maxW: 0, frenzyBest: 0, golden: 0, junk: 0, night: 0, storm: 0, bestStreak: 0, casesOpened: 0, contracts: 0, bullseye: 0, minis: 0, netBest: 0, wormsBest: 0 },
         tut: { cast: 0, bite: 0, fight: 0 },
-        settings: { music: true, sfx: true, quality: 'auto' },
+        settings: { music: true, sfx: true, musicVol: 0.8, sfxVol: 0.8, quality: 'auto', shake: true, hints: true, difficulty: 'normal', dayLen: 360, weather: 'auto', autoSell: false, trajectory: true, vibrate: true },
+        heroName: '',
         mini: { cast: { best: 0, last: [] }, net: { best: 0, last: [] }, worms: { best: 0, last: [] } },
         noteIdx: 0, clock: 0.32,
         cos: { owned: { hat: ['none'], shirt: ['grey'], bobber: ['classic'] }, equip: { hat: 'none', shirt: 'grey', bobber: 'classic' } },

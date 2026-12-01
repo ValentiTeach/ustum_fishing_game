@@ -281,6 +281,17 @@ img.mini { width: calc(var(--s) * 7); height: calc(var(--s) * 7); vertical-align
 
 /* ---------- результати змагання ---------- */
 #results { z-index: 26; }
+#pauseOv { z-index: 19; background: rgba(8, 6, 16, 0.7); }
+.pause-box { width: calc(var(--s) * 150); }
+.pause-btns { display: flex; flex-direction: column; gap: calc(var(--s) * 2.5); align-items: stretch; }
+.pause-btns .btn { justify-content: center; }
+.slider { display: flex; align-items: center; gap: calc(var(--s) * 3); flex: none; }
+.slider span { width: calc(var(--u) * 24); text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: calc(var(--s) * 70); height: calc(var(--s) * 4); background: #0e1124; box-shadow: inset 0 0 0 var(--b) var(--ink); cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--s) * 4); height: calc(var(--s) * 8); background: var(--sun); box-shadow: inset 0 0 0 var(--b) var(--ink); border: 0; }
+input[type=range]::-moz-range-thumb { width: calc(var(--s) * 4); height: calc(var(--s) * 8); background: var(--sun); border: var(--b) solid var(--ink); border-radius: 0; }
+.setrow .frm { margin: 0; flex: none; }
+.setrow .ct { min-width: 0; }
 .res-box { width: calc(var(--s) * 220); background: var(--panel); padding: calc(var(--s) * 6); display: flex; flex-direction: column; gap: calc(var(--s) * 2.5); text-align: center; animation: pop 0.25s ease-out; }
 .res-box h2 { margin: 0; font-size: var(--fs-l); font-weight: normal; color: var(--sun); }
 .podium { display: flex; flex-direction: column; gap: calc(var(--s) * 1.2); text-align: left; }
@@ -361,7 +372,8 @@ window.GAME_CONFIG = {
   G.W = 320;
   G.H = 180;
   G.config = window.GAME_CONFIG || {};
-  G.heroName = () => G.config.heroName || 'Рибалка';
+  G.heroName = () => (G.save && G.save.data && G.save.data.heroName) || G.config.heroName || 'Рибалка';
+  G.vib = (ms) => { try { if (G.save.data.settings.vibrate && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* немає вібрації */ } };
   G.tpl = (s) => String(s).replace(/\{name\}/g, G.heroName());
 
   /* ---------------- Утиліти ---------------- */
@@ -574,8 +586,8 @@ window.GAME_CONFIG = {
     applySettings() {
       if (!this.ctx) return;
       const s = G.save && G.save.data ? G.save.data.settings : { sfx: true, music: true };
-      this.sfx.gain.value = s.sfx ? 0.5 : 0;
-      this.mus.gain.value = s.music ? 0.2 : 0;
+      this.sfx.gain.value = s.sfx ? 0.5 * (s.sfxVol == null ? 0.8 : s.sfxVol) : 0;
+      this.mus.gain.value = s.music ? 0.25 * (s.musicVol == null ? 0.8 : s.musicVol) : 0;
     },
     tone(f, dur, o = {}) {
       const c = this.ctx;
@@ -796,7 +808,8 @@ window.GAME_CONFIG = {
         album: {}, ach: {},
         stats: { caught: 0, released: 0, sold: 0, bosses: 0, bottles: 0, trash: 0, maxW: 0, frenzyBest: 0, golden: 0, junk: 0, night: 0, storm: 0, bestStreak: 0, casesOpened: 0, contracts: 0, bullseye: 0, minis: 0, netBest: 0, wormsBest: 0 },
         tut: { cast: 0, bite: 0, fight: 0 },
-        settings: { music: true, sfx: true, quality: 'auto' },
+        settings: { music: true, sfx: true, musicVol: 0.8, sfxVol: 0.8, quality: 'auto', shake: true, hints: true, difficulty: 'normal', dayLen: 360, weather: 'auto', autoSell: false, trajectory: true, vibrate: true },
+        heroName: '',
         mini: { cast: { best: 0, last: [] }, net: { best: 0, last: [] }, worms: { best: 0, last: [] } },
         noteIdx: 0, clock: 0.32,
         cos: { owned: { hat: ['none'], shirt: ['grey'], bobber: ['classic'] }, equip: { hat: 'none', shirt: 'grey', bobber: 'classic' } },
@@ -1597,6 +1610,13 @@ window.GAME_CONFIG = {
       s.settings.music = d.settings.music !== false;
       s.settings.sfx = d.settings.sfx !== false;
       s.settings.quality = ['auto', 'high', 'low'].includes(d.settings.quality) ? d.settings.quality : 'auto';
+      s.settings.musicVol = num(d.settings.musicVol, 0, 1, 0.8);
+      s.settings.sfxVol = num(d.settings.sfxVol, 0, 1, 0.8);
+      for (const k of ['shake', 'hints', 'trajectory', 'vibrate']) s.settings[k] = d.settings[k] !== false;
+      s.settings.autoSell = d.settings.autoSell === true;
+      s.settings.difficulty = ['easy', 'normal', 'hard'].includes(d.settings.difficulty) ? d.settings.difficulty : 'normal';
+      s.settings.dayLen = [0, 180, 360, 720].includes(d.settings.dayLen) ? d.settings.dayLen : 360;
+      s.settings.weather = ['auto', 'calm', 'clear'].includes(d.settings.weather) ? d.settings.weather : 'auto';
     }
     if (d.mini && typeof d.mini === 'object') for (const k in s.mini) {
       const m = d.mini[k];
@@ -1620,6 +1640,7 @@ window.GAME_CONFIG = {
     if (Array.isArray(d.contracts)) s.contracts = d.contracts.filter(SEC.validContract).slice(0, 3);
     if (d.mp && typeof d.mp === 'object') { s.mp.played = int(d.mp.played, 0, 1e6, 0); s.mp.wins = int(d.mp.wins, 0, 1e6, 0); }
     s.nick = SEC.cleanNick(d.nick) || '';
+    s.heroName = SEC.cleanNick(d.heroName) || '';
     return s;
   };
   SEC.validContract = (c) =>
@@ -2248,6 +2269,7 @@ window.GAME_CONFIG = {
     list: [['.oooooooo.', 'oPPPPPPPPo', 'oPKKKKKPPo', 'oPPPPPPPPo', 'oPKKKKPPPo', 'oPPPPPPPPo', 'oPKKKKKKPo', 'oPPPPPPPPo', 'oPPPPPPPPo', '.oooooooo.'], { K: '#6a5a4a' }],
     hanger: [['....oo....', '...o..o...', '......o...', '.....o....', '....o.....', '...oWWo...', '..oWWWWo..', '.oWWWWWWo.', 'oWWWWWWWWo', 'oooooooooo']],
     users: [['..oo...oo.', '.oSSo.oSSo', '.oSSo.oSSo', '..oo...oo.', '.oBBo.oRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', '..........', '..........'], { S: '#f2c4a0' }],
+    pause: [['..........', '.oooo.oooo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oooo.oooo', '..........']],
     // міні-ігри
     joy: [['..........', '.oooooooo.', 'oKKKKKKKKo', 'oKWKKKRKKo', 'oWWWKRKRKo', 'oKWKKKRKKo', 'oKKKKKKKKo', '.oo....oo.', '..........', '..........'], { K: '#4a4a5e' }],
     mg_cast: [['oooooooooo', 'o........o', 'o.RRRRRR.o', 'o.RWWWWR.o', 'o.RWYYWR.o', 'o.RWYYWR.o', 'o.RWWWWR.o', 'o.RRRRRR.o', 'o........o', 'oooooooooo'], { '.': null }],
@@ -3515,7 +3537,8 @@ window.GAME_CONFIG = {
   fx.text = (str, x, y, o = {}) => fx.texts.push({ str, x, y, vy: o.vy == null ? -14 : o.vy, life: o.life || 1.3, max: o.life || 1.3, c: o.c || '#ffffff', size: o.size || 7, pop: 0 });
   // Великий напис по центру
   fx.banner = (str, o = {}) => { fx.banners.length = 0; fx.banners.push({ str, sub: o.sub || '', life: o.life || 1.8, max: o.life || 1.8, c: o.c || '#ffd23f' }); };
-  fx.shake = (a, t) => { fx.shakeA = Math.max(fx.shakeA, a); fx.shakeT = Math.max(fx.shakeT, t); };
+  fx.shake = (a, t) => {
+    if (G.save && G.save.data && G.save.data.settings.shake === false) return; fx.shakeA = Math.max(fx.shakeA, a); fx.shakeT = Math.max(fx.shakeT, t); };
 
   fx.update = (dt) => {
     for (let i = fx.parts.length - 1; i >= 0; i--) {
@@ -3612,6 +3635,14 @@ window.GAME_CONFIG = {
     };
   };
   game.frenzy = () => game.ev && game.ev.frenzy > 0;
+  // Складність (у змаганні завжди «нормальна» — для чесності)
+  const DIFF = {
+    easy: { name: 'Легко', window: 1.35, wear: 0.6, hook: 0.6, net: 1.3, pull: 0.85 },
+    normal: { name: 'Нормально', window: 1, wear: 1, hook: 1, net: 1, pull: 1 },
+    hard: { name: 'Складно', window: 0.75, wear: 1.45, hook: 1.4, net: 0.75, pull: 1.15 }
+  };
+  game.DIFF = DIFF;
+  game.diff = () => DIFF[game.match ? 'normal' : SV().settings.difficulty] || DIFF.normal;
   game.heroOpts = () => {
     const eq = SV().cos.equip;
     return { shirt: eq.shirt, hat: eq.hat, winter: !!(game.loc && game.loc.theme === 'winter') };
@@ -3624,7 +3655,11 @@ window.GAME_CONFIG = {
   /* ---------- погода ---------- */
   function rollWeather(loc, not) {
     const r = game.rng;
-    const keys = Object.keys(loc.weather).filter((k) => k !== not);
+    const pref = game.match ? 'auto' : SV().settings.weather;
+    if (pref === 'clear') return 'clear';
+    let keys = Object.keys(loc.weather).filter((k) => k !== not);
+    if (pref === 'calm') keys = keys.filter((k) => !['storm', 'fog', 'wind'].includes(k));
+    if (!keys.length) return 'clear';
     let tot = 0;
     for (const k of keys) tot += loc.weather[k];
     let x = r() * tot;
@@ -3637,9 +3672,11 @@ window.GAME_CONFIG = {
     if (type === 'storm') return sgn * (0.5 + r() * 0.4);
     return sgn * r() * 0.15;
   }
+  game.reweather = () => { if (game.loc && game.state !== 'title') initWeather(game.loc); };
   function initWeather(loc) {
     const r = game.rng;
     const type = r() < 0.55 ? 'clear' : rollWeather(loc);
+    if (!game.match && SV().settings.weather === 'clear') { game.wx = { type: 'clear', k: 0, t: 9999, next: 'clear', wind: 0, windT: 0 }; return; }
     game.wx = { type, k: type === 'clear' ? 0 : 1, t: 50 + r() * 50, next: rollWeather(loc, type), wind: windFor(type), windT: 0 };
     game.wx.windT = game.wx.wind;
   }
@@ -3873,7 +3910,8 @@ window.GAME_CONFIG = {
     game.biter = f;
     f.state = 'bite';
     const st = game.stats();
-    f.window = (f.junk ? 1.4 : 1.0) * st.sens * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1);
+    f.window = (f.junk ? 1.4 : 1.0) * st.sens * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1) * game.diff().window;
+    G.vib(60);
     G.audio.play('bite');
     if (game.lure) {
       game.lure.dip = 9;
@@ -3988,6 +4026,7 @@ window.GAME_CONFIG = {
     game.fightT = 0;
     game.lure = null;
     G.audio.play('hook');
+    G.vib([40, 40, 80]);
     G.fx.shake(f.boss ? 3 : 1.5, 0.25);
     G.fx.text(auto ? 'ХАП!' : 'ПІДСІЧКА!', game.L.heroX + 12, game.L.feetY - 54, { c: '#ffd23f', size: 2 });
     SV().tut.bite++;
@@ -4039,7 +4078,7 @@ window.GAME_CONFIG = {
     const stormK = game.wx.type === 'storm' ? 1 + 0.12 * game.wx.k : 1;
     let pull;
     if (f.junk) pull = 0.25;
-    else if (f.mode === 'run') pull = sp.str * f.size * f.runK * tired * stormK;
+    else if (f.mode === 'run') pull = sp.str * f.size * f.runK * tired * stormK * game.diff().pull;
     else if (f.mode === 'shake') pull = sp.str * f.size * 0.55 * tired;
     else if (f.mode === 'dive') pull = sp.str * f.size * 0.8 * tired;
     else if (f.mode === 'jump') pull = sp.str * f.size * 0.5;
@@ -4108,14 +4147,14 @@ window.GAME_CONFIG = {
     // волосінь зношується в червоній зоні
     const lineK = 1 + 0.15 * (fair() ? 1 : SV().upgrades.line);
     if (T > 0.82) {
-      Fs.line -= (dt * (0.55 + (T - 0.82) * 3)) / lineK;
+      Fs.line -= (dt * (0.55 + (T - 0.82) * 3) * game.diff().wear) / lineK;
       Fs.warnT -= dt;
       if (Fs.warnT <= 0) { G.audio.play('warn'); Fs.warnT = 0.18; }
       if (Fs.line <= 0) return lose('break');
     } else Fs.line = Math.min(1, Fs.line + dt * 0.1);
     // гачок тримається гірше, коли волосінь провисла
     if (zone === 'slack' && !airborne) {
-      Fs.hookH -= (dt * (f.mode === 'shake' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18)) / ((sp.slack || 3.2) / 3.2);
+      Fs.hookH -= (dt * (f.mode === 'shake' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18) * game.diff().hook) / ((sp.slack || 3.2) / 3.2);
       if (Fs.hookH <= 0) return lose('slack');
     } else Fs.hookH = Math.min(1, Fs.hookH + dt * 0.3);
     // риба заплуталась у траві на дні
@@ -4144,7 +4183,7 @@ window.GAME_CONFIG = {
       pos: 0, dir: 1, t: 0, ready: !G.input.down,
       speed: 0.7 + f.sp.str * 0.08 + f.St * 0.5,
       c: U.rand(0.35, 0.65),
-      w: U.clamp(0.22 + 0.26 * (1 - f.St) - (f.boss ? 0.04 : 0), 0.16, 0.5)
+      w: U.clamp((0.22 + 0.26 * (1 - f.St) - (f.boss ? 0.04 : 0)) * game.diff().net, 0.12, 0.6)
     };
     G.audio.play('bite');
   }
@@ -4200,6 +4239,7 @@ window.GAME_CONFIG = {
     const tips = { break: 'Червона зона рве волосінь — відпускай вчасно', slack: 'Слабкий натяг — гачок вилітає. Тримай стрілку в зеленому', line: 'Підтягуй рибу, коли вона відпочиває', snag: 'Коли риба тікає на дно — тримай натяг!', net: 'Тисни, коли біла риска в зеленому' };
     G.fx.banner(msgs[why], { sub: tips[why], c: '#ff8a7a', life: 2.6 });
     G.audio.play(why === 'break' ? 'snap' : 'lose');
+    G.vib(200);
     G.fx.shake(2, 0.3);
     if (f && !f.junk) { f.state = 'flee'; f.fleeT = 3; f.vx = f.spd; f.ty = f.y; f.life = 10; game.fishes.push(f); }
   }
@@ -4479,7 +4519,8 @@ window.GAME_CONFIG = {
     const inp = G.input, L = game.L, s = SV();
     if (!L) return;
     // годинник і погода йдуть завжди
-    s.clock = (s.clock + dt / G.DAY_LEN) % 1;
+    const dayLen = game.match ? G.DAY_LEN : s.settings.dayLen;
+    if (dayLen > 0) s.clock = (s.clock + dt / dayLen) % 1;
     if (game.wx) updateWeather(dt);
     game.env = G.world.env(s.clock, game.wx ? game.wx.type : 'clear', game.wx ? game.wx.k : 0, game.wx ? game.wx.wind : 0);
     game.blinkT -= dt;
@@ -4534,7 +4575,16 @@ window.GAME_CONFIG = {
         const sh = game.show;
         sh.t += dt;
         aimRod(-2.6, dt * 6);
-        if (sh.t >= 0.9 && !sh.photo) { sh.photo = true; game.wantPhoto = sh.rec; }
+        if (sh.t >= 0.9 && !sh.photo) {
+          sh.photo = true;
+          if (SV().settings.autoSell) {
+            // швидкий режим: без фото, риба продається сама
+            const rec = sh.rec;
+            G.fx.text(rec.sp.name + (rec.junk ? '' : ' · ' + U.fmtW(rec.w)), L.heroX + 6, L.feetY - 62, { c: rec.junk ? '#cfd8e0' : G.RARITY[rec.sp.r].color, size: 1, life: 1.8 });
+            if (rec.letter) G.ui.toast('Записка в пляшці', rec.letter, 'bottle');
+            game.resolveTrophy(rec, 'sell');
+          } else game.wantPhoto = sh.rec;
+        }
         break;
       }
     }
@@ -4656,6 +4706,7 @@ window.GAME_CONFIG = {
       else if (Fs.T < 0.2 && Fs.hookH < 0.6) { h = 'ТЯГНИ!'; big = true; }
       else if (s.tut.fight < 15) h = 'Тримай стрілку в зеленому';
     }
+    if (!s.settings.hints && !big) h = '';
     game.hint = h;
     game.hintBig = big;
   }
@@ -5399,6 +5450,14 @@ window.GAME_CONFIG = {
     G.audio.play(isBest ? 'level' : 'catch');
     G.ui.showMiniResult({ id: st.id, name: mini.DEFS[st.id].name, score: st.score, best: rec.best, isBest, coins, lines });
   }
+  // вихід без нагороди (у головне меню)
+  mini.abort = () => {
+    if (!mini.active) return;
+    mini.active = null;
+    G.game.lockInput = false;
+    G.game.hideRod = false;
+    G.ui.setMiniHud(false);
+  };
   mini.quit = () => { if (mini.active) { mini.active.over = true; mini.active.endT = 0.01; } };
 
   /* ---------- малювання поверх світу ---------- */
@@ -5543,6 +5602,7 @@ window.GAME_CONFIG = {
             </div>
           </div>
           <div class="hud-right">
+            <button class="ibtn" data-act="pause" title="Пауза (Esc або P)" aria-label="Пауза">${img(ico('pause'))}</button>
             <button class="ibtn" data-open="map" title="Мапа" aria-label="Мапа">${img(ico('map'))}</button>
             <button class="ibtn" data-open="album" title="Альбом риб" aria-label="Альбом риб">${img(ico('book'))}</button>
             <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
@@ -5573,6 +5633,7 @@ window.GAME_CONFIG = {
       <div id="caseOv" class="overlay" hidden></div>
       <div id="legend" class="overlay" hidden></div>
       <div id="results" class="overlay" hidden></div>
+      <div id="pauseOv" class="overlay" hidden></div>
       <div id="title" class="overlay" hidden></div>
     `);
     document.body.insertAdjacentHTML('beforeend', '<div id="rotate" hidden>Поверни телефон горизонтально — так гратиметься краще</div>');
@@ -5588,14 +5649,31 @@ window.GAME_CONFIG = {
     stage.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; if (f.dataset.act) ui.act(f.dataset.act, null, f); });
     $('#mClose').addEventListener('click', () => ui.close());
     $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') ui.close(); });
-    window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#modal').hidden) ui.close(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.target && e.target.tagName === 'INPUT') return;
+      if (e.code === 'Escape' && !$('#modal').hidden) { ui.close(); return; }
+      if (e.code === 'Escape' || e.code === 'KeyP') { if (ui.pauseOpen) ui.resume(); else ui.pause(); }
+    });
+    // ховаємо вкладку чи згортаємо додаток — гра стає на паузу
+    document.addEventListener('visibilitychange', () => { if (document.hidden) ui.pause(true); });
+    // повзунки гучності
+    stage.addEventListener('input', (e) => {
+      const el = e.target;
+      if (!el.dataset || !el.dataset.set) return;
+      const s = SV().settings, v = U.clamp(+el.value / 100, 0, 1);
+      s[el.dataset.set] = v;
+      const lab = $('#' + el.id + '_v');
+      if (lab) lab.textContent = Math.round(v * 100) + '%';
+      G.audio.applySettings();
+    });
+    stage.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.set) { G.save.write(); G.audio.play('click'); } });
     const chk = () => { $('#rotate').hidden = !(window.innerHeight > window.innerWidth * 1.1 && window.innerWidth < 900); };
     window.addEventListener('resize', chk);
     chk();
     if (G.save.tampered) setTimeout(() => ui.toast('Збереження змінено вручну', 'Монети й кейси скинуто, прогрес лишився', 'lock'), 1500);
   };
 
-  ui.blocking = () => ['#modal', '#trophy', '#caseOv', '#legend', '#results', '#title'].some((s) => !$(s).hidden);
+  ui.blocking = () => ['#modal', '#trophy', '#caseOv', '#legend', '#results', '#title', '#pauseOv'].some((s) => !$(s).hidden);
   ui.closeAll = () => {
     for (const s of ['#modal', '#trophy', '#caseOv', '#legend', '#results']) $(s).hidden = true;
     ui.screen = null;
@@ -5682,13 +5760,14 @@ window.GAME_CONFIG = {
     tasks: { title: 'Завдання', tabs: [['orders', 'Замовлення'], ['ach', 'Досягнення']] },
     net: { title: 'Змагання', tabs: null },
     mini: { title: 'Міні-ігри', tabs: null },
-    settings: { title: 'Налаштування', tabs: null }
+    settings: { title: 'Налаштування', tabs: [['game', 'Гра'], ['sound', 'Звук'], ['view', 'Графіка'], ['other', 'Інше']] }
   };
   const MATCH_LOCKED = ['shop', 'map', 'inv'];
   ui.open = (screen, tab) => {
     if (!$('#trophy').hidden || !$('#caseOv').hidden || !$('#legend').hidden) return;
     const gs = G.game.state;
     if (gs === 'fight' || gs === 'land' || gs === 'show') { G.audio.play('deny'); G.fx.text('Спершу витягни рибу!', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
+    if (ui.pauseOpen && screen !== 'settings') return;
     if (G.mini.active && screen !== 'settings') { G.audio.play('deny'); G.fx.text('Спершу заверши міні-гру', G.W / 2, 100, { c: '#ffe680', size: 1 }); return; }
     if (G.game.match && MATCH_LOCKED.includes(screen)) { G.audio.play('deny'); G.fx.text('Під час змагання недоступно', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
     ui.screen = screen;
@@ -5704,7 +5783,8 @@ window.GAME_CONFIG = {
   ui.close = () => {
     $('#modal').hidden = true;
     ui.screen = null;
-    G.game.paused = false;
+    G.game.paused = !!ui.pauseOpen;
+    if (ui.pauseOpen) ui.renderPause();
     G.input.reset();
     ui.updateHud();
   };
@@ -5950,18 +6030,96 @@ window.GAME_CONFIG = {
     G.game.paused = true;
   };
 
+  /* ---------- налаштування ---------- */
+  const setRow = (title, desc, ctrl) => `<div class="setrow"><div class="ct"><b>${title}</b>${desc ? `<div class="ds">${desc}</div>` : ''}</div>${ctrl}</div>`;
+  const tog = (key) => { const v = SV().settings[key]; return `<button class="btn ${v ? 'green' : 'alt'}" data-act="setTog" data-id="${key}">${v ? 'Так' : 'Ні'}</button>`; };
+  const seg = (key, opts) => { const v = SV().settings[key]; return `<div class="seg">${opts.map(([k, n]) => `<button class="tab" data-act="setVal" data-id="${key}:${k}" aria-selected="${String(v) === String(k)}">${n}</button>`).join('')}</div>`; };
+  const slider = (key) => { const v = Math.round((SV().settings[key] == null ? 0.8 : SV().settings[key]) * 100); return `<div class="slider"><input type="range" id="set_${key}" min="0" max="100" step="5" value="${v}" data-set="${key}" aria-label="Гучність"><span id="set_${key}_v">${v}%</span></div>`; };
   ui.r_settings = () => {
-    const st = SV().settings;
-    const q = st.quality || 'auto';
-    return `<div class="setts">
-      <div class="setrow"><div><b>Якість графіки</b><div class="ds">${G.Q && G.Q.low ? 'Зараз: економна' : 'Зараз: висока'}. «Авто» сама вмикає економну на слабких пристроях</div></div><div class="seg">${[['auto', 'Авто'], ['high', 'Висока'], ['low', 'Економна']].map(([k, n]) => `<button class="tab" data-act="quality" data-id="${k}" aria-selected="${q === k}">${n}</button>`).join('')}</div></div>
-      <div class="setrow"><div><b>Музика</b><div class="ds">Мелодії для кожної локації</div></div><button class="btn ${st.music ? 'green' : 'alt'}" data-act="toggle" data-id="music">${st.music ? 'Увімкнено' : 'Вимкнено'}</button></div>
-      <div class="setrow"><div><b>Звуки</b><div class="ds">Сплески, котушка, дощ, грім</div></div><button class="btn ${st.sfx ? 'green' : 'alt'}" data-act="toggle" data-id="sfx">${st.sfx ? 'Увімкнено' : 'Вимкнено'}</button></div>
-      <div class="setrow"><div><b>На весь екран</b><div class="ds">Якщо браузер дозволяє</div></div><button class="btn alt" data-act="fullscreen">${img(ico('fullscreen'))}Розгорнути</button></div>
-      <p class="help"><b>Як грати.</b> Усе робиться однією кнопкою: мишка, дотик, пробіл або Enter. <b>Затисни</b> — замах, <b>відпусти</b> — закид. Коли поплавок <b>пірне</b> — тисни! Під час боротьби <b>тримай</b>, щоб крутити котушку, і <b>відпускай</b>, коли стрілка в червоному або риба стрибає. Приманки (твістер, блешня, воблер) треба вести, тримаючи кнопку.</p>
-      <p class="help"><b>Погода й час.</b> Кожна риба має улюблений час доби й погоду — дивись в альбомі. Вітер зносить приманку, у тумані далеку рибу погано видно, у грозу великі риби активніші, але тягнуть сильніше.</p>
-      <div class="setrow"><div><b>Почати спочатку</b><div class="ds">Стерти весь прогрес</div></div><button class="btn danger" data-act="reset">${ui.confirmReset ? 'Точно стерти?' : 'Скинути'}</button></div>
+    const st = SV().settings, s = SV();
+    const matchNote = G.game.match ? '<p class="help">Під час змагання діють стандартні правила: складність «Нормально», звичайна доба й погода.</p>' : '';
+    if (ui.tab === 'sound') {
+      return `<div class="setts">
+        ${setRow('Музика', 'Мелодії для кожної локації', tog('music'))}
+        ${setRow('Гучність музики', '', slider('musicVol'))}
+        ${setRow('Звуки', 'Сплески, котушка, дощ, грім', tog('sfx'))}
+        ${setRow('Гучність звуків', '', slider('sfxVol'))}
+        ${setRow('Вібрація', 'Телефон вібрує, коли клює і коли рветься волосінь', tog('vibrate'))}
+      </div>`;
+    }
+    if (ui.tab === 'view') {
+      const q = st.quality || 'auto';
+      return `<div class="setts">
+        <div class="setrow"><div class="ct"><b>Якість графіки</b><div class="ds">${G.Q && G.Q.low ? 'Зараз: економна' : 'Зараз: висока'}. «Авто» сама вмикає економну на слабких пристроях</div></div><div class="seg">${[['auto', 'Авто'], ['high', 'Висока'], ['low', 'Економна']].map(([k, n]) => `<button class="tab" data-act="quality" data-id="${k}" aria-selected="${q === k}">${n}</button>`).join('')}</div></div>
+        ${setRow('Трясіння екрана', 'Під час підсічки, стрибків і боротьби з босом', tog('shake'))}
+        ${setRow('Траєкторія закиду', 'Пунктир і хрестик, куди впаде приманка', tog('trajectory'))}
+        ${setRow('Підказки', 'Навчальні написи внизу екрана (важливі «ТИСНИ!» лишаються)', tog('hints'))}
+        ${setRow('На весь екран', 'Якщо браузер дозволяє', `<button class="btn alt" data-act="fullscreen">${img(ico('fullscreen'))}Розгорнути</button>`)}
+      </div>`;
+    }
+    if (ui.tab === 'other') {
+      return `<div class="setts">
+        <p class="help"><b>Як грати.</b> Усе робиться однією кнопкою: мишка, дотик, пробіл або Enter. <b>Затисни</b> — замах, <b>відпусти</b> — закид. Коли поплавок <b>пірне</b> — тисни! Під час боротьби тримай стрілку манометра в <b>зеленому</b>: тримаєш кнопку — натяг росте, відпускаєш — слабшає. Наприкінці тисни, коли риска підсаку в зеленому. <b>Esc</b> або <b>P</b> — пауза.</p>
+        <p class="help"><b>Погода й час.</b> Кожна риба має улюблений час доби й погоду — дивись в альбомі. Вітер зносить приманку, у тумані далеку рибу погано видно, у грозу великі риби активніші.</p>
+        ${setRow('Почати спочатку', 'Стерти весь прогрес', `<button class="btn danger" data-act="reset">${ui.confirmReset ? 'Точно стерти?' : 'Скинути'}</button>`)}
+      </div>`;
+    }
+    const D = G.game.DIFF[st.difficulty] || G.game.DIFF.normal;
+    const diffDesc = { easy: 'Довше клює, волосінь міцніша, гачок надійніший, ширший підсак', normal: 'Збалансована риболовля', hard: 'Коротке клювання, риба сильніша, волосінь рветься швидше' }[st.difficulty];
+    return `<div class="setts">${matchNote}
+      <form class="setrow" data-act="saveHero"><div class="ct"><b>Ім’я героя</b><div class="ds">Видно на титулі та на фото улову</div></div><div class="frm"><input id="heroIn" maxlength="14" autocomplete="off" value="${esc(s.heroName || G.heroName())}"><button class="btn alt" type="submit">Зберегти</button></div></form>
+      ${setRow('Складність', esc(D.name) + ': ' + esc(diffDesc), seg('difficulty', [['easy', 'Легко'], ['normal', 'Нормально'], ['hard', 'Складно']]))}
+      ${setRow('Тривалість доби', 'Як швидко минає день і ніч', seg('dayLen', [[180, '3 хв'], [360, '6 хв'], [720, '12 хв'], [0, 'Стоп']]))}
+      ${setRow('Час доби зараз', 'Перемотати годинник', `<div class="seg">${[['0.25', 'Світанок'], ['0.45', 'День'], ['0.76', 'Захід'], ['0.95', 'Ніч']].map(([k, n]) => `<button class="tab" data-act="setClock" data-id="${k}">${n}</button>`).join('')}</div>`)}
+      ${setRow('Погода', 'Змінна — будь-яка; спокійна — без грози, туману й вітру', seg('weather', [['auto', 'Змінна'], ['calm', 'Спокійна'], ['clear', 'Завжди ясно']]))}
+      ${setRow('Швидкий улов', 'Без фото: риба продається сама, не зупиняючи гру', tog('autoSell'))}
     </div>`;
+  };
+
+  /* ---------- пауза ---------- */
+  ui.pauseOpen = false;
+  ui.pause = (auto) => {
+    if (ui.pauseOpen || $('#hud').hidden) return;
+    if (['#modal', '#trophy', '#caseOv', '#legend', '#results'].some((s) => !$(s).hidden)) return;
+    if (G.game.match) { if (!auto) ui.toast('Пауза недоступна', 'Змагання триває для всіх гравців', 'flag'); return; }
+    ui.pauseOpen = true;
+    G.game.paused = true;
+    G.input.reset();
+    try { if (G.audio.ctx) G.audio.ctx.suspend(); } catch (e) { /* ок */ }
+    ui.renderPause();
+    $('#pauseOv').hidden = false;
+  };
+  ui.renderPause = () => {
+    const s = SV(), gm = G.game;
+    const wx = gm.wx ? G.WEATHER[gm.wx.type].name : '';
+    $('#pauseOv').innerHTML = `<div class="res-box pause-box"><h2>Пауза</h2>
+      <p class="help">${esc(gm.loc ? gm.loc.name : '')} · ${esc(G.clockText(s.clock))} · ${esc(wx)}${G.mini.active ? ' · міні-гра «' + esc(G.mini.DEFS[G.mini.active.id].name) + '»' : ''}</p>
+      <div class="pause-btns">
+        <button class="btn green big" data-act="resume">Продовжити</button>
+        <button class="btn alt" data-act="pauseSettings">${img(ico('gear'))}Налаштування</button>
+        <button class="btn alt" data-act="pauseHelp">${img(ico('book'))}Як грати</button>
+        <button class="btn alt" data-act="toTitle">Головне меню</button>
+      </div>
+      <p class="help small">Esc або P — продовжити. Прогрес зберігається автоматично.</p></div>`;
+  };
+  ui.resume = () => {
+    if (!ui.pauseOpen) return;
+    ui.pauseOpen = false;
+    $('#pauseOv').hidden = true;
+    G.game.paused = !$('#modal').hidden;
+    G.input.reset();
+    try { if (G.audio.ctx) G.audio.ctx.resume(); } catch (e) { /* ок */ }
+  };
+  ui.toTitle = () => {
+    ui.resume();
+    if (G.mini.active) G.mini.abort();
+    const gm = G.game;
+    gm.endCast();
+    gm.hooked = null; gm.F = null; gm.show = null;
+    gm.state = 'title';
+    G.save.write();
+    $('#hud').hidden = true;
+    ui.showTitle();
   };
 
   /* ---------- дії ---------- */
@@ -5991,6 +6149,21 @@ window.GAME_CONFIG = {
       case 'claim': G.game.claimContract(id); ui.updateHud(true); ui.render(); break;
       case 'skip': if (G.game.skipContract(id)) ok(); else no(); break;
       case 'toggle': s.settings[id] = !s.settings[id]; G.audio.applySettings(); G.save.write(); ui.render(); break;
+      case 'setTog': s.settings[id] = !s.settings[id]; G.audio.applySettings(); G.save.write(); G.audio.play('click'); ui.render(); break;
+      case 'setVal': {
+        const [k, v] = id.split(':');
+        s.settings[k] = k === 'dayLen' ? +v : v;
+        if (k === 'weather') G.game.reweather();
+        G.save.write(); G.audio.play('click'); ui.render(); ui.updateHud();
+        break;
+      }
+      case 'setClock': s.clock = +id; G.save.write(); G.audio.play('click'); G.fx.text('Час: ' + G.clockText(s.clock), G.W / 2, 100, { c: '#ffffff', size: 1 }); break;
+      case 'saveHero': { const n = G.sec.cleanNick($('#heroIn').value); s.heroName = n && n !== G.config.heroName ? n : ''; G.save.write(); $('#heroIn').value = G.heroName(); ui.toast('Ім’я збережено', G.heroName(), 'users'); break; }
+      case 'pause': ui.pause(); break;
+      case 'resume': ui.resume(); break;
+      case 'pauseSettings': ui.open('settings', 'game'); break;
+      case 'pauseHelp': ui.open('settings', 'other'); break;
+      case 'toTitle': ui.toTitle(); break;
       case 'quality': s.settings.quality = id; if (id !== 'auto') G.Q.low = id === 'low'; else G.Q.low = false; G.Q.apply(); G.save.write(); ui.render(); break;
       case 'miniPlay': ui.close(); G.mini.start(id); break;
       case 'miniExit': G.mini.quit(); break;
@@ -6293,8 +6466,10 @@ window.GAME_CONFIG = {
     if (game.state === 'title') {
       for (const f of game.fishes) { f.x += f.vx * dt; if (f.x < game.L.fishMinX + 6 || f.x > W - 6) f.vx = -f.vx; f.face = f.vx >= 0 ? 1 : -1; }
     }
-    if (game.sc && game.env) G.world.update(game.sc, dt, game.t, game.env);
-    G.fx.update(dt);
+    if (!G.ui.pauseOpen) {
+      if (game.sc && game.env) G.world.update(game.sc, dt, game.t, game.env);
+      G.fx.update(dt);
+    }
     G.ui.tickHud(dt);
     if (G.ui.fireworks > 0 && Math.random() < dt * 2.5) { G.ui.fireworks -= 0.25; G.fx.firework(U.rand(60, 260), U.rand(20, 70)); }
     render();
@@ -6406,7 +6581,7 @@ window.GAME_CONFIG = {
       const tx = game.castTarget(p), tip = game.tip;
       const ty = L.kind === 'ice' ? L.feetY + 2 : L.waterY;
       // пунктир траєкторії
-      for (let i = 2; i < 26; i++) {
+      if (G.save.data.settings.trajectory !== false) for (let i = 2; i < 26; i++) {
         const k = i / 26;
         const px = U.lerp(tip[0], tx, k), py = U.lerp(tip[1], ty, k) - Math.sin(k * Math.PI) * (22 + p * 20);
         if ((i + Math.floor(game.t * 12)) % 3 !== 0) { box(px, py + 1, 1, 1, '#140f1f'); box(px, py, 1, 1, '#ffffff'); }

@@ -76,8 +76,10 @@
     if (game.state === 'title') {
       for (const f of game.fishes) { f.x += f.vx * dt; if (f.x < game.L.fishMinX + 6 || f.x > W - 6) f.vx = -f.vx; f.face = f.vx >= 0 ? 1 : -1; }
     }
-    if (game.sc && game.env) G.world.update(game.sc, dt, game.t, game.env);
-    G.fx.update(dt);
+    if (!G.ui.pauseOpen) {
+      if (game.sc && game.env) G.world.update(game.sc, dt, game.t, game.env);
+      G.fx.update(dt);
+    }
     G.ui.tickHud(dt);
     if (G.ui.fireworks > 0 && Math.random() < dt * 2.5) { G.ui.fireworks -= 0.25; G.fx.firework(U.rand(60, 260), U.rand(20, 70)); }
     render();
@@ -189,7 +191,7 @@
       const tx = game.castTarget(p), tip = game.tip;
       const ty = L.kind === 'ice' ? L.feetY + 2 : L.waterY;
       // пунктир траєкторії
-      for (let i = 2; i < 26; i++) {
+      if (G.save.data.settings.trajectory !== false) for (let i = 2; i < 26; i++) {
         const k = i / 26;
         const px = U.lerp(tip[0], tx, k), py = U.lerp(tip[1], ty, k) - Math.sin(k * Math.PI) * (22 + p * 20);
         if ((i + Math.floor(game.t * 12)) % 3 !== 0) { box(px, py + 1, 1, 1, '#140f1f'); box(px, py, 1, 1, '#ffffff'); }

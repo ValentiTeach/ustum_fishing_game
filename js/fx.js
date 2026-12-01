@@ -31,7 +31,8 @@
   fx.text = (str, x, y, o = {}) => fx.texts.push({ str, x, y, vy: o.vy == null ? -14 : o.vy, life: o.life || 1.3, max: o.life || 1.3, c: o.c || '#ffffff', size: o.size || 7, pop: 0 });
   // Великий напис по центру
   fx.banner = (str, o = {}) => { fx.banners.length = 0; fx.banners.push({ str, sub: o.sub || '', life: o.life || 1.8, max: o.life || 1.8, c: o.c || '#ffd23f' }); };
-  fx.shake = (a, t) => { fx.shakeA = Math.max(fx.shakeA, a); fx.shakeT = Math.max(fx.shakeT, t); };
+  fx.shake = (a, t) => {
+    if (G.save && G.save.data && G.save.data.settings.shake === false) return; fx.shakeA = Math.max(fx.shakeA, a); fx.shakeT = Math.max(fx.shakeT, t); };
 
   fx.update = (dt) => {
     for (let i = fx.parts.length - 1; i >= 0; i--) {
