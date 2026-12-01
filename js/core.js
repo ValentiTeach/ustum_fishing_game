@@ -214,7 +214,7 @@
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.applySettings();
-      G.music.kick();
+      if (G.music) G.music.kick();
     },
     applySettings() {
       if (!this.ctx) return;
@@ -325,105 +325,7 @@
     }
   });
 
-  /* ---------------- Музика: простий секвенсор ---------------- */
-  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], penta: [0, 2, 4, 7, 9], mpenta: [0, 3, 5, 7, 10] };
-  function makeSong(seed, root, scale, bpm, prog, opt = {}) {
-    const r = U.rng(seed);
-    const sc = SCALES[scale];
-    const steps = 16 * prog.length; // 16 шістнадцятих на такт
-    const lead = new Array(steps).fill(null);
-    const bass = new Array(steps).fill(null);
-    const hat = new Array(steps).fill(0);
-    let cur = 2;
-    for (let bar = 0; bar < prog.length; bar++) {
-      const chordDeg = prog[bar];
-      for (let s = 0; s < 16; s++) {
-        const i = bar * 16 + s;
-        if (s % 2 === 0) hat[i] = s % 4 === 0 ? 0.6 : 0.3;
-        if (s === 0 || s === 8) bass[i] = [root - 24 + sc[chordDeg % sc.length] + (chordDeg >= sc.length ? 12 : 0), 6];
-        if (s === 12 && r() < 0.6) bass[i] = [root - 12 + sc[chordDeg % sc.length], 3];
-        const strong = s % 4 === 0;
-        if (s % 2 === 1 && r() < (opt.busy || 0.25)) continue;
-        if (r() < (strong ? 0.85 : 0.45)) {
-          if (strong) cur = chordDeg + [0, 2, 4][Math.floor(r() * 3)];
-          else cur += [-1, 1, 1, -1, 2, -2][Math.floor(r() * 6)];
-          cur = U.clamp(cur, 0, sc.length * 2);
-          const oct = Math.floor(cur / sc.length);
-          lead[i] = [root + sc[cur % sc.length] + oct * 12, strong ? 3 : 2];
-        }
-      }
-    }
-    return { bpm, steps, lead, bass, hat, wave: opt.wave || 'square', bassWave: opt.bassWave || 'triangle' };
-  }
-  function songFromNotes(bpm, notes, bassNotes, opt = {}) {
-    let steps = 0;
-    for (const [, len] of notes) steps += len;
-    const lead = new Array(steps).fill(null);
-    const bass = new Array(steps).fill(null);
-    const hat = new Array(steps).fill(0);
-    let p = 0;
-    for (const [m, len] of notes) {
-      if (m) lead[p] = [m, len];
-      p += len;
-    }
-    p = 0;
-    for (const [m, len] of bassNotes) {
-      if (p >= steps) break;
-      if (m) bass[p] = [m, len];
-      p += len;
-    }
-    for (let i = 0; i < steps; i += 6) hat[i] = 0.3;
-    return { bpm, steps, lead, bass, hat, wave: opt.wave || 'square', bassWave: 'triangle', loop: opt.loop !== false };
-  }
-  const M = (G.music = {
-    songs: {
-      river: makeSong(11, 72, 'major', 112, [0, 4, 5, 3, 0, 4, 3, 4]),
-      lake: makeSong(23, 69, 'penta', 92, [0, 3, 1, 4, 0, 3, 4, 4], { busy: 0.5, wave: 'triangle' }),
-      pond: makeSong(37, 69, 'minor', 84, [0, 5, 3, 4, 0, 5, 6, 4], { busy: 0.55, wave: 'triangle' }),
-      winter: makeSong(41, 76, 'major', 100, [0, 3, 4, 0, 5, 3, 4, 4], { wave: 'triangle' }),
-      sea: makeSong(53, 74, 'major', 124, [0, 0, 4, 4, 3, 3, 4, 0]),
-      lagoon: makeSong(67, 74, 'major', 104, [0, 3, 4, 0, 5, 3, 4, 4], { busy: 0.45, wave: 'triangle' })
-    },
-    cur: null, next: null, step: 0, nextT: 0, timer: null,
-    play(id, then) {
-      if (this.cur === id && !then) return;
-      this.cur = id;
-      this.next = then || null;
-      this.step = 0;
-      this.kick();
-    },
-    kick() {
-      if (!A.ctx || !this.cur) return;
-      this.nextT = A.ctx.currentTime + 0.08;
-      if (!this.timer) this.timer = setInterval(() => this.tick(), 30);
-    },
-    tick() {
-      const c = A.ctx;
-      if (!c || !this.cur) return;
-      if (this.nextT < c.currentTime - 0.5) this.nextT = c.currentTime + 0.05;
-      let song = this.songs[this.cur];
-      let guard = 0;
-      while (this.nextT < c.currentTime + 0.15 && guard++ < 32) {
-        const sixteenth = 60 / song.bpm / 4;
-        const i = this.step;
-        const ln = song.lead[i];
-        if (ln) A.tone(440 * Math.pow(2, (ln[0] - 69) / 12), Math.max(0.08, sixteenth * ln[1] * 0.9), { type: song.wave, vol: 0.16, bus: A.mus, delay: this.nextT - c.currentTime });
-        const bn = song.bass[i];
-        if (bn) A.tone(440 * Math.pow(2, (bn[0] - 69) / 12), sixteenth * bn[1] * 0.95, { type: song.bassWave, vol: 0.22, bus: A.mus, delay: this.nextT - c.currentTime });
-        if (song.hat[i]) A.noise(0.04, { f0: 7000, ftype: 'highpass', vol: 0.05 * song.hat[i], bus: A.mus, delay: this.nextT - c.currentTime });
-        this.nextT += sixteenth;
-        this.step++;
-        if (this.step >= song.steps) {
-          this.step = 0;
-          if (song.loop === false && this.next) {
-            this.cur = this.next;
-            this.next = null;
-            song = this.songs[this.cur];
-          }
-        }
-      }
-    }
-  });
+  /* Музика — у js/music.js */
 
   /* ---------------- Збереження (підписане, див. security.js) ---------------- */
   const KEY = 'ustym-fishing-save-v2';

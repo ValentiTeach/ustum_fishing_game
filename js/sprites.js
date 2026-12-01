@@ -568,6 +568,7 @@
     flag: [['oo........', 'oRRRRRoo..', 'oRWWRRRRo.', 'oRRWRRRRo.', 'oRRRRRRoo.', 'oRRoooo...', 'oo........', 'oo........', 'oo........', 'oo........']],
     list: [['.oooooooo.', 'oPPPPPPPPo', 'oPKKKKKPPo', 'oPPPPPPPPo', 'oPKKKKPPPo', 'oPPPPPPPPo', 'oPKKKKKKPo', 'oPPPPPPPPo', 'oPPPPPPPPo', '.oooooooo.'], { K: '#6a5a4a' }],
     hanger: [['....oo....', '...o..o...', '......o...', '.....o....', '....o.....', '...oWWo...', '..oWWWWo..', '.oWWWWWWo.', 'oWWWWWWWWo', 'oooooooooo']],
+    chat: [['..........', '.oooooooo.', 'oWWWWWWWWo', 'oWWWWWWWWo', 'oWoWoWoWWo', 'oWWWWWWWWo', '.oooWWoooo', '...oWo....', '...oo.....', '..........']],
     users: [['..oo...oo.', '.oSSo.oSSo', '.oSSo.oSSo', '..oo...oo.', '.oBBo.oRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', '..........', '..........'], { S: '#f2c4a0' }],
     pause: [['..........', '.oooo.oooo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oooo.oooo', '..........']],
     // міні-ігри

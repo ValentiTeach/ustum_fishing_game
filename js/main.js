@@ -73,6 +73,7 @@
     if (G.net) G.net.tick();
     if (G.mini) G.mini.update(dt);
     if (!game.paused) game.update(dt);
+    if (G.music) G.music.auto(game);
     if (game.state === 'title') {
       for (const f of game.fishes) { f.x += f.vx * dt; if (f.x < game.L.fishMinX + 6 || f.x > W - 6) f.vx = -f.vx; f.face = f.vx >= 0 ? 1 : -1; }
     }

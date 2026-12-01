@@ -6,6 +6,8 @@ const root = path.join(__dirname, '..');
 const out = process.argv[2] || path.join(root, 'dist', 'ustym-fishing.html');
 const fragment = process.argv.includes('--fragment');
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+// маніфест та іконки потрібні лише тоді, коли гру віддає сервер (додавання на головний екран)
+html = html.replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\s*/g, '');
 html = html.replace(/<link rel="stylesheet" href="(css\/[^"]+)">/g, (_, f) => `<style>\n${fs.readFileSync(path.join(root, f), 'utf8')}\n</style>`);
 html = html.replace(/<script src="(js\/[^"]+)"><\/script>/g, (_, f) => `<script>\n${fs.readFileSync(path.join(root, f), 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`);
 if (fragment) {

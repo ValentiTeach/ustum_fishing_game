@@ -38,10 +38,13 @@
             <button class="ibtn" data-open="tasks" title="Завдання" aria-label="Завдання">${img(ico('list'))}<i class="dot" id="taskDot" hidden></i></button>
             <button class="ibtn" data-open="mini" title="Міні-ігри" aria-label="Міні-ігри">${img(ico('joy'))}</button>
             <button class="ibtn" data-open="net" title="Змагання" aria-label="Змагання">${img(ico('flag'))}</button>
+            <button class="ibtn" id="reactBtn" data-act="reactOpen" title="Швидкі фрази для друзів" aria-label="Швидкі фрази" hidden>${img(ico('chat'))}</button>
             <button class="ibtn" data-open="settings" title="Налаштування" aria-label="Налаштування">${img(ico('gear'))}</button>
           </div>
         </div>
         <div id="mpPanel" class="mp-panel" hidden></div>
+        <div id="reactBar" class="react-bar" hidden></div>
+        <div id="feed" aria-live="polite"></div>
         <div class="hud-bottom">
           <button class="chip gear-chip" data-open="gear" title="Змінити вудку чи наживку">
             ${img('', 'ico" id="rodIco')}<span id="rodName"></span><span class="sep">·</span>${img('', 'ico" id="baitIco')}<span id="baitName"></span>
@@ -87,6 +90,7 @@
     // повзунки гучності
     stage.addEventListener('input', (e) => {
       const el = e.target;
+      if (el.tagName === 'INPUT' && el.type !== 'range') el.dataset.dirty = '1';
       if (!el.dataset || !el.dataset.set) return;
       const s = SV().settings, v = U.clamp(+el.value / 100, 0, 1);
       s[el.dataset.set] = v;
@@ -159,14 +163,19 @@
   };
   ui.updateMatchHud = () => {
     const p = $('#mpPanel'), m = G.net && G.net.match;
+    const inRoom = !!(G.net && G.net.room);
+    $('#reactBtn').hidden = !inRoom;
+    if (!inRoom && !$('#reactBar').hidden) ui.toggleReact(false);
     if (!m) { p.hidden = true; return; }
     p.hidden = false;
     const rows = G.net.standings().slice(0, 6);
     const rem = m.phase === 'countdown' ? m.dur : G.net.remaining();
     const mm = Math.floor(rem / 60), ss = Math.floor(rem % 60);
     const val = (r) => (m.mode === 'weight' ? U.fmtW(r.g / 1000) : m.mode === 'biggest' ? U.fmtW(r.b / 1000) : r.n + (m.mode === 'target' ? '/' + m.target : ' риб'));
+    const ci = connInfo();
     p.innerHTML = `<div class="mp-head"><span>${esc(G.net.MODES[m.mode].name)}</span><b>${mm}:${String(ss).padStart(2, '0')}</b></div>` +
-      rows.map((r, i) => `<div class="mp-row ${r.isMe ? 'me' : ''} ${r.ok ? '' : 'bad'}"><span>${i + 1}. ${esc(r.nick)}${r.ok ? '' : ' ⚠'}</span><b>${esc(val(r))}</b></div>`).join('');
+      rows.map((r, i) => `<div class="mp-row ${r.isMe ? 'me' : ''} ${r.ok ? '' : 'bad'} ${r.away ? 'away' : ''}"><span>${i + 1}. ${esc(r.nick)}${r.ok ? '' : ' ⚠'}${r.away ? ' …' : ''}</span><b>${esc(val(r))}</b></div>`).join('') +
+      `<div class="mp-conn ${ci.cls}"><i></i>${esc(ci.txt)}</div>`;
   };
 
   ui.toast = (title, sub, icon) => {
@@ -176,6 +185,33 @@
     $('#toasts').appendChild(el);
     while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
     setTimeout(() => el.remove(), 3300);
+  };
+
+  // Стрічка подій кімнати: улови друзів, реакції, хто прийшов і пішов
+  ui.feed = (text, kind) => {
+    const box = $('#feed');
+    if (!box) return;
+    const el = document.createElement('div');
+    el.className = 'feed-i ' + (kind || '');
+    el.textContent = text;
+    box.appendChild(el);
+    while (box.children.length > 4) box.firstChild.remove();
+    setTimeout(() => el.remove(), 4600);
+    if (kind === 'catch' || kind === 'react') G.audio.play('pop');
+  };
+  const reactButtons = () => Object.keys(G.net.REACT).map((k) => `<button class="btn alt" data-act="react" data-id="${k}">${esc(G.net.REACT[k])}</button>`).join('');
+  ui.toggleReact = (on) => {
+    const bar = $('#reactBar');
+    bar.hidden = on === undefined ? !bar.hidden : !on;
+    if (!bar.hidden) bar.innerHTML = reactButtons();
+  };
+  const connInfo = () => {
+    const N = G.net, st = N.status();
+    if (st === 'reconnecting') return { cls: 'warn', txt: 'перепідключення…' };
+    if (st === 'lost') return { cls: 'bad', txt: 'немає зв’язку' };
+    if (N.kind !== 'ws') return { cls: 'ok', txt: 'на зв’язку' };
+    const ms = N.ping();
+    return { cls: ms > 250 ? 'warn' : 'ok', txt: ms ? ms + ' мс' : 'на зв’язку' };
   };
 
   /* ---------- модальні вікна ---------- */
@@ -228,7 +264,11 @@
     const body = $('#mBody');
     const scroll = body.scrollTop;
     const active = document.activeElement && document.activeElement.id;
+    // те, що гравець уже набрав (нік, код), не губиться, коли список гравців оновлюється
+    const typed = {};
+    body.querySelectorAll('input[id]').forEach((el) => { if (el.type !== 'range' && el.dataset.dirty) typed[el.id] = el.value; });
     body.innerHTML = ui['r_' + ui.screen]();
+    for (const id in typed) { const el = $('#' + id); if (el) { el.value = typed[id]; el.dataset.dirty = '1'; } }
     body.scrollTop = scroll;
     if (active && $('#' + active)) $('#' + active).focus();
   };
@@ -403,7 +443,7 @@
     const nickForm = `<form class="frm" data-act="saveNick"><label for="nickIn">Твій нік</label><input id="nickIn" maxlength="14" autocomplete="off" value="${esc(s.nick || N.myNick())}"><button class="btn alt" type="submit">Зберегти</button></form>`;
     if (!N.kind) {
       return `<p class="help">Змагання працюють між кількома пристроями, тому потрібен спільний «майданчик». Зараз гра відкрита як файл, без нього.</p>
-        <ol class="steps"><li>На комп’ютері в теці гри запусти: <code>node server/server.js</code></li><li>На всіх телефонах і планшетах у тій самій Wi-Fi відкрий адресу, яку покаже сервер (напр. <code>http://192.168.0.5:8080</code>).</li><li>Один гравець створює кімнату, решта вводять її код.</li></ol>
+        <ol class="steps"><li>На комп’ютері в теці гри двічі клацни <code>start-server.bat</code> (Windows) чи <code>start-server.command</code> (Mac). На Linux або Android у Termux: <code>./start-server.sh</code></li><li>Наведи камеру телефона на QR-код у вікні сервера або відкрий адресу, яку він покаже (напр. <code>http://192.168.0.5:8080</code>). Усі пристрої — в одній Wi-Fi.</li><li>Один гравець створює кімнату й показує свій QR-код, решта сканують його або обирають кімнату зі списку.</li></ol>
         <p class="help">Або грай в онлайн-версії гри на claude.ai — там кімнати працюють без сервера.</p>`;
     }
     const via = N.kind === 'room' ? 'Онлайн-кімнати claude.ai' : 'Сервер змагань';
@@ -412,11 +452,20 @@
         <div class="netrow"><button class="btn green big" data-act="netCreate">${img(ico('flag'))}Створити кімнату</button>
         <form class="frm" data-act="netJoin"><label for="codeIn">Код кімнати</label><input id="codeIn" maxlength="5" autocomplete="off" autocapitalize="none" placeholder="напр. k7mq"><button class="btn" type="submit">Увійти</button></form></div>
         ${N.err ? `<p class="err">${esc(N.err)}</p>` : ''}
+        ${N.kind === 'ws' ? `<h3 class="sub">Кімнати в цій Wi-Fi</h3><div id="roomList" class="room-list">${ui.roomListHtml()}</div>` : ''}
         <p class="help small">Безпека: нік фільтрується, результати перевіряються (неможлива вага чи темп позначаються ⚠)${N.kind === 'ws' ? ', сервер додатково обмежує частоту й розмір повідомлень' : ''}.</p>`;
     }
     const peers = N.peers(), host = N.host(), amHost = N.amHost(), me = N.me();
     const busy = host && host.presence.st === 'play';
-    const list = peers.map((p) => `<div class="pl ${p.isMe ? 'me' : ''}">${img(ico(p === host ? 'trophy' : 'users'), 'mini')}<span>${esc(N.nickOf(p))}${p.isMe ? ' (ти)' : ''}</span><b class="${p.presence.ready || p === host ? 'ok' : ''}">${p === host ? 'хост' : p.presence.ready ? 'готовий' : 'чекає'}</b></div>`).join('');
+    const list = peers.map((p) => `<div class="pl ${p.isMe ? 'me' : ''} ${p.away ? 'away' : ''}">${img(ico(p === host ? 'trophy' : 'users'), 'mini')}<span>${esc(N.nickOf(p))}${p.isMe ? ' (ти)' : ''}</span><b class="${p.away ? '' : p.presence.ready || p === host ? 'ok' : ''}">${p.away ? 'немає зв’язку' : p === host ? 'хост' : p.presence.ready ? 'готовий' : 'чекає'}</b></div>`).join('');
+    const ci = connInfo();
+    // QR-запрошення: друг наводить камеру — і одразу потрапляє в цю кімнату
+    let qr = '';
+    if (N.kind === 'ws') {
+      const ready = ui.qr && ui.qr.code === N.code;
+      qr = `<div class="invite"><img id="qrImg" class="qr" alt="QR-код запрошення" ${ready ? `src="${ui.qr.src}"` : 'hidden'}><div><b>Запроси друзів</b><span>Наведи камеру телефона на код або відкрий:</span><code id="invUrl">${ready ? esc(ui.qr.url) : '…'}</code></div></div>`;
+      if (!ready) ui.loadQr();
+    }
     const cfg = ui.netCfg || (ui.netCfg = { mode: 'count', dur: 180, target: 5, loc: G.game.loc ? G.game.loc.id : 'river', fair: true });
     const hostControls = amHost ? `<div class="hostcfg">
         <div class="seg">${Object.keys(N.MODES).map((k) => `<button class="tab" data-act="cfgMode" data-id="${k}" aria-selected="${cfg.mode === k}">${esc(N.MODES[k].name)}</button>`).join('')}</div>
@@ -430,11 +479,39 @@
         <button class="btn ${me && me.presence.ready ? 'alt' : 'green'} big" data-act="netReady">${me && me.presence.ready ? 'Не готовий' : 'Я готовий!'}</button></div>`;
     return `<div class="lobby"><div class="lobby-l">
         <div class="code">Код кімнати<b>${esc(N.code.toUpperCase())}</b><button class="btn alt" data-act="copyCode">Копіювати</button></div>
+        ${qr}
         <div class="players">${list}</div>
+        <div class="conn ${ci.cls}"><i></i>Зв’язок: ${esc(ci.txt)}</div>
         <button class="btn danger" data-act="netLeave">Вийти з кімнати</button>
         ${N.err ? `<p class="err">${esc(N.err)}</p>` : ''}
-      </div><div class="lobby-r">${hostControls}${nickForm}</div></div>`;
+      </div><div class="lobby-r">${hostControls}<div class="reacts"><span class="help small">Швидкі фрази:</span>${reactButtons()}</div>${nickForm}</div></div>`;
   };
+  ui.roomListHtml = () => {
+    const N = G.net;
+    if (!N.rooms.length) return '<p class="help small">Поки немає відкритих кімнат. Створи свою — і вона з’явиться тут у друзів.</p>';
+    return N.rooms.map((r) => `<div class="pl room"><span>${esc(r.code.toUpperCase())} · ${esc(r.host)}</span><b>${r.n}/${r.max}${r.play ? ' · йде гра' : ''}</b><button class="btn" data-act="joinRoom" data-id="${esc(r.code)}" ${r.n >= r.max ? 'disabled' : ''}>Увійти</button></div>`).join('');
+  };
+  ui.loadQr = () => {
+    const N = G.net, code = N.code;
+    if (ui.qrBusy === code) return;
+    ui.qrBusy = code;
+    N.inviteUrl().then((url) => N.qr(url).then((src) => {
+      ui.qrBusy = null;
+      if (!src || N.code !== code) return;
+      ui.qr = { code, url, src };
+      const el = $('#qrImg');
+      if (el) { el.src = src; el.hidden = false; }
+      const u = $('#invUrl');
+      if (u) u.textContent = url;
+    }));
+  };
+  // поки відкрито лобі без кімнати — оновлюємо список кімнат (лише сам список, щоб не збивати введення)
+  setInterval(() => {
+    const N = G.net;
+    if (ui.screen !== 'net' || !N || N.kind !== 'ws' || N.room || document.hidden) return;
+    const before = JSON.stringify(N.rooms);
+    N.fetchRooms().then(() => { const el = $('#roomList'); if (el && JSON.stringify(N.rooms) !== before) el.innerHTML = ui.roomListHtml(); });
+  }, 2000);
 
   ui.r_mini = () => {
     const s = SV();
@@ -612,6 +689,19 @@
       case 'netLeave': N.leave().then(() => ui.render()); break;
       case 'netReady': { const me = N.me(); N.setReady(!(me && me.presence.ready)); setTimeout(() => ui.render(), 50); break; }
       case 'netStart': N.start(ui.netCfg); break;
+      case 'joinRoom': N.join(id).then(() => ui.render()).catch((e) => { N.err = e.message; ui.render(); }); break;
+      case 'reactOpen': G.audio.play('click'); ui.toggleReact(); break;
+      case 'react': if (N.react(id)) { G.audio.play('pop'); ui.toggleReact(false); } else no(); break;
+      case 'startInvite': {
+        const code = N.invite;
+        ui.startGame(false);
+        setTimeout(() => {
+          ui.open('net');
+          const go = () => N.join(code).then(() => { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ок */ } ui.render(); }).catch((e) => { N.err = e.message; ui.render(); });
+          N.detect().then(go);
+        }, 250);
+        break;
+      }
       case 'cfgMode': ui.netCfg.mode = id; ui.render(); break;
       case 'cfgDur': ui.netCfg.dur = +id; ui.render(); break;
       case 'cfgTarget': ui.netCfg.target = +id; ui.render(); break;
@@ -796,7 +886,8 @@
     $('#title').innerHTML = `<div class="t-wrap">
       <h1 class="t-title">${esc(G.heroName())}<span>і Золота Рибка</span></h1>
       <div class="t-sub">піксельна рибалка</div>
-      <div class="t-btns"><button class="btn big" data-act="start">${started ? 'Продовжити' : 'Грати'}</button><button class="btn alt big" data-act="startNet">${img(ico('flag'))}Змагання</button></div>
+      ${G.net && G.net.invite ? `<div class="t-invite">Тебе запросили в кімнату <b>${esc(G.net.invite.toUpperCase())}</b></div>` : ''}
+      <div class="t-btns">${G.net && G.net.invite ? `<button class="btn green big" data-act="startInvite">${img(ico('users'))}Приєднатися</button>` : ''}<button class="btn big" data-act="start">${started ? 'Продовжити' : 'Грати'}</button><button class="btn alt big" data-act="startNet">${img(ico('flag'))}Змагання</button></div>
       <div class="t-hint">Одна кнопка: мишка, дотик або пробіл</div></div>`;
     $('#title').hidden = false;
   };

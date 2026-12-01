@@ -966,6 +966,7 @@
           if (game.match) { quickResolve(sh.rec); break; }
           G.fx.confetti(L.heroX - 10, L.feetY - 34, 40);
           G.audio.play('catch');
+          G.music.jingle(sh.f.boss ? 'boss' : 'catch');
         }
         break;
       }
