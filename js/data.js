@@ -404,6 +404,10 @@
     { id: 'golden', name: 'Казка збулася', desc: 'Впіймай Золоту Рибку', reward: 1000, case: 'gold', check: (s) => !!s.album.zolota },
     { id: 'match', name: 'Суперник', desc: 'Зіграй у змаганні', reward: 100, check: (s) => s.mp.played >= 1 },
     { id: 'champ', name: 'Чемпіон', desc: 'Виграй змагання', reward: 500, case: 'gold', check: (s) => s.mp.wins >= 1 },
+    { id: 'bullseye', name: 'Снайпер', desc: 'Влуч у яблучко 5 разів у «Влучному закиді»', reward: 200, check: (s) => s.stats.bullseye >= 5 },
+    { id: 'netpro', name: 'Спритний сачок', desc: 'Спіймай 25 риб за одну гру «Сачок»', reward: 250, case: 'silver', check: (s) => s.stats.netBest >= 25 },
+    { id: 'digger', name: 'Землекоп', desc: 'Викопай 8 черв’яків за одну гру', reward: 150, check: (s) => s.stats.wormsBest >= 8 },
+    { id: 'minis', name: 'Майстер дозвілля', desc: 'Зіграй у міні-ігри 10 разів', reward: 200, check: (s) => s.stats.minis >= 10 },
     { id: 'rich', name: 'Скарбничка', desc: 'Назбирай 1000 монет', reward: 100, check: (s) => s.coins >= 1000 }
   ];
 })();

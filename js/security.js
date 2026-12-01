@@ -94,7 +94,17 @@
     if (d.ach && typeof d.ach === 'object') for (const a of G.ACH) if (d.ach[a.id]) s.ach[a.id] = int(d.ach[a.id], 1, 9e15, 1);
     if (d.stats && typeof d.stats === 'object') for (const k in s.stats) s.stats[k] = num(d.stats[k], 0, 1e7, 0);
     if (d.tut && typeof d.tut === 'object') for (const k in s.tut) s.tut[k] = num(d.tut[k], 0, 1e6, 0);
-    if (d.settings && typeof d.settings === 'object') for (const k in s.settings) s.settings[k] = d.settings[k] !== false;
+    if (d.settings && typeof d.settings === 'object') {
+      s.settings.music = d.settings.music !== false;
+      s.settings.sfx = d.settings.sfx !== false;
+      s.settings.quality = ['auto', 'high', 'low'].includes(d.settings.quality) ? d.settings.quality : 'auto';
+    }
+    if (d.mini && typeof d.mini === 'object') for (const k in s.mini) {
+      const m = d.mini[k];
+      if (!m || typeof m !== 'object') continue;
+      s.mini[k].best = int(m.best, 0, 99999, 0);
+      s.mini[k].last = Array.isArray(m.last) ? m.last.filter((x) => typeof x === 'number' && isFinite(x)).slice(-10) : [];
+    }
     s.noteIdx = int(d.noteIdx, 0, 1e6, 0);
     s.clock = num(d.clock, 0, 0.9999, s.clock);
     // косметика

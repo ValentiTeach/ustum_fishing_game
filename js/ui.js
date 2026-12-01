@@ -35,6 +35,7 @@
             <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
             <button class="ibtn" data-open="inv" title="Інвентар і кейси" aria-label="Інвентар і кейси">${img(ico('case_wood'))}<i class="dot" id="invDot" hidden></i></button>
             <button class="ibtn" data-open="tasks" title="Завдання" aria-label="Завдання">${img(ico('list'))}<i class="dot" id="taskDot" hidden></i></button>
+            <button class="ibtn" data-open="mini" title="Міні-ігри" aria-label="Міні-ігри">${img(ico('joy'))}</button>
             <button class="ibtn" data-open="net" title="Змагання" aria-label="Змагання">${img(ico('flag'))}</button>
             <button class="ibtn" data-open="settings" title="Налаштування" aria-label="Налаштування">${img(ico('gear'))}</button>
           </div>
@@ -44,6 +45,7 @@
           <button class="chip gear-chip" data-open="gear" title="Змінити вудку чи наживку">
             ${img('', 'ico" id="rodIco')}<span id="rodName"></span><span class="sep">·</span>${img('', 'ico" id="baitIco')}<span id="baitName"></span>
           </button>
+          <button class="chip gear-chip" id="miniExit" data-act="miniExit" hidden>Вийти з міні-гри</button>
         </div>
       </div>
       <div id="toasts" aria-live="polite"></div>
@@ -166,6 +168,7 @@
     inv: { title: 'Інвентар', tabs: [['cases', 'Кейси'], ['wardrobe', 'Гардероб'], ['boosts', 'Бусти']] },
     tasks: { title: 'Завдання', tabs: [['orders', 'Замовлення'], ['ach', 'Досягнення']] },
     net: { title: 'Змагання', tabs: null },
+    mini: { title: 'Міні-ігри', tabs: null },
     settings: { title: 'Налаштування', tabs: null }
   };
   const MATCH_LOCKED = ['shop', 'map', 'inv'];
@@ -173,6 +176,7 @@
     if (!$('#trophy').hidden || !$('#caseOv').hidden || !$('#legend').hidden) return;
     const gs = G.game.state;
     if (gs === 'fight' || gs === 'land' || gs === 'show') { G.audio.play('deny'); G.fx.text('Спершу витягни рибу!', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
+    if (G.mini.active && screen !== 'settings') { G.audio.play('deny'); G.fx.text('Спершу заверши міні-гру', G.W / 2, 100, { c: '#ffe680', size: 1 }); return; }
     if (G.game.match && MATCH_LOCKED.includes(screen)) { G.audio.play('deny'); G.fx.text('Під час змагання недоступно', G.game.L.heroX, G.game.L.feetY - 54, { c: '#ffe680', size: 1 }); return; }
     ui.screen = screen;
     const def = SCREENS[screen];
@@ -411,9 +415,33 @@
       </div><div class="lobby-r">${hostControls}${nickForm}</div></div>`;
   };
 
+  ui.r_mini = () => {
+    const s = SV();
+    return `<p class="help">Відпочинь від риболовлі. Усі міні-ігри — на одну кнопку. Перші три гри за 10 хвилин дають повну нагороду.</p><div class="list three">${G.mini.LIST.map((id) => {
+      const d = G.mini.DEFS[id], why = G.mini.available(id);
+      return `<div class="card casecard"><div class="ic big">${img(ico(d.icon))}</div><div class="ct"><div class="nm">${esc(d.name)}</div><div class="ds">${esc(d.desc)}</div></div>
+        <div class="row"><span class="ds">Рекорд: ${U.fmtN(s.mini[id].best)}</span>${why ? `<span class="need">${esc(why)}</span>` : `<button class="btn green" data-act="miniPlay" data-id="${id}">Грати</button>`}</div></div>`;
+    }).join('')}</div>`;
+  };
+  ui.setMiniHud = (on) => { $('#miniExit').hidden = !on; $('.gear-chip').hidden = on; $('.hud-top').style.visibility = on && G.mini.ownsScreen() ? 'hidden' : ''; };
+  ui.showMiniResult = (r) => {
+    ui.lastMini = r.id;
+    const el = $('#results');
+    el.innerHTML = `<div class="res-box"><h2>${esc(r.name)}</h2>
+      <div class="bigscore">${U.fmtN(r.score)}<small>очок</small></div>
+      ${r.isBest ? '<span class="badge rec">НОВИЙ РЕКОРД!</span>' : `<p class="help">Рекорд: ${U.fmtN(r.best)}</p>`}
+      ${r.lines.map((l) => `<p class="help">${esc(l)}</p>`).join('')}
+      <p class="prize">${coinImg()}+${U.fmtN(r.coins)} монет</p>
+      <div class="tbtns center"><button class="btn green" data-act="miniAgain">Ще раз</button><button class="btn alt" data-act="resClose">Готово</button></div></div>`;
+    el.hidden = false;
+    G.game.paused = true;
+  };
+
   ui.r_settings = () => {
     const st = SV().settings;
+    const q = st.quality || 'auto';
     return `<div class="setts">
+      <div class="setrow"><div><b>Якість графіки</b><div class="ds">${G.Q && G.Q.low ? 'Зараз: економна' : 'Зараз: висока'}. «Авто» сама вмикає економну на слабких пристроях</div></div><div class="seg">${[['auto', 'Авто'], ['high', 'Висока'], ['low', 'Економна']].map(([k, n]) => `<button class="tab" data-act="quality" data-id="${k}" aria-selected="${q === k}">${n}</button>`).join('')}</div></div>
       <div class="setrow"><div><b>Музика</b><div class="ds">Мелодії для кожної локації</div></div><button class="btn ${st.music ? 'green' : 'alt'}" data-act="toggle" data-id="music">${st.music ? 'Увімкнено' : 'Вимкнено'}</button></div>
       <div class="setrow"><div><b>Звуки</b><div class="ds">Сплески, котушка, дощ, грім</div></div><button class="btn ${st.sfx ? 'green' : 'alt'}" data-act="toggle" data-id="sfx">${st.sfx ? 'Увімкнено' : 'Вимкнено'}</button></div>
       <div class="setrow"><div><b>На весь екран</b><div class="ds">Якщо браузер дозволяє</div></div><button class="btn alt" data-act="fullscreen">${img(ico('fullscreen'))}Розгорнути</button></div>
@@ -450,6 +478,10 @@
       case 'claim': G.game.claimContract(id); ui.updateHud(true); ui.render(); break;
       case 'skip': if (G.game.skipContract(id)) ok(); else no(); break;
       case 'toggle': s.settings[id] = !s.settings[id]; G.audio.applySettings(); G.save.write(); ui.render(); break;
+      case 'quality': s.settings.quality = id; if (id !== 'auto') G.Q.low = id === 'low'; else G.Q.low = false; G.Q.apply(); G.save.write(); ui.render(); break;
+      case 'miniPlay': ui.close(); G.mini.start(id); break;
+      case 'miniExit': G.mini.quit(); break;
+      case 'miniAgain': $('#results').hidden = true; G.game.paused = false; G.mini.start(ui.lastMini); break;
       case 'fullscreen': {
         const d = document.documentElement;
         try { const p = d.requestFullscreen ? d.requestFullscreen() : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); if (p && p.catch) p.catch(() => ui.toast('Не вийшло', 'Браузер не дозволяє повний екран', 'gear')); } catch (e) { ui.toast('Не вийшло', 'Браузер не дозволяє повний екран', 'gear'); }

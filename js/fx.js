@@ -6,7 +6,7 @@
   const CONF = ['#ff5d8f', '#ffd23f', '#3ab0ff', '#63d471', '#b07aff', '#ff9a3a', '#ffffff'];
 
   fx.clear = () => { fx.parts.length = 0; fx.ripples.length = 0; fx.texts.length = 0; fx.banners.length = 0; };
-  fx.add = (p) => { if (fx.parts.length < 700) fx.parts.push(p); };
+  fx.add = (p) => { if (fx.parts.length < (fx.maxParts || 600)) fx.parts.push(p); };
 
   fx.splash = (x, y, n = 10, col) => {
     for (let i = 0; i < n; i++) fx.add({ x: x + U.rand(-2, 2), y, vx: U.rand(-28, 28), vy: U.rand(-60, -20), g: 160, life: U.rand(0.4, 0.8), c: col || (U.chance(0.5) ? '#ffffff' : '#bfe8f7'), k: 'drop' });

@@ -40,9 +40,20 @@
     const n = 3 + Math.floor(s / 4);
     const blobs = [];
     for (let i = 0; i < n; i++) blobs.push({ x: x + (rnd() - 0.5) * s * 1.1, y: base - s * 1.15 - rnd() * s * 0.8, r: s * 0.32 + rnd() * s * 0.22 });
+    // гілки від стовбура до крони
+    for (const b of blobs) { const n2 = Math.ceil(Math.abs(b.x - x)); for (let i = 0; i <= n2; i++) px(g, x + ((b.x - x) * i) / (n2 || 1), base - th + ((b.y + b.r * 0.4 - base + th) * i) / (n2 || 1), pal.trunk); }
     for (const b of blobs) disc(g, b.x + 1, b.y + 1.5, b.r, pal.dark);
     for (const b of blobs) disc(g, b.x, b.y, b.r * 0.88, pal.mid);
-    for (const b of blobs) disc(g, b.x - b.r * 0.28, b.y - b.r * 0.32, b.r * 0.45, pal.light);
+    // світлий бік з дизерингом-переходом
+    for (const b of blobs) {
+      const R = b.r * 0.62, cx = b.x - b.r * 0.25, cy = b.y - b.r * 0.3;
+      for (let yy = -Math.ceil(R); yy <= Math.ceil(R); yy++) for (let xx = -Math.ceil(R); xx <= Math.ceil(R); xx++) {
+        const d = Math.hypot(xx, yy) / R;
+        if (d > 1) continue;
+        const X = Math.round(cx + xx), Y = Math.round(cy + yy);
+        if (d < 0.55 || (d < 1 && U.bayer(X, Y) > d * 0.9)) px(g, X, Y, d < 0.3 && pal.hi ? pal.hi : pal.light);
+      }
+    }
     for (const b of blobs) for (let k = 0; k < b.r * 2; k++) {
       const a = rnd() * Math.PI * 2, d = rnd() * b.r;
       px(g, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, rnd() < 0.5 ? pal.dark : pal.light);
@@ -77,9 +88,52 @@
     }
     disc(g, tx - 1, ty + 2, 1.2, '#7a5a2a'); disc(g, tx + 2, ty + 2, 1.2, '#6a4a22');
   }
+  // очерет не малюється в землю: збираємо його, щоб гойдати на вітрі
   function reed(g, x, base, h, col, head) {
-    for (let y = 0; y < h; y++) px(g, x + (y > h * 0.6 ? 1 : 0), base - y, col);
-    if (head) { rect(g, x, base - h - 3, 2, 4, head); px(g, x + 1, base - h - 4, col); }
+    if (world._reeds) world._reeds.push({ x, base, h, col, head, p: (x * 0.37) % 6.28 });
+  }
+  // кадри нахилу очерету (-3…3 пікселі на верхівці)
+  function reedFrames(r) {
+    const fr = [];
+    for (let lean = -3; lean <= 3; lean++) {
+      const [c, g] = U.canvas(10, r.h + 6);
+      const ox = 4;
+      for (let y = 0; y < r.h; y++) {
+        const k = y / r.h, dx = Math.round(lean * k * k);
+        px(g, ox + dx, r.h + 5 - y, y % 5 === 0 ? U.shade(r.col, -0.15) : r.col);
+        if (y > r.h * 0.35 && y % 4 === 1) px(g, ox + dx + (lean >= 0 ? 1 : -1), r.h + 5 - y - 1, U.shade(r.col, 0.15));
+      }
+      if (r.head) {
+        const dx = lean;
+        rect(g, ox + dx, 2, 2, 4, r.head); px(g, ox + dx, 2, U.shade(r.head, 0.2)); px(g, ox + dx + 1, 1, r.col); px(g, ox + dx + 1, 0, r.col);
+      }
+      fr.push(c);
+    }
+    return fr;
+  }
+  // кадри гойдання водоростей
+  function weedFrames(w) {
+    const fr = [];
+    for (let i = 0; i < 8; i++) {
+      const ph = (i / 8) * Math.PI * 2;
+      const [c, g] = U.canvas(12, w.h + 1);
+      for (let j = 0; j < w.h; j++) {
+        const sx = Math.round(Math.sin(ph + j * 0.35) * j * 0.12);
+        px(g, 6 + sx, w.h - j, j % 4 === 0 ? U.shade(w.c, 0.15) : w.c);
+        if (j % 3 === 1 && j > 2) px(g, 6 + sx + (j % 2 ? 1 : -1), w.h - j, w.c);
+      }
+      fr.push(c);
+    }
+    return fr;
+  }
+  // м'яке світло: кешований спрайт кола
+  const glowCache = {};
+  function glowSprite(r, col) {
+    const key = r + col;
+    if (glowCache[key]) return glowCache[key];
+    const R = Math.ceil(r * 2.2), [c, g] = U.canvas(R * 2 + 1, R * 2 + 1);
+    for (let rr = R; rr > 1; rr -= 2) { g.globalAlpha = 0.06; disc(g, R, R, rr, col); }
+    return (glowCache[key] = c);
   }
   function cloudSprite(rnd, w, pal) {
     const h = Math.round(w * 0.45);
@@ -120,12 +174,12 @@
     bed: '#b8a27a', bed2: '#9e8a64', soil: '#7a5a3a', soil2: '#6a4a2e', bankTop: '#6aa84f', bankTop2: '#4f8a3a',
     gravel: ['#b9b3a3', '#9b9587', '#d6d1c4', '#878172'],
     weeds: ['#3f8a3a', '#5aaa48'], clouds: 4, cloudPal: ['#ffffff', '#d4e8f4'],
-    amb: { dragonflies: 2, butterflies: 2, birds: 1, jumpers: true, fireflies: 10 },
+    amb: { dragonflies: 2, butterflies: 2, birds: 1, jumpers: true, fireflies: 10, ducks: 2, heron: true, schools: 2, crayfish: 1 },
     paintBg(g, L, rnd) {
       hills(g, 3, L.waterY - 26, 16, 0.012, '#a9cdb9', L.waterY);
       hills(g, 9, L.waterY - 14, 12, 0.02, '#87b89a', L.waterY);
-      const pal1 = { trunk: '#4a3626', dark: '#2c5a2e', mid: '#4f8a3c', light: '#7cbc58' };
-      const pal2 = { trunk: '#4a3626', dark: '#356a34', mid: '#5f9c46', light: '#94cc66' };
+      const pal1 = { trunk: '#4a3626', dark: '#2c5a2e', mid: '#4f8a3c', light: '#7cbc58', hi: '#a6d878' };
+      const pal2 = { trunk: '#4a3626', dark: '#356a34', mid: '#5f9c46', light: '#94cc66', hi: '#bce48a' };
       for (let x = 96; x < W + 10; x += 9 + rnd() * 6) tree(g, x, L.waterY - 1, 9 + rnd() * 7, rnd() < 0.5 ? pal1 : pal2, rnd);
       rect(g, 84, L.waterY - 3, W, 3, '#5b8f3c');
       for (let x = 84; x < W; x++) if (rnd() < 0.4) px(g, x, L.waterY - 4, '#76ad4c');
@@ -156,7 +210,7 @@
     water: ['#4f86a8', '#356a8e', '#244e70', '#163654'], tint: '#2c5a80', surf: '#d8f0f8',
     bed: '#8a7a5a', bed2: '#746648', soil: '#5a4030', soil2: '#4a3424', bankTop: '#5a8a46', bankTop2: '#466e38',
     weeds: ['#3a6a3a', '#5a8a46'], clouds: 3, cloudPal: ['#ffffff', '#d8e4ee'],
-    amb: { birds: 3, jumpers: true, fireflies: 8 },
+    amb: { birds: 3, jumpers: true, fireflies: 8, ducks: 2, rowboat: true, schools: 2, crayfish: 1 },
     paintBg(g, L, rnd) {
       hills(g, 21, L.waterY - 22, 14, 0.015, '#8aaab4', L.waterY);
       const pal = { trunk: '#3a2a20', dark: '#2a4a36', mid: '#365e42' };
@@ -182,7 +236,7 @@
     water: ['#3a7466', '#2a5c52', '#1c4440', '#122e2c'], tint: '#1e5048', surf: '#b0e0d0',
     bed: '#5a5236', bed2: '#4a4228', soil: '#4a3a24', soil2: '#3a2e1c', bankTop: '#4a7a3a', bankTop2: '#3a6230',
     weeds: ['#2e6a3a', '#4a8a46'], clouds: 3, cloudPal: ['#ffffff', '#d8e6ea'],
-    amb: { fireflies: 16, lily: true, frog: true, dragonflies: 3 },
+    amb: { fireflies: 16, lily: true, frog: true, dragonflies: 3, ducks: 1, striders: 3, schools: 1, crayfish: 1 },
     paintBg(g, L, rnd) {
       hills(g, 31, L.waterY - 18, 12, 0.018, '#7aa492', L.waterY);
       const pal = { trunk: '#3a2a1e', dark: '#2a4a2e', mid: '#3e6a3a', light: '#5a8a4a' };
@@ -206,7 +260,7 @@
     water: ['#3f7a9a', '#2a5f80', '#1c4664', '#12324a'], tint: '#20587a', surf: '#d8f0ff',
     bed: '#6a7a7a', bed2: '#5a6868', soil: '#4a4a4a', soil2: '#3e3e3e', bankTop: '#f4f8fc', bankTop2: '#d8e6f2',
     weeds: ['#2a5a4a', '#3a7a5a'], clouds: 3, cloudPal: ['#ffffff', '#dfe8f2'],
-    amb: { breath: true, windows: true },
+    amb: { breath: true, windows: true, smoke: true, schools: 1 },
     paintBg(g, L, rnd) {
       hills(g, 41, L.feetY - 20, 18, 0.013, '#e2ebf5', L.feetY + 2, '#ffffff');
       hills(g, 47, L.feetY - 8, 10, 0.022, '#cfdeec', L.feetY + 2, '#f4f8fc');
@@ -252,7 +306,7 @@
     water: ['#2ea6d6', '#1f86b8', '#156694', '#0c4672'], tint: '#1878a8', surf: '#e6faff',
     bed: '#e2ca92', bed2: '#cdb47c', soil: '#b89a64', soil2: '#a48858', bankTop: '#e2ca92', bankTop2: '#cdb47c',
     weeds: ['#2a7a5a', '#c8584a'], clouds: 4, cloudPal: ['#ffffff', '#cfe6f4'],
-    amb: { gulls: 3, boat: true, waves: 1.4, beacon: true },
+    amb: { gulls: 3, boat: true, waves: 1.4, beacon: true, schools: 2, crabs: 2, jellies: 2, dolphins: true },
     paintBg(g, L) {
       hills(g, 61, L.waterY - 6, 8, 0.02, '#9cc8e2', L.waterY);
       const cx = 286;
@@ -292,7 +346,7 @@
     water: ['#5ee0e6', '#36c0dc', '#2490c4', '#1c5ea4'], tint: '#2ab0d0', surf: '#ffffff',
     bed: '#ffe6b8', bed2: '#f5d29c', soil: '#e8c088', soil2: '#dcb078', bankTop: '#ffeac0', bankTop2: '#f7d8a4',
     weeds: ['#ff7ab0', '#b07aff', '#ff9a4a'], clouds: 3, cloudPal: ['#ffffff', '#d6eef6'],
-    amb: { butterflies: 2, sparkles: true, turtle: true, coral: true, torch: true },
+    amb: { butterflies: 2, sparkles: true, turtle: true, coral: true, torch: true, schools: 3, tropical: true, crabs: 1 },
     paintBg(g, L, rnd) {
       // далекі острови з вулканом
       for (let x = 150; x < W; x++) {
@@ -418,6 +472,17 @@
       disc(fgG, ax + 0.5, ay - 13, 1.5, '#4a4a52');
     }
     if (loc.theme === 'river') fgG.drawImage(G.sprites.icon('boot'), 190, Math.round(terr[196]) - 9);
+    if (loc.theme === 'river' || loc.theme === 'pond') { // затонула колода з мохом
+      const lx = loc.theme === 'river' ? 236 : 210, ly = Math.round(terr[lx + 10]) - 3;
+      for (let i = 0; i < 26; i++) { const y = ly + Math.round(i * 0.08); rect(fgG, lx + i, y - 2, 1, 4, i % 5 === 0 ? '#3a2a1a' : '#5a4028'); px(fgG, lx + i, y - 2, i % 3 ? '#4a7a3a' : '#6a9a4a'); }
+      disc(fgG, lx + 26, ly + 2, 2, '#7a5a3a'); px(fgG, lx + 26, ly + 2, '#4a3220');
+    }
+    if (loc.theme === 'lake') { // уламок човна
+      const bx = 226, by = Math.round(terr[236]);
+      for (let i = 0; i < 24; i++) { const h = Math.round(6 - Math.abs(i - 12) * 0.35); rect(fgG, bx + i, by - h, 1, h, i % 6 === 0 ? '#3a2a1a' : '#5a3e26'); }
+      rect(fgG, bx + 2, by - 7, 2, 2, '#5a3e26'); rect(fgG, bx + 11, by - 12, 1, 6, '#4a3220');
+      for (let i = 0; i < 6; i++) px(fgG, bx + 4 + i * 3, by - 5, '#3e6a3a');
+    }
     // корали
     if (th.amb.coral) {
       for (let i = 0; i < 10; i++) {
@@ -432,7 +497,10 @@
         }
       }
     }
+    world._reeds = [];
     th.paintFg(fgG, L, rnd, terr);
+    sc.reeds = world._reeds.map((r) => Object.assign(r, { fr: reedFrames(r) }));
+    world._reeds = null;
     sc.fg = fg;
 
     // горизонт: найвищий непрозорий піксель суходолу в кожній колонці (для зірок і місяця)
@@ -450,7 +518,9 @@
       const x = Math.floor(L.fishMinX + 2 + rnd() * (W - L.fishMinX - 4));
       const base = Math.round(terr[x]);
       if (base < L.waterY + 6) continue;
-      sc.weeds.push({ x, base, h: 4 + Math.floor(rnd() * Math.min(26, base - L.waterY - 4)), c: th.weeds[Math.floor(rnd() * th.weeds.length)], p: rnd() * 6 });
+      const w = { x, base, h: 4 + Math.floor(rnd() * Math.min(26, base - L.waterY - 4)), c: th.weeds[Math.floor(rnd() * th.weeds.length)], p: rnd() * 6 };
+      w.fr = weedFrames(w);
+      sc.weeds.push(w);
     }
     sc.lilies = [];
     if (th.amb.lily) for (const x of [150, 196, 238, 284]) sc.lilies.push({ x, flower: rnd() < 0.6 });
@@ -473,6 +543,13 @@
     }
     sc.fog = fogPb.toCanvas();
     initAmbient(sc, rnd);
+    if (L.kind !== 'ice') {
+      const [rc, rg] = U.canvas(W, 14);
+      rg.translate(0, 14);
+      rg.scale(1, -1);
+      rg.drawImage(sc.bg, 0, L.waterY - 14, W, 14, 0, 0, W, 14);
+      sc.refl = rc;
+    }
 
     // мініатюра для мапи
     const [th1, thG] = U.canvas(W, H);
@@ -528,6 +605,32 @@
     amb.jumpT = 8;
     amb.lightT = 5;
     amb.bolt = null;
+    // качки, чапля, човен рибалки, водомірки
+    amb.ducks = [];
+    for (let i = 0; i < (a.ducks || 0); i++) amb.ducks.push({ x: L.anchorX + 60 + rnd() * 150, dir: rnd() < 0.5 ? -1 : 1, v: 2 + rnd() * 3, p: rnd() * 6, dive: 0, t: 4 + rnd() * 8 });
+    amb.heron = a.heron ? { x: L.shoreX + 13, y: Math.round(sc.terr[L.shoreX + 13]), strike: 0, t: 6 } : null;
+    amb.rowboat = a.rowboat ? { x: 200, v: 1.5 } : null;
+    amb.striders = [];
+    for (let i = 0; i < (a.striders || 0); i++) amb.striders.push({ x: L.anchorX + 20 + rnd() * 120, v: 0, t: rnd() * 2 });
+    // зграйки мальків
+    amb.schools = [];
+    const cols = a.tropical ? ['#ffd23f', '#3ab0ff', '#ff7a3a', '#c070ff'] : ['#c8d4dc', '#a8b8c4'];
+    for (let i = 0; i < (a.schools || 0); i++) {
+      const sc0 = { x: L.fishMinX + 40 + rnd() * 160, y: L.waterY + 10 + rnd() * 30, vx: (rnd() < 0.5 ? -1 : 1) * 10, ty: 0, m: [] };
+      const c = cols[i % cols.length];
+      for (let k = 0; k < 6 + Math.floor(rnd() * 5); k++) sc0.m.push({ dx: (rnd() - 0.5) * 14, dy: (rnd() - 0.5) * 6, p: rnd() * 6, c });
+      sc0.ty = sc0.y;
+      amb.schools.push(sc0);
+    }
+    // раки й краби на дні, медузи
+    amb.crawlers = [];
+    for (let i = 0; i < (a.crayfish || 0); i++) amb.crawlers.push({ x: L.fishMinX + 60 + rnd() * 120, dir: 1, v: 2, t: 3, c: '#6a4a2a' });
+    for (let i = 0; i < (a.crabs || 0); i++) amb.crawlers.push({ x: L.fishMinX + 60 + rnd() * 160, dir: 1, v: 5, t: 3, c: a.tropical ? '#ff6a3a' : '#c8582a', crab: true });
+    amb.jellies = [];
+    for (let i = 0; i < (a.jellies || 0); i++) amb.jellies.push({ x: 150 + rnd() * 150, y: L.waterY + 15 + rnd() * 25, p: rnd() * 6, vx: (rnd() - 0.5) * 2 });
+    amb.dolphin = null;
+    amb.dolT = 12;
+    amb.smoke = [];
   }
 
   world.surfY = (sc, x, t, env) => {
@@ -563,6 +666,54 @@
       f.x += f.vx * dt; f.y += f.vy * dt;
       if (f.x < 0) f.vx = Math.abs(f.vx); if (f.x > W) f.vx = -Math.abs(f.vx);
       if (f.y < 30) f.vy = Math.abs(f.vy); if (f.y > L.waterY - 2) f.vy = -Math.abs(f.vy);
+    }
+    for (const d of amb.ducks) {
+      d.t -= dt;
+      if (d.dive > 0) { d.dive -= dt; if (d.dive <= 0) { d.x += d.dir * 10; G.fx.ripple(d.x, L.waterY); } }
+      else {
+        d.x += d.dir * d.v * dt;
+        if (d.x < L.anchorX + 30 || d.x > W - 8) d.dir = -d.dir;
+        if (d.t <= 0) { d.t = 6 + Math.random() * 10; if (Math.random() < 0.4) { d.dive = 2; G.fx.ripple(d.x, L.waterY); } else d.dir = Math.random() < 0.5 ? -1 : 1; }
+      }
+    }
+    if (amb.heron) {
+      const h = amb.heron;
+      if (h.strike > 0) { h.strike -= dt; if (h.strike <= 0.3 && !h.splashed) { h.splashed = true; G.fx.splash(h.x + 9, L.waterY, 4); } }
+      else { h.t -= dt; if (h.t <= 0) { h.strike = 0.6; h.splashed = false; h.t = 7 + Math.random() * 9; } }
+    }
+    if (amb.rowboat) { amb.rowboat.x += (amb.rowboat.v + env.wind * 2) * dt; if (amb.rowboat.x > W + 20) amb.rowboat.x = 150; if (amb.rowboat.x < 140) amb.rowboat.v = Math.abs(amb.rowboat.v); }
+    for (const w of amb.striders) {
+      w.t -= dt;
+      if (w.t <= 0) { w.v = (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 20); w.t = 0.2 + Math.random() * 1.5; }
+      w.x += w.v * dt; w.v *= Math.pow(0.02, dt);
+      if (w.x < L.anchorX + 10) w.v = Math.abs(w.v); if (w.x > W - 6) w.v = -Math.abs(w.v);
+    }
+    for (const s of amb.schools) {
+      s.x += s.vx * dt;
+      if (Math.random() < dt * 0.3) s.ty = L.waterY + 8 + Math.random() * 30;
+      s.y += (s.ty - s.y) * dt * 0.5;
+      if (s.x < L.fishMinX + 20) s.vx = Math.abs(s.vx); if (s.x > W - 12) s.vx = -Math.abs(s.vx);
+      // лякаються приманки й рибини на гачку
+      const gm = G.game, th = gm.hooked || (gm.lure && gm.state === 'wait' ? gm.lure : null);
+      if (th && Math.abs(th.x - s.x) < 18 && Math.abs((th.hy || th.y) - s.y) < 14) s.vx = (s.x > th.x ? 1 : -1) * 30;
+      else s.vx = Math.sign(s.vx) * Math.max(8, Math.abs(s.vx) * (1 - dt));
+    }
+    for (const c of amb.crawlers) {
+      c.t -= dt;
+      if (c.t <= 0) { c.t = 2 + Math.random() * 5; c.dir = Math.random() < 0.5 ? -1 : 1; c.run = !c.crab && Math.random() < 0.25 ? 0.6 : 0; }
+      const v = c.run > 0 ? -c.dir * 28 : c.dir * c.v;
+      if (c.run > 0) c.run -= dt;
+      c.x = U.clamp(c.x + v * dt, L.fishMinX + 20, W - 6);
+    }
+    for (const j of amb.jellies) { j.x += j.vx * dt + env.wind * dt; j.y += Math.sin(t * 0.8 + j.p) * dt * 2; if (j.x < 140 || j.x > W - 6) j.vx = -j.vx; }
+    if (sc.th.amb.dolphins) {
+      amb.dolT -= dt;
+      if (!amb.dolphin && amb.dolT <= 0) { amb.dolphin = { x: U.rand(160, 260), dir: Math.random() < 0.5 ? -1 : 1, t: 0 }; amb.dolT = U.rand(14, 30); G.fx.splash(amb.dolphin.x, L.waterY, 5); }
+      if (amb.dolphin) { amb.dolphin.t += dt; if (amb.dolphin.t > 1.1) { G.fx.splash(amb.dolphin.x + amb.dolphin.dir * 22, L.waterY, 6); amb.dolphin = null; } }
+    }
+    if (sc.th.amb.smoke) {
+      if (Math.random() < dt * 4) amb.smoke.push({ x: 214, y: L.feetY - 27, r: 2, life: 1.6 });
+      for (let i = amb.smoke.length - 1; i >= 0; i--) { const p = amb.smoke[i]; p.life -= dt * 0.5; p.y -= dt * 6; p.x += (env.wind * 10 + 1.5) * dt; if (p.life < 1) p.r = 3; if (p.life <= 0) amb.smoke.splice(i, 1); }
     }
     if (amb.boat) { amb.boat.x += (amb.boat.v + env.wind * 3) * dt; if (amb.boat.x > W + 30) amb.boat.x = -40; if (amb.boat.x < -45) amb.boat.x = W + 25; }
     if (amb.turtle) {
@@ -654,6 +805,18 @@
       px(g, x, y, c); px(g, x - 1, y - (f ? 1 : 0), c); px(g, x + 1, y - (f ? 1 : 0), c); px(g, x - 2, y - (f ? 1 : -1), c); px(g, x + 2, y - (f ? 1 : -1), c);
     }
     g.drawImage(sc.bg, 0, 0);
+    for (const s of amb.smoke || []) { g.globalAlpha = Math.min(0.7, s.life); rect(g, s.x, s.y, s.r, s.r, '#d8dce4'); }
+    g.globalAlpha = 1;
+    if (amb.rowboat) {
+      const b = amb.rowboat, x = Math.round(b.x), y = L.waterY - 2 + Math.round(Math.sin(t * 1.2));
+      rect(g, x, y, 12, 2, '#6a4a2a'); rect(g, x + 1, y + 2, 10, 1, '#4a3220');
+      rect(g, x + 5, y - 5, 3, 5, '#3a6a9a'); rect(g, x + 5, y - 7, 3, 2, '#e8b890'); rect(g, x + 4, y - 8, 5, 1, '#d8c070');
+      for (let i = 0; i < 9; i++) px(g, x + 8 + i, y - 6 - i * 0.6, '#3a2a1a');
+    }
+    if (amb.dolphin) {
+      const d = amb.dolphin, k = d.t / 1.1, x = Math.round(d.x + d.dir * 22 * k), y = Math.round(L.waterY - 1 - Math.sin(k * Math.PI) * 10);
+      rect(g, x - 4, y, 9, 2, '#5a6a7a'); rect(g, x - 3, y + 2, 7, 1, '#c8d0d8'); px(g, x + 5 * d.dir, y + 1, '#5a6a7a'); px(g, x, y - 1, '#4a5a6a'); px(g, x - 5 * d.dir, y - 1, '#4a5a6a');
+    }
     if (amb.boat) {
       const x = Math.round(amb.boat.x), y = L.waterY - 2 + Math.round(Math.sin(t * 1.5) * (env.W.waves ? 1.5 : 1));
       rect(g, x, y, 14, 2, '#7a4a2a'); rect(g, x + 1, y + 2, 12, 1, '#5a3420');
@@ -671,12 +834,10 @@
       for (const x0 of x0s) { g.beginPath(); g.moveTo(x0, L.waterY); g.lineTo(x0 + 8, L.waterY); g.lineTo(x0 + 34, H); g.lineTo(x0 + 6, H); g.closePath(); g.fill(); }
       g.restore();
     }
+    const lowQ = G.Q && G.Q.low;
     for (const w of sc.weeds) {
-      for (let j = 0; j < w.h; j++) {
-        const sx = Math.round(Math.sin(t * 1.3 + w.p + j * 0.35) * j * 0.12);
-        px(g, w.x + sx, w.base - j, j % 4 === 0 ? U.shade(w.c, 0.15) : w.c);
-        if (j % 3 === 1 && j > 2) px(g, w.x + sx + (j % 2 ? 1 : -1), w.base - j, w.c);
-      }
+      const i = lowQ ? 0 : Math.floor((((t * 1.3 + w.p) / (Math.PI * 2)) % 1) * 8 + 8) % 8;
+      g.drawImage(w.fr[i], w.x - 6, w.base - w.h);
     }
     if (amb.turtle && amb.turtle.t <= 0) {
       const tx = Math.round(amb.turtle.x), ty = Math.round(amb.turtle.y), f = Math.sin(t * 4) > 0;
@@ -705,13 +866,29 @@
       }
       return;
     }
-    const top = th.water[0];
+    // віддзеркалення берега й дерев на воді
+    if (!(G.Q && G.Q.low) && sc.refl) {
+      g.globalAlpha = 0.22 * (1 - env.k * 0.5);
+      for (let i = 0; i < 14; i += 2) g.drawImage(sc.refl, 0, i, W, 2, Math.round(Math.sin(t * 2 + i * 0.7) * (1 + i * 0.08)), L.waterY + i, W, 2);
+      g.globalAlpha = 1;
+    }
+    const top = th.water[0], ys = world._ys || (world._ys = new Int16Array(W));
+    for (let x = sc.waterStart; x < W; x++) ys[x] = world.surfY(sc, x, t, env);
+    g.fillStyle = top;
+    for (let x = sc.waterStart; x < W; x++) if (ys[x] < L.waterY) g.fillRect(x, ys[x], 1, L.waterY - ys[x]);
+    g.fillStyle = th.surf;
+    for (let x = sc.waterStart; x < W; x++) g.fillRect(x, ys[x], 1, 1);
+    g.fillStyle = '#ffffff';
+    const ft = Math.floor(t * 6), f9 = Math.floor(t * 9), waves = env.W.waves && env.k > 0.5;
     for (let x = sc.waterStart; x < W; x++) {
-      const y = world.surfY(sc, x, t, env);
-      if (y < L.waterY) rect(g, x, y, 1, L.waterY - y, top);
-      const sparkle = (x * 7 + Math.floor(t * 6)) % 23 === 0;
-      px(g, x, y, sparkle ? '#ffffff' : th.surf);
-      if (env.W.waves && env.k > 0.5 && (x * 13 + Math.floor(t * 9)) % 37 === 0) px(g, x, y - 1, '#ffffff');
+      if ((x * 7 + ft) % 23 === 0) g.fillRect(x, ys[x], 1, 1);
+      if (waves && (x * 13 + f9) % 37 === 0) g.fillRect(x, ys[x] - 1, 1, 1);
+    }
+    // водомірки
+    for (const w of sc.amb.striders || []) {
+      const y = ys[Math.round(U.clamp(w.x, 0, W - 1))] - 1;
+      px(g, w.x, y, '#2a2a2a'); px(g, w.x - 2, y + 1, '#6a6a6a'); px(g, w.x + 2, y + 1, '#6a6a6a');
+      if (w.v !== 0 && Math.sin(t * 20) > 0) { px(g, w.x - 3, y + 1, '#ffffff'); }
     }
     for (const l of sc.lilies) {
       const y = world.surfY(sc, l.x, t, env);
@@ -726,7 +903,72 @@
     }
   };
 
-  world.drawFore = (g, sc) => { g.drawImage(sc.fg, 0, 0); };
+  world.drawFore = (g, sc, t, env) => {
+    g.drawImage(sc.fg, 0, 0);
+    const lowQ = G.Q && G.Q.low, wind = env ? env.wind : 0, amb = sc.amb;
+    for (const r of sc.reeds) {
+      const sway = lowQ ? 0 : Math.sin(t * 1.4 + r.p) * 0.9;
+      const lean = Math.round(U.clamp(sway + wind * 2.4, -3, 3));
+      g.drawImage(r.fr[lean + 3], r.x - 4, r.base - r.h - 5);
+    }
+    if (amb.heron) drawHeron(g, amb.heron, t);
+    for (const d of amb.ducks || []) drawDuck(g, d, sc, t, env);
+  };
+  function drawHeron(g, h, t) {
+    const x = Math.round(h.x), y = Math.round(h.y);
+    // ноги в мілководді
+    rect(g, x, y - 9, 1, 9, '#8a8070'); rect(g, x + 2, y - 9, 1, 9, '#8a8070');
+    // тулуб
+    rect(g, x - 3, y - 16, 8, 6, '#9aa4b0'); rect(g, x - 4, y - 14, 3, 4, '#6a7480'); rect(g, x - 2, y - 11, 6, 1, '#7a8490');
+    const strike = h.strike > 0 ? Math.sin((1 - h.strike / 0.6) * Math.PI) : 0;
+    // шия і голова
+    const nx = x + 4 + Math.round(strike * 5), ny = y - 24 + Math.round(strike * 12);
+    for (let i = 0; i < 8; i++) px(g, x + 3 + ((nx - x - 3) * i) / 8, y - 16 + ((ny - y + 16) * i) / 8, '#dfe6ec');
+    rect(g, nx - 1, ny - 1, 3, 2, '#eef2f4'); px(g, nx - 1, ny - 2, '#2a2a2a');
+    rect(g, nx + 2, ny, 4, 1, '#e8b03a'); px(g, nx, ny - 1, '#121212');
+  }
+  function drawDuck(g, d, sc, t, env) {
+    if (d.dive > 0) return;
+    const sy = world.surfY(sc, Math.round(d.x), t, env);
+    const x = Math.round(d.x), y = sy - 2 + (Math.sin(t * 3 + d.p) > 0.6 ? 1 : 0), f = d.dir;
+    rect(g, x - 3, y, 7, 3, '#7a5a3a'); rect(g, x - 2, y + 2, 5, 1, '#5a4028'); px(g, x - 3 * f, y, '#e8e8e8');
+    rect(g, x - 2 * f, y - 1, 3, 1, '#8a6a48');
+    const hx = x + 3 * f;
+    rect(g, hx - 1, y - 3, 2, 3, '#2e7a3a'); px(g, hx, y - 1, '#ffffff');
+    px(g, hx + f, y - 2, '#e8a020'); px(g, hx + (f > 0 ? 0 : -1), y - 3, '#121212');
+  }
+  // Підводне життя: мальки, раки, краби, медузи
+  world.drawUnderLife = (g, sc, t, env) => {
+    const amb = sc.amb, vis = (x) => world.fishVis(sc, x, env);
+    for (const s of amb.schools || []) {
+      for (const m of s.m) {
+        const x = Math.round(s.x + m.dx + Math.sin(t * 2 + m.p) * 1.5), y = Math.round(s.y + m.dy + Math.cos(t * 1.7 + m.p));
+        g.globalAlpha = vis(x) * 0.95;
+        g.fillStyle = m.c; g.fillRect(x, y, 2, 1);
+        g.fillStyle = '#ffffff'; g.fillRect(s.vx > 0 ? x + 1 : x, y, 1, 1);
+      }
+    }
+    g.globalAlpha = 1;
+    for (const c of amb.crawlers || []) {
+      const x = Math.round(c.x), y = Math.round(sc.terr[U.clamp(x, 0, W - 1)]) - 2, legs = Math.sin(t * 14) > 0;
+      if (c.crab) {
+        rect(g, x - 2, y - 1, 5, 2, c.c); px(g, x - 1, y - 2, '#121212'); px(g, x + 1, y - 2, '#121212');
+        px(g, x - 3, y - 2, c.c); px(g, x + 3, y - 2, c.c); px(g, x - 2, y + 1 - (legs ? 1 : 0), U.shade(c.c, -0.3)); px(g, x + 2, y + (legs ? 1 : 0), U.shade(c.c, -0.3));
+      } else {
+        const f = c.dir;
+        rect(g, x - 3, y, 6, 2, c.c); px(g, x - 3 * f, y + 1, U.shade(c.c, -0.3));
+        rect(g, x + 3 * f - (f < 0 ? 1 : 0), y - 1, 2, 2, U.shade(c.c, 0.1)); px(g, x + 2 * f, y - 1, '#121212');
+        px(g, x + (legs ? -1 : 0), y + 2, U.shade(c.c, -0.3)); px(g, x + (legs ? 1 : 2), y + 2, U.shade(c.c, -0.3));
+      }
+    }
+    for (const j of amb.jellies || []) {
+      const x = Math.round(j.x), y = Math.round(j.y), pulse = Math.sin(t * 3 + j.p) > 0;
+      g.globalAlpha = 0.75 * vis(x);
+      rect(g, x - 3, y, 7, 2, '#f0c8e8'); rect(g, x - 2, y - 1, 5, 1, '#f8e0f4'); if (pulse) rect(g, x - 4, y + 1, 9, 1, '#e8b0d8');
+      for (let k = -2; k <= 2; k += 2) for (let i = 2; i < 7; i++) px(g, x + k + Math.round(Math.sin(t * 2 + i + k) * 0.6), y + i, '#e8b0d8');
+      g.globalAlpha = 1;
+    }
+  };
 
   world.drawAmbientFront = (g, sc, t) => {
     const amb = sc.amb;
@@ -756,7 +998,7 @@
     const L = sc.L, amb = sc.amb;
     // знімок сцени до затемнення — щоб ліхтар повертав справжні кольори поруч із собою
     const n0 = env.night;
-    if (n0 > 0.2) {
+    if (n0 > 0.2 && !(G.Q && G.Q.low)) {
       if (!world._snap) world._snap = U.canvas(W, H);
       const [, sg2] = world._snap;
       sg2.clearRect(0, 0, W, H);
@@ -772,13 +1014,14 @@
     const n = env.night, clear = 1 - env.k * ((env.W.clouds || 0) > 4 ? 0.9 : env.wx === 'fog' ? 0.7 : 0);
     // зірки та місяць — лише там, де небо
     if (n > 0.15 && clear > 0.1) {
+      g.globalAlpha = n * clear;
       for (const s of sc.stars) {
         if (s.y >= sc.skyline[s.x] - 1) continue;
         const tw = Math.sin(t * 2 + s.p);
         if (tw < -0.3) continue;
-        g.globalAlpha = n * clear;
-        px(g, s.x, s.y, s.b && tw > 0.6 ? '#ffffff' : '#a8b4e0');
-        if (s.b && tw > 0.85) { px(g, s.x - 1, s.y, '#6a78b0'); px(g, s.x + 1, s.y, '#6a78b0'); }
+        g.fillStyle = s.b && tw > 0.6 ? '#ffffff' : '#a8b4e0';
+        g.fillRect(s.x, s.y, 1, 1);
+        if (s.b && tw > 0.85) { g.fillStyle = '#6a78b0'; g.fillRect(s.x - 1, s.y, 1, 1); g.fillRect(s.x + 1, s.y, 1, 1); }
       }
       g.globalAlpha = 1;
       const c = env.clock;
@@ -787,20 +1030,19 @@
         const hy = L.waterY - 4;
         const mx = Math.round(18 + mk * 284), my = Math.round(hy - Math.sin(Math.PI * mk) * (hy - 18));
         g.globalAlpha = U.clamp(n * 1.2, 0, 1) * clear;
-        for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
-          const d = x * x + y * y;
-          if (d > 38) continue;
-          const xx = mx + x, yy = my + y;
-          if (xx < 0 || xx >= W || yy >= sc.skyline[xx]) continue;
-          let col = '#f4eed0';
-          if ((x + 2) * (x + 2) + (y + 1) * (y + 1) < 3 || (x - 2) * (x - 2) + (y - 2) * (y - 2) < 2) col = '#d8d0b0';
-          px(g, xx, yy, col);
+        const ms = moonSprite();
+        // місяць видно лише над лінією горизонту: обрізаємо по колонках
+        for (let x = 0; x < 13; x++) {
+          const xx = mx - 6 + x;
+          if (xx < 0 || xx >= W) continue;
+          const hcut = Math.min(13, sc.skyline[xx] - (my - 6));
+          if (hcut > 0) g.drawImage(ms, x, 0, 1, hcut, xx, my - 6, 1, hcut);
         }
         g.globalAlpha = 1;
       }
     }
     // перефарбування світлом ліхтаря (реальні кольори в колі світла)
-    if (n > 0.2 && G.game.L) {
+    if (n > 0.2 && G.game.L && !(G.Q && G.Q.low)) {
       const hl = sc.th.amb.torch ? { x: L.heroX - 21, y: L.feetY - 16 } : { x: G.game.L.heroX - 16, y: L.feetY - 14 };
       relight(g, hl.x, hl.y, 34, n * 0.88);
     }
@@ -811,7 +1053,9 @@
       if (!sc.th.amb.torch) lights.push({ x: G.game.L ? G.game.L.heroX - 18 : 40, y: L.feetY - 6, r: 14, c: '#ffb05a', lantern: true });
       for (const lt of lights) {
         const fl = lt.torch ? 0.85 + Math.sin(t * 13) * 0.1 + Math.sin(t * 7.3) * 0.05 : 1;
-        for (let r = lt.r * 2.2; r > 1; r -= 2) { g.globalAlpha = 0.06 * n * fl; disc(g, lt.x, lt.y, r, lt.c); }
+        const gs = glowSprite(lt.r, lt.c);
+        g.globalAlpha = Math.min(1, n * fl);
+        g.drawImage(gs, Math.round(lt.x - gs.width / 2), Math.round(lt.y - gs.height / 2));
         if (lt.win) { g.globalAlpha = n; rect(g, lt.win[0], lt.win[1], lt.win[2], lt.win[3], '#ffd86a'); }
       }
       if (sc.th.amb.beacon) {
@@ -862,6 +1106,18 @@
     if (G.fx.flash > 0) { g.fillStyle = 'rgba(235,240,255,' + (G.fx.flash * 0.55).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
   };
 
+  let moonSpr = null;
+  function moonSprite() {
+    if (moonSpr) return moonSpr;
+    const [c, g] = U.canvas(13, 13);
+    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+      if (x * x + y * y > 38) continue;
+      let col = '#f4eed0';
+      if ((x + 2) * (x + 2) + (y + 1) * (y + 1) < 3 || (x - 2) * (x - 2) + (y - 2) * (y - 2) < 2) col = '#d8d0b0';
+      px(g, x + 6, y + 6, col);
+    }
+    return (moonSpr = c);
+  }
   const masks = {};
   function lightMask(r) {
     if (masks[r]) return masks[r];
