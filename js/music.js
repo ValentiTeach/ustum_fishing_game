@@ -12,7 +12,8 @@
   'use strict';
   const G = window.G, U = G.U, A = G.audio;
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const SC = { major: [0, 2, 4, 5, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10], dorian: [0, 2, 3, 5, 7, 9, 10], minor: [0, 2, 3, 5, 7, 8, 10] };
+  // лади: гуцульський (український дорійський з підвищеним IV ступенем), хіджаз (Близький Схід), пентатоніка (Азія)
+  const SC = { major: [0, 2, 4, 5, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10], dorian: [0, 2, 3, 5, 7, 9, 10], minor: [0, 2, 3, 5, 7, 8, 10], hutsul: [0, 2, 3, 6, 7, 9, 10], hijaz: [0, 1, 4, 5, 7, 8, 10], penta: [0, 2, 4, 7, 9] };
   const deg = (sc, d) => { const n = sc.length, o = Math.floor(d / n); return sc[((d % n) + n) % n] + 12 * o; };
 
   /* ---------- композиція ---------- */
@@ -128,7 +129,16 @@
     fight: { seed: 71, key: 69, mode: 'major', bpm: 150, progA: [5, 3, 0, 4], progB: [3, 4, 5, 5], rhyA: 3, rhyB: 4, conA: 2, conB: 4, bass: 'drive', drums: 'fight', lead: 'p50', arp: 'p12' },
     boss: { gain: 0.95, seed: 83, key: 62, mode: 'minor', bpm: 156, progA: [0, 5, 6, 4], progB: [5, 6, 0, 4], rhyA: 3, rhyB: 1, conA: 1, conB: 3, bass: 'drive', drums: 'fight', lead: 'p25', arp: 'p50' },
     mini: { seed: 97, key: 72, mode: 'major', bpm: 160, progA: [0, 4, 5, 3], progB: [3, 4, 2, 5], rhyA: 4, rhyB: 3, conA: 0, conB: 5, bass: 'bounce', drums: 'disco', lead: 'p12', arp: 'p25' },
-    match: { seed: 109, key: 67, mode: 'major', bpm: 146, progA: [0, 3, 4, 4], progB: [5, 3, 0, 4], rhyA: 1, rhyB: 4, conA: 3, conB: 1, bass: 'drive', drums: 'disco', lead: 'p25', arp: 'p12' }
+    match: { seed: 109, key: 67, mode: 'major', bpm: 146, progA: [0, 3, 4, 4], progB: [5, 3, 0, 4], rhyA: 1, rhyB: 4, conA: 3, conB: 1, bass: 'drive', drums: 'disco', lead: 'p25', arp: 'p12' },
+    // регіони світу
+    carpaty: { seed: 131, key: 69, mode: 'hutsul', bpm: 138, progA: [0, 3, 4, 0], progB: [3, 0, 4, 0], rhyA: 1, rhyB: 3, conA: 1, conB: 3, bass: 'polka', drums: 'polka', lead: 'p25', arp: 'p12' },
+    danube: { seed: 137, key: 67, mode: 'mixo', bpm: 122, swing: 0.15, progA: [0, 3, 6, 0], progB: [3, 4, 0, 4], rhyA: 0, rhyB: 2, conA: 3, conB: 0, bass: 'walk', drums: 'pop', lead: 'tri', arp: 'p25' },
+    fjord: { gain: 1.05, seed: 149, key: 64, mode: 'dorian', bpm: 118, swing: 0.2, progA: [0, 6, 3, 4], progB: [3, 4, 0, 0], rhyA: 5, rhyB: 1, conA: 2, conB: 5, bass: 'walk', drums: 'pop', bells: true, lead: 'p50', arp: 'tri' },
+    nile: { seed: 157, key: 64, mode: 'hijaz', bpm: 116, progA: [0, 1, 0, 6], progB: [3, 1, 0, 0], rhyA: 3, rhyB: 4, conA: 0, conB: 2, bass: 'calypso', drums: 'calypso', lead: 'p12', arp: 'p25' },
+    mekong: { seed: 163, key: 70, mode: 'penta', bpm: 108, swing: 0.1, progA: [0, 3, 1, 0], progB: [2, 3, 0, 4], rhyA: 5, rhyB: 0, conA: 4, conB: 1, bass: 'bounce', drums: 'pop', lead: 'steel', arp: 'tri' },
+    ocean: { seed: 173, key: 72, mode: 'major', bpm: 144, swing: 0.25, progA: [0, 4, 5, 3], progB: [3, 0, 4, 4], rhyA: 4, rhyB: 0, conA: 1, conB: 3, bass: 'drive', drums: 'disco', lead: 'p25', arp: 'p12' },
+    alaska: { seed: 179, key: 67, mode: 'major', bpm: 126, progA: [0, 3, 0, 4], progB: [3, 0, 4, 0], rhyA: 2, rhyB: 5, conA: 0, conB: 4, bass: 'walk', drums: 'pop', lead: 'tri', arp: 'p25' },
+    amazon: { seed: 191, key: 74, mode: 'major', bpm: 150, progA: [0, 4, 3, 4], progB: [5, 3, 0, 4], rhyA: 3, rhyB: 4, conA: 5, conB: 2, bass: 'calypso', drums: 'calypso', lead: 'steel', arp: 'p12' }
   };
   const songs = {};
   const getSong = (id) => songs[id] || (songs[id] = DEF[id].make ? DEF[id].make() : compose(DEF[id]));
@@ -238,7 +248,7 @@
       this.bus.lead.connect(this.delay);
     },
     play(id) {
-      if (!DEF[id]) return;
+      if (!DEF[id]) id = 'river';
       if (this.cur === id && !this.pending) return;
       if (this.pending === id) return;
       if (!this.cur || !this.song) { this.cur = id; this.song = getSong(id); this.def = DEF[id]; this.step = 0; this.songGain(); }

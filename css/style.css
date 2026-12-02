@@ -350,3 +350,74 @@ input[type=range]::-moz-range-thumb { width: calc(var(--s) * 4); height: calc(va
 .pl.room b { color: var(--muted); }
 .t-invite { color: var(--text); font-size: var(--fs); background: rgba(20, 15, 31, 0.8); padding: calc(var(--s) * 1.5) calc(var(--s) * 4); }
 .t-invite b { color: var(--sun); font-weight: normal; letter-spacing: calc(var(--u) * 2); }
+
+/* ---------- Магазин наживок ---------- */
+.card.bait .ic { position: relative; }
+.dealtag { position: absolute; top: calc(var(--s) * -2); right: calc(var(--s) * -3); background: var(--danger); color: #fff; font-size: var(--fs); padding: 0 calc(var(--s) * 1); }
+.card.deal { box-shadow: inset 0 0 0 var(--b) var(--ink), inset 0 0 0 calc(var(--b) * 2) var(--sun); }
+.tag.small.hot { color: var(--sun); }
+.ds.fav { color: var(--leaf); }
+.ds b { color: var(--text); font-weight: normal; }
+.buy2 { display: flex; gap: calc(var(--s) * 1.5); flex-wrap: wrap; justify-content: flex-end; }
+.deal-line { color: var(--text); display: flex; align-items: center; gap: calc(var(--s) * 1.5); }
+.favnote { color: var(--leaf); margin: 0; }
+.redbook { color: #ffb0a8; border-left: calc(var(--s) * 1) solid var(--danger); padding-left: calc(var(--s) * 2); margin: 0; }
+.badge.red { background: var(--danger); color: #fff; }
+.gb-chip b { font-weight: normal; color: var(--sun); }
+.gb-chip[hidden] { display: none; }
+
+/* ---------- Карта світу й України ---------- */
+.mapgrid { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: calc(var(--s) * 4); align-items: start; }
+.mapgrid > div:first-child { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.wmap-wrap { position: relative; width: 100%; background: #2a5ea2; box-shadow: 0 0 0 var(--b) var(--ink); }
+.wmap-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.pin { position: absolute; width: calc(var(--s) * 7); height: calc(var(--s) * 7); margin: calc(var(--s) * -3.5) 0 0 calc(var(--s) * -3.5); padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.pin i { width: calc(var(--s) * 3.5); height: calc(var(--s) * 3.5); background: var(--rc); box-shadow: 0 0 0 calc(var(--s) * 0.8) var(--ink); transform: rotate(45deg); }
+.pin.own i { background: #63d471; }
+.pin.locked i { background: #6a6a7a; }
+.pin.open i { background: #ffffff; }
+.pin.here i { background: var(--sun); animation: pinPulse 1s steps(2) infinite; }
+.pin.sel i { box-shadow: 0 0 0 calc(var(--s) * 0.8) var(--ink), 0 0 0 calc(var(--s) * 1.8) #ffffff; }
+.pin:focus-visible { outline: calc(var(--s) * 0.8) solid #fff; }
+@keyframes pinPulse { 50% { transform: rotate(45deg) scale(1.45); } }
+.maplegend { display: flex; flex-wrap: wrap; gap: calc(var(--s) * 3); margin-top: calc(var(--s) * 2); font-size: var(--fs); color: var(--muted); }
+.lg { display: inline-flex; align-items: center; gap: calc(var(--s) * 1.2); }
+.lg i { width: calc(var(--s) * 2.5); height: calc(var(--s) * 2.5); display: inline-block; transform: rotate(45deg); background: #6a6a7a; }
+.lg i.here { background: var(--sun); } .lg i.own { background: #63d471; } .lg i.open { background: #fff; }
+.locinfo { display: flex; flex-direction: column; gap: calc(var(--s) * 1.5); font-size: var(--fs); }
+.locinfo .thumb { width: 100%; image-rendering: pixelated; box-shadow: 0 0 0 var(--b) var(--ink); }
+.locinfo .nm { color: var(--sun); font-size: var(--fs-l); line-height: var(--lh-l); }
+.locinfo .place { font-size: var(--fs); }
+.locinfo .ds { color: var(--muted); font-size: var(--fs); line-height: var(--lh); }
+.locinfo .ds b { color: var(--text); font-weight: normal; }
+.fishrow { display: flex; flex-wrap: wrap; gap: calc(var(--s) * 1); }
+.fishrow .fi { height: calc(var(--s) * 8); width: auto; }
+.locinfo .row { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--s) * 2); flex-wrap: wrap; }
+.passport { display: flex; flex-direction: column; gap: calc(var(--s) * 4); }
+.pp-head { display: flex; gap: calc(var(--s) * 3); align-items: center; font-size: var(--fs); color: var(--muted); }
+.pp-head img { width: calc(var(--s) * 16); height: calc(var(--s) * 16); }
+.pp-head b { display: block; color: var(--sun); font-weight: normal; }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--s) * 52), 1fr)); gap: calc(var(--s) * 4); }
+.stamp { border: calc(var(--s) * 0.8) dashed #5a5a7a; padding: calc(var(--s) * 3); display: flex; flex-direction: column; gap: calc(var(--s) * 1); align-items: center; text-align: center; font-size: var(--fs); color: #6a6a8a; }
+.stamp b { font-weight: normal; }
+.stamp.on { border: calc(var(--s) * 1) solid var(--sc); color: var(--sc); background: rgba(255, 255, 255, 0.06); transform: rotate(var(--rot)); box-shadow: inset 0 0 0 calc(var(--s) * 1.5) rgba(0, 0, 0, 0.15); }
+.stamp.on b { color: #fff; }
+.stamp small { font-size: var(--fs); color: var(--muted); }
+@media (max-aspect-ratio: 4/3), (max-width: 640px) { .mapgrid { grid-template-columns: 1fr; } }
+
+/* ---------- Вікторина рибалки ---------- */
+#quizOv { z-index: 18; }
+.quiz { background: var(--panel); box-shadow: 0 0 0 var(--b) var(--ink), inset 0 0 0 calc(var(--b) * 2) #3a4478; padding: calc(var(--s) * 5); width: min(92vw, calc(var(--s) * 230)); max-height: 92%; overflow: auto; display: flex; flex-direction: column; gap: calc(var(--s) * 2.5); font-size: var(--fs); }
+.qhead { display: flex; justify-content: space-between; color: var(--muted); }
+.qhead b { color: var(--sun); font-weight: normal; }
+.qbar { width: 100%; }
+.qbody { display: flex; gap: calc(var(--s) * 4); align-items: center; }
+.qfish img { width: calc(var(--s) * 44); image-rendering: pixelated; }
+.qtext { color: var(--text); font-size: var(--fs); line-height: var(--lh); margin: 0; }
+.qopts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 2); }
+.qopts .btn { justify-content: flex-start; text-align: left; white-space: normal; }
+.qres { margin: 0; color: var(--muted); }
+.qres.ok { color: var(--leaf); }
+.qres.bad { color: #ffb0a8; }
+.btn.small { align-self: flex-end; }
+.qopts .btn:disabled { opacity: 1; }

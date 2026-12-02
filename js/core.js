@@ -112,7 +112,7 @@
   };
 
   U.fmtW = (w) =>
-    w < 1 ? Math.round(w * 1000) + ' г' : (w < 10 ? w.toFixed(2) : w.toFixed(1)).replace('.', ',') + ' кг';
+    w < 1 ? Math.round(w * 1000) + ' г' : w >= 1000 ? (w / 1000).toFixed(2).replace('.', ',') + ' т' : w >= 100 ? Math.round(w) + ' кг' : (w < 10 ? w.toFixed(2) : w.toFixed(1)).replace('.', ',') + ' кг';
   U.fmtN = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
   U.canvas = (w, h) => {
@@ -337,15 +337,15 @@
       return {
         v: 2, coins: 50, xp: 0, level: 1,
         rods: ['bamboo'], rod: 'bamboo',
-        baits: ['worm'], bait: 'worm',
+        bag: {}, bait: 'worm', gb: { sweet: 2, chum: 0 },
         upgrades: { line: 0, reel: 0, luck: 0 },
         locs: ['river'], loc: 'river', visited: ['river'],
         album: {}, ach: {},
-        stats: { caught: 0, released: 0, sold: 0, bosses: 0, bottles: 0, trash: 0, maxW: 0, frenzyBest: 0, golden: 0, junk: 0, night: 0, storm: 0, bestStreak: 0, casesOpened: 0, contracts: 0, bullseye: 0, minis: 0, netBest: 0, wormsBest: 0 },
+        stats: { caught: 0, released: 0, sold: 0, bosses: 0, bottles: 0, trash: 0, maxW: 0, frenzyBest: 0, golden: 0, junk: 0, night: 0, storm: 0, bestStreak: 0, casesOpened: 0, contracts: 0, bullseye: 0, minis: 0, netBest: 0, wormsBest: 0, protected: 0, favCatch: 0, groundbait: 0, quizBest: 0, sonarBest: 0, gullsPerfect: 0, giants: 0 },
         tut: { cast: 0, bite: 0, fight: 0 },
         settings: { music: true, sfx: true, musicVol: 0.8, sfxVol: 0.8, quality: 'auto', shake: true, hints: true, difficulty: 'normal', dayLen: 360, weather: 'auto', autoSell: false, trajectory: true, vibrate: true },
         heroName: '',
-        mini: { cast: { best: 0, last: [] }, net: { best: 0, last: [] }, worms: { best: 0, last: [] } },
+        mini: { cast: { best: 0, last: [] }, net: { best: 0, last: [] }, worms: { best: 0, last: [] }, quiz: { best: 0, last: [] }, sonar: { best: 0, last: [] }, gulls: { best: 0, last: [] } },
         noteIdx: 0, clock: 0.32,
         cos: { owned: { hat: ['none'], shirt: ['grey'], bobber: ['classic'] }, equip: { hat: 'none', shirt: 'grey', bobber: 'classic' } },
         cases: { wood: 1, silver: 0, gold: 0 },

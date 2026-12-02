@@ -384,6 +384,19 @@
     }
   };
 
+  // інструменти для тем з інших файлів (js/regions.js)
+  world.THEMES = THEMES;
+  world.kit = { hills, tree, pine, palm, reed, rect, px, disc, glowSprite, cloudSprite };
+
+  /* ---------- «актори»: живі деталі сцени з власним оновленням і малюванням ----------
+   * Шари: bg — після далекого пейзажу; surface — на поверхні води; under — під водою;
+   * front — найближчий план; sky — небо після затемнення (сяйво); glow — світні цятки вночі.
+   */
+  function drawActors(g, sc, layer, t, env) {
+    for (const a of sc.actors) if (a.layer === layer || (a.layers && a.layers.includes(layer))) a.draw(g, sc, t, env, layer);
+  }
+  world.drawActors = drawActors;
+
   /* ---------- побудова сцени ---------- */
   world.get = (locId) => world.cache[locId] || (world.cache[locId] = world.build(G.LOCS[locId]));
 
@@ -543,6 +556,7 @@
     }
     sc.fog = fogPb.toCanvas();
     initAmbient(sc, rnd);
+    sc.actors = th.actors ? th.actors(sc, U.rng(seed + 99)) : [];
     if (L.kind !== 'ice') {
       const [rc, rg] = U.canvas(W, 14);
       rg.translate(0, 14);
@@ -760,6 +774,7 @@
       }
     }
     if (amb.bolt) { amb.bolt.t -= dt; if (amb.bolt.t <= 0) amb.bolt = null; }
+    for (const a of sc.actors) if (a.update) a.update(sc, dt, t, env);
   };
 
   /* ---------- малювання ---------- */
@@ -805,6 +820,7 @@
       px(g, x, y, c); px(g, x - 1, y - (f ? 1 : 0), c); px(g, x + 1, y - (f ? 1 : 0), c); px(g, x - 2, y - (f ? 1 : -1), c); px(g, x + 2, y - (f ? 1 : -1), c);
     }
     g.drawImage(sc.bg, 0, 0);
+    drawActors(g, sc, 'bg', t, env);
     for (const s of amb.smoke || []) { g.globalAlpha = Math.min(0.7, s.life); rect(g, s.x, s.y, s.r, s.r, '#d8dce4'); }
     g.globalAlpha = 1;
     if (amb.rowboat) {
@@ -895,6 +911,7 @@
       rect(g, l.x - 4, y - 1, 9, 2, '#2f7a3a'); rect(g, l.x - 3, y - 2, 7, 1, '#3f9a48'); px(g, l.x, y - 1, '#1f5a2a');
       if (l.flower) { px(g, l.x + 1, y - 3, '#ffffff'); px(g, l.x, y - 3, '#ffb0d0'); px(g, l.x + 2, y - 3, '#ffb0d0'); px(g, l.x + 1, y - 4, '#ffb0d0'); }
     }
+    drawActors(g, sc, 'surface', t, env);
     if (sc.th.amb.frog && sc.lilies.length) {
       const l = sc.lilies[1];
       const y = world.surfY(sc, l.x, t, env) - 3;
@@ -968,10 +985,12 @@
       for (let k = -2; k <= 2; k += 2) for (let i = 2; i < 7; i++) px(g, x + k + Math.round(Math.sin(t * 2 + i + k) * 0.6), y + i, '#e8b0d8');
       g.globalAlpha = 1;
     }
+    drawActors(g, sc, 'under', t, env);
   };
 
-  world.drawAmbientFront = (g, sc, t) => {
+  world.drawAmbientFront = (g, sc, t, env) => {
     const amb = sc.amb;
+    drawActors(g, sc, 'front', t, env);
     for (const d of amb.dragon) {
       const x = Math.round(d.x), y = Math.round(d.y);
       rect(g, x - 2, y, 5, 1, '#2a7ad8'); px(g, x + 2, y, '#1a3a6a');
@@ -1041,6 +1060,7 @@
         g.globalAlpha = 1;
       }
     }
+    drawActors(g, sc, 'sky', t, env);
     // перефарбування світлом ліхтаря (реальні кольори в колі світла)
     if (n > 0.2 && G.game.L && !(G.Q && G.Q.low)) {
       const hl = sc.th.amb.torch ? { x: L.heroX - 21, y: L.feetY - 16 } : { x: G.game.L.heroX - 16, y: L.feetY - 14 };
@@ -1085,6 +1105,7 @@
       g.globalAlpha = 1;
       if (sc.th.amb.sparkles && Math.random() < 0.6) G.fx.sparkle(U.rand(L.fishMinX, W), U.rand(L.waterY + 2, L.waterY + 50), '#6af0ff');
     } else if (sc.th.amb.sparkles && Math.random() < 0.2) G.fx.sparkle(U.rand(L.fishMinX, W), U.rand(L.waterY - 2, L.waterY + 30), '#ffffff');
+    drawActors(g, sc, 'glow', t, env);
     // туман
     if (env.wx === 'fog' && env.k > 0.01) {
       g.globalAlpha = env.k * 0.9;

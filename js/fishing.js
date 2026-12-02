@@ -20,7 +20,32 @@
   const fair = () => game.match && game.match.fair;
   game.rod = () => G.RODS[fair() ? G.FAIR_ROD : SV().rod];
   game.bait = () => G.BAITS[SV().bait];
-  game.hasBait = (id) => fair() || SV().baits.includes(id);
+  game.hasBait = (id) => fair() || id === 'worm' || (SV().bag[id] || 0) > 0;
+  game.baitCount = (id) => (id === 'worm' || fair() ? Infinity : SV().bag[id] || 0);
+  // Витрата наживки: природну з'їдає риба, штучну — губиш при обриві
+  function useBait(why) {
+    if (fair() || game.match) return;
+    const s = SV(), id = s.bait;
+    if (id === 'worm' || !s.bag[id]) return;
+    s.bag[id]--;
+    if (why === 'lost') G.fx.text('Приманку втрачено: ' + G.BAITS[id].name, game.L.heroX, game.L.feetY - 70, { c: '#ff8a7a', size: 1, life: 2 });
+    if (s.bag[id] <= 0) {
+      delete s.bag[id];
+      s.bait = 'worm';
+      G.ui.toast('Скінчилось: ' + G.BAITS[id].name, 'Наживив черв’яка. Докупи в магазині', 'bag');
+    }
+    G.ui.updateHud();
+  }
+  game.useBait = useBait;
+  // Наскільки риба любить цю наживку (улюблена — удвічі частіше) і бонус вудки (нахлист, тролінг)
+  game.baitK = (sp) => {
+    const b = SV().bait;
+    if (fair()) return 1;
+    return (sp.fav.includes(b) ? 2.2 : 1) * ((game.rod().bonus && game.rod().bonus[b]) || 1);
+  };
+  // Скільки витримує вудка: важча риба тягне сильніше, понад удвічі — рве снасть
+  game.overload = (f) => (f && !f.junk ? f.w / game.rod().maxKg : 0);
+  game.rodFor = (w) => G.ROD_LIST.map((id) => G.RODS[id]).filter((r) => r.maxKg >= w).sort((a, b) => a.price - b.price)[0];
   game.boost = (k) => !fair() && SV().boosts[k] > 0;
   game.stats = () => {
     const r = game.rod(), up = fair() ? { line: 1, reel: 1, luck: 0 } : SV().upgrades;
@@ -118,6 +143,7 @@
     game.L = game.sc.L;
     game.fishes = [];
     game.hooked = game.biter = game.lure = game.show = game.F = null;
+    game.gbCloud = game.gbBall = null;
     game.state = 'idle';
     game.rodA = -1.0;
     game.tension = 0;
@@ -145,9 +171,49 @@
     const k = Math.max(0.9, 2.3 - game.stats().luck * 2.2);
     return sp.w[0] + (sp.w[1] - sp.w[0]) * Math.pow(Math.random(), k);
   }
-  function depthY(sp, x) {
-    const top = game.L.waterY + 5, bot = bottomAt(x) - 3;
-    return U.lerp(top, Math.max(top, bot), U.rand(sp.depth[0], sp.depth[1]));
+  /*
+   * Де може плавати риба: усе тіло разом із плавцями — між поверхнею (чи кригою) і дном
+   * по всій довжині. minX — найближче до берега місце, де вона ще поміщається.
+   */
+  const fitCache = new Map();
+  function fishFit(f) {
+    if (f.fit && f.fit.sc === game.sc) return f.fit;
+    const spr = G.sprites.fish(f.sp, f.L, false);
+    const hh = Math.max(2, Math.ceil(spr.height / 2) - 1), hw = Math.max(2, Math.ceil(spr.width / 2) - 1);
+    const key = game.sc.id + '|' + hw + '|' + hh;
+    let fit = fitCache.get(key);
+    if (!fit) {
+      const L = game.L, terr = game.sc.terr;
+      const top = L.waterY + (L.kind === 'ice' ? 3 : 1) + hh;
+      const minBot = new Float32Array(W);
+      for (let x = 0; x < W; x++) {
+        let m = 1e9;
+        for (let k = x - hw; k <= x + hw; k++) m = Math.min(m, terr[U.clamp(k, 0, W - 1)]);
+        minBot[x] = m;
+      }
+      let minX = W - hw;
+      for (let x = Math.max(L.fishMinX, hw); x < W; x++) {
+        let ok = true;
+        for (let k = x; k < Math.min(W, x + 12); k++) if (minBot[k] - 1 - hh < top) { ok = false; break; }
+        if (ok) { minX = x; break; }
+      }
+      fit = { sc: game.sc, hh, hw, top, minBot, minX };
+      fitCache.set(key, fit);
+    }
+    f.fit = fit;
+    return fit;
+  }
+  game.fishFit = fishFit;
+  const fitBot = (fit, x) => Math.max(fit.top, fit.minBot[U.clamp(Math.round(x), 0, W - 1)] - 1 - fit.hh);
+  function containFish(f) {
+    const fit = fishFit(f);
+    if (f.x < fit.minX) f.x = fit.minX;
+    f.y = U.clamp(f.y, fit.top, fitBot(fit, f.x));
+    return fit;
+  }
+  function depthY(f, x) {
+    const fit = fishFit(f);
+    return U.lerp(fit.top, fitBot(fit, Math.max(x, fit.minX)), U.rand(f.sp.depth[0], f.sp.depth[1]));
   }
   function spawnFish(initial, sp, opts = {}) {
     const loc = game.loc, L = game.L;
@@ -161,17 +227,19 @@
     }
     const w = opts.w || rollWeight(sp);
     const len = G.sprites.fishLen(sp, w);
-    let x;
-    if (opts.x != null) x = opts.x;
-    else if (initial) x = U.rand(L.fishMinX + 20, W - 10);
-    else x = U.chance(0.7) ? W + len : U.rand(L.fishMinX + 30, W - 20);
     const spd = 6 + 6 * sp.speed;
-    const f = {
-      sp, w, L: len, x, y: opts.y != null ? opts.y : depthY(sp, Math.min(W - 1, x)),
-      vx: (x > W ? -1 : U.chance(0.5) ? 1 : -1) * spd * U.rand(0.7, 1.2), spd,
-      state: opts.state || 'wander', cd: 0, t: U.rand(0, 10), life: sp.boss ? 50 : U.rand(35, 70),
-      alpha: initial || x > W ? 1 : 0, face: 1, boss: !!sp.boss, hoverT: 0
-    };
+    const f = { sp, w, L: len, x: 0, y: 0, spd, state: opts.state || 'wander', cd: 0, t: U.rand(0, 10), life: sp.boss ? 50 : U.rand(35, 70), face: 1, boss: !!sp.boss, hoverT: 0 };
+    const fit = fishFit(f);
+    const minX = Math.max(fit.minX, L.fishMinX + 20);
+    let x;
+    if (opts.x != null) x = Math.max(opts.x, fit.minX);
+    else if (initial) x = U.rand(Math.min(minX, W - 10), W - 10);
+    else x = U.chance(0.7) ? W + len : U.rand(Math.min(minX + 10, W - 20), W - 20);
+    f.x = x;
+    f.y = opts.y != null ? opts.y : depthY(f, Math.min(W - 1, x));
+    f.vx = (x > W ? -1 : U.chance(0.5) ? 1 : -1) * spd * U.rand(0.7, 1.2);
+    f.alpha = initial || x > W ? 1 : 0;
+    containFish(f);
     f.ty = f.y;
     f.face = f.vx >= 0 ? 1 : -1;
     game.fishes.push(f);
@@ -201,13 +269,17 @@
       case 'wander': {
         f.life -= dt;
         f.x += f.vx * dt;
-        if (Math.random() < dt * 0.25) f.ty = depthY(f.sp, U.clamp(f.x, 0, W - 1));
+        if (Math.random() < dt * 0.25) f.ty = depthY(f, U.clamp(f.x, 0, W - 1));
         f.y += (f.ty - f.y) * dt * 0.7 + Math.sin(f.t * 2.2) * 0.04;
+        // до берега не підпливає ближче, ніж дозволяє глибина (навіть коли вже «йде геть»)
+        if (f.x < fishFit(f).minX + 2) f.vx = Math.abs(f.vx);
+        // прикормка: «своя» риба повертає до хмарки
+        const cl = game.gbCloud;
+        if (cl && f.life > 0 && gbMatch(f.sp, cl.kind) && Math.abs(f.x - cl.x) > 16 && Math.random() < dt * 0.8) f.vx = Math.sign(cl.x - f.x) * Math.abs(f.vx);
         if (f.life > 0) {
-          if (f.x < L.fishMinX + f.L / 2) f.vx = Math.abs(f.vx);
           if (f.x > W - f.L / 2 && f.alpha >= 1 && f.x < W + 4) f.vx = -Math.abs(f.vx);
           if (Math.random() < dt * 0.12) f.vx = -f.vx;
-        }
+        } else f.vx = Math.abs(f.vx); // пора йти — пливе у відкриту воду, за край екрана
         if (f.x > W + 40 || f.x < -40) f.dead = true;
         if (lp && f.cd <= 0 && !game.biter && !G.mini.active && f.sp.baits.includes(bait.id)) {
           const d = U.dist(f.x, f.y, lp[0], lp[1]);
@@ -217,9 +289,11 @@
           else R *= 1 + Math.min(game.waitT, 8) / 8;
           if (game.frenzy()) R *= 1.5;
           if (f.boss) R *= 1.2;
+          const bk = game.baitK(f.sp), gk = gbK(f);
+          R *= bk > 1 ? 1.3 : 1;
           if (d < R) {
             const rf = [0, 1, 0.8, 0.55, 0.45, 0.6][f.sp.r];
-            const p = 0.9 * rf * (game.frenzy() ? 2 : 1) * game.activity(f.sp) * (game.boost('bite') ? 1.7 : 1);
+            const p = 0.9 * rf * (game.frenzy() ? 2 : 1) * game.activity(f.sp) * (game.boost('bite') ? 1.7 : 1) * bk * gk;
             if (Math.random() < p * dt) f.state = 'approach';
           }
         }
@@ -232,7 +306,9 @@
         f.x += (dx / d) * sp * dt;
         f.y += (dy / d) * sp * dt;
         if (Math.abs(dx) > 0.5) f.face = dx > 0 ? 1 : -1;
-        if (d < 3) arrive(f);
+        // мілко: велика риба зупиняється там, де ще поміщається, і тягнеться до наживки звідти
+        const stuck = f.x <= fishFit(f).minX + 0.5 && Math.abs(f.x + f.face * f.L * 0.45 - lp[0]) < f.L * 0.6;
+        if (d < 3 || (stuck && Math.abs(dy) < 4)) arrive(f);
         break;
       }
       case 'hover': {
@@ -279,8 +355,7 @@
         break;
       }
     }
-    const top = L.waterY + 4, bot = bottomAt(f.x) - 2 - Math.floor(f.L * (f.sp.shape ? f.sp.shape.h : 0.5) * 0.4);
-    f.y = U.clamp(f.y, top, Math.max(top, bot));
+    if (!f.junk) containFish(f);
     if (f.state === 'wander' || f.state === 'flee') f.face = f.vx >= 0 ? 1 : -1;
     if (f.boss && Math.random() < dt * 3) G.fx.sparkle(f.x + U.rand(-f.L / 2, f.L / 2), f.y + U.rand(-4, 4), f.sp.golden ? '#ffd23f' : '#e8c8ff');
     if (Math.random() < dt * 0.15) G.fx.bubble(f.x + f.face * f.L * 0.5, f.y - 1);
@@ -324,8 +399,8 @@
     f.state = 'flee';
     f.fleeT = 2;
     f.vx = f.spd;
-    f.ty = depthY(f.sp, f.x);
-    if (game.lure && game.lure.mode === 'float') { say("Риба з'їла наживку! Закидай ще."); endCast(); }
+    f.ty = depthY(f, f.x);
+    if (game.lure && game.lure.mode === 'float') { say("Риба з'їла наживку! Закидай ще."); if (game.bait().type === 'bait') useBait('eaten'); endCast(); }
     else say('Не встиг підсікти!');
   }
   function spook(f) {
@@ -333,7 +408,7 @@
     f.state = 'flee';
     f.fleeT = 2.5;
     f.vx = f.spd;
-    f.ty = depthY(f.sp, f.x);
+    f.ty = depthY(f, f.x);
     if (game.lure) game.lure.dip = 0;
     say('Зарано! Чекай, поки поплавок пірне.', true);
   }
@@ -428,6 +503,9 @@
     G.fx.shake(f.boss ? 3 : 1.5, 0.25);
     G.fx.text(auto ? 'ХАП!' : 'ПІДСІЧКА!', game.L.heroX + 12, game.L.feetY - 54, { c: '#ffd23f', size: 2 });
     SV().tut.bite++;
+    f.bait = SV().bait;
+    if (!f.junk && game.bait().type === 'bait') useBait('eaten');
+    if (game.overload(f) > 1.4) call('ЗАВАЖКА ДЛЯ ЦІЄЇ ВУДКИ!', '#ff6a5a', 2);
     for (const o of game.fishes) if (U.dist(o.x, o.y, f.x, f.y) < 40 && o.state !== 'wander') { o.state = 'flee'; o.fleeT = 2; o.vx = o.spd; o.ty = o.y; }
   }
 
@@ -482,6 +560,9 @@
     else if (f.mode === 'jump') pull = sp.str * f.size * 0.5;
     else pull = sp.str * f.size * 0.2 * tired;
     if (Fs.snag) pull = Math.max(pull, sp.str * 0.7);
+    // вудка не розрахована на таку вагу — риба тягне сильніше
+    const over = game.overload(f);
+    if (over > 1) pull *= Math.min(4, 1 + (over - 1) * 0.7);
     const ratio = pull / st.power;
     const airborne = f.mode === 'jump' && f.jump.phase === 'air';
     // куди «хоче» стрілка
@@ -528,8 +609,8 @@
       f.x += vx * dt;
       f.y += vy * dt;
       if (Math.abs(vx) > 1) f.face = vx > 0 ? 1 : -1;
-      const top = L.waterY + 3, bot = bottomAt(f.x) - 2;
-      f.y = U.clamp(f.y, top, Math.max(top, bot));
+      if (!f.junk) containFish(f);
+      else f.y = U.clamp(f.y, L.waterY + 3, Math.max(L.waterY + 3, bottomAt(f.x) - 2));
       f.x = U.clamp(f.x, L.fishMinX, W - 2);
     }
     if (hold) {
@@ -544,6 +625,8 @@
     if (Math.random() < dt * 4) G.fx.bubble(f.x, f.y - 2);
     // волосінь зношується в червоній зоні
     const lineK = 1 + 0.15 * (fair() ? 1 : SV().upgrades.line);
+    // удвічі важча за межу вудки — снасть тріщить навіть без ривків
+    if (over > 2) { Fs.line -= dt * 0.1 * (over - 2) / lineK; if (Fs.line <= 0) return lose('break'); }
     if (T > 0.82) {
       Fs.line -= (dt * (0.55 + (T - 0.82) * 3) * game.diff().wear) / lineK;
       Fs.warnT -= dt;
@@ -569,7 +652,9 @@
     }
     if (D > st.line) return lose('line');
     Fs.netCD -= dt;
-    if (D < 16 && f.mode !== 'jump' && !Fs.snag && Fs.netCD <= 0) startNet(f);
+    // підсак: риба біля берега (велика — там, де ще поміщається на мілині)
+    const nearShore = D < 16 || (!f.junk && f.x <= fishFit(f).minX + 6 && f.y <= fishFit(f).top + 8);
+    if (nearShore && f.mode !== 'jump' && !Fs.snag && Fs.netCD <= 0) startNet(f);
     SV().tut.fight += dt;
   }
 
@@ -589,9 +674,10 @@
     const f = game.hooked, Fs = game.F, n = Fs.net, L = game.L;
     const [ax] = anchor();
     n.t += dt;
-    // риба б'ється біля поверхні
-    f.x += (ax + 9 - f.x) * dt * 4;
-    f.y += (L.waterY + 3 - f.y) * dt * 4;
+    // риба б'ється біля поверхні (але не на суші)
+    const fit = f.junk ? null : fishFit(f);
+    f.x += (Math.max(ax + 9, fit ? fit.minX : 0) - f.x) * dt * 4;
+    f.y += ((fit ? fit.top : L.waterY + 3) - f.y) * dt * 4;
     f.face = Math.sin(f.t * 9) > 0 ? 1 : -1;
     Fs.T = game.tension = 0.45 + Math.sin(f.t * 13) * 0.06;
     if (Math.random() < dt * 5) G.fx.splash(f.x, L.waterY, 2);
@@ -635,7 +721,14 @@
     game.streak = 0;
     const msgs = { break: 'Волосінь порвалась!', slack: 'Риба зірвалась з гачка!', line: 'Риба забрала всю волосінь!', snag: 'Риба заплуталась у траві!', net: 'Риба вислизнула з підсаку!' };
     const tips = { break: 'Червона зона рве волосінь — відпускай вчасно', slack: 'Слабкий натяг — гачок вилітає. Тримай стрілку в зеленому', line: 'Підтягуй рибу, коли вона відпочиває', snag: 'Коли риба тікає на дно — тримай натяг!', net: 'Тисни, коли біла риска в зеленому' };
-    G.fx.banner(msgs[why], { sub: tips[why], c: '#ff8a7a', life: 2.6 });
+    let tip = tips[why];
+    const over = f && !f.junk ? f.w / game.rod().maxKg : 0;
+    if (over > 1.3 && (why === 'break' || why === 'line')) {
+      const need = game.rodFor(f.w);
+      tip = 'Риба ~' + U.fmtW(f.w) + ', а вудка тримає до ' + game.rod().maxKg + ' кг' + (need ? '. Потрібна вудка: ' + need.name : '');
+    }
+    if (game.bait().type === 'lure' && (why === 'break' || why === 'snag' || why === 'line')) useBait('lost');
+    G.fx.banner(msgs[why], { sub: tip, c: '#ff8a7a', life: 3 });
     G.audio.play(why === 'break' ? 'snap' : 'lose');
     G.vib(200);
     G.fx.shake(2, 0.3);
@@ -682,8 +775,13 @@
       junk: false, sp, w, cm: G.sprites.fishCm(sp, w),
       value: Math.round(sp.price * (0.6 + 0.8 * frac) * (game.frenzy() ? 2 : 1) * (game.boost('coins') ? 2 : 1) * streakK * (game.show && game.show.perfect ? 1.1 : 1)),
       xp: Math.round(sp.xp * (0.8 + 0.6 * frac)),
-      isNew: !prev, isRecord: !!prev && w > prev.best, streak: game.streak
+      isNew: !prev, isRecord: !!prev && w > prev.best, streak: game.streak,
+      fav: !game.match && f.bait && sp.fav.includes(f.bait), protect: !!sp.protect
     };
+    if (rec.fav) s.stats.favCatch++;
+    if (w >= 100) s.stats.giants++;
+    // охоронювані види не продаються: за відпущену рибу — премія від екологів
+    if (rec.protect) rec.value = Math.round(sp.price * (0.4 + 0.3 * frac) * streakK);
     s.album[sp.id] = { n: (prev ? prev.n : 0) + 1, best: Math.max(prev ? prev.best : 0, w), cm: Math.max(prev ? prev.cm : 0, rec.cm) };
     s.stats.caught++;
     s.stats.maxW = Math.max(s.stats.maxW, w);
@@ -711,10 +809,11 @@
     if (rec.junk) {
       if (rec.value) addCoins(rec.value);
       addXp(rec.xp);
-    } else if (choice === 'release') {
+    } else if (choice === 'release' || rec.protect) {
       addXp(rec.xp * 2);
-      addCoins(Math.round(rec.value * 0.25));
+      addCoins(rec.protect ? rec.value : Math.round(rec.value * 0.25));
       s.stats.released++;
+      if (rec.protect) { s.stats.protected++; G.fx.text('Премія за охорону природи', L.heroX, L.feetY - 70, { c: '#63d471', size: 1, life: 2.4 }); }
       progressContracts(rec, 'release');
       G.fx.hearts(L.anchorX, L.waterY - 4, 10);
       G.fx.splash(L.anchorX + 6, L.waterY, 8);
@@ -874,6 +973,83 @@
     return true;
   };
 
+  /* ---------- прикормка ---------- */
+  // Солодка — для мирної риби (рослинні й природні наживки), чам — для морських хижаків
+  const SEA_THEMES = ['sea', 'fjord', 'ocean', 'lagoon'];
+  function gbMatch(sp, kind) {
+    const cats = G.GROUNDBAIT[kind].for;
+    return sp.fav.concat(sp.baits.slice(0, 2)).some((b) => G.BAITS[b] && cats.includes(G.BAITS[b].cat));
+  }
+  function gbK(f) {
+    const cl = game.gbCloud;
+    if (!cl || cl.land > 0 || !gbMatch(f.sp, cl.kind)) return 1;
+    return Math.abs(f.x - cl.x) < 60 ? 1.8 : 1.15;
+  }
+  game.gbKind = () => {
+    const s = SV(), sea = SEA_THEMES.includes(game.loc.theme);
+    const pref = sea ? 'chum' : 'sweet', alt = sea ? 'sweet' : 'chum';
+    return s.gb[pref] > 0 ? pref : s.gb[alt] > 0 ? alt : null;
+  };
+  game.throwGb = () => {
+    const s = SV(), kind = game.gbKind();
+    if (!kind || game.match || game.gbBall || !(game.state === 'idle' || game.state === 'wait')) return false;
+    s.gb[kind]--;
+    s.stats.groundbait++;
+    const L = game.L;
+    const x = game.lure ? game.lure.x : isIce() ? L.holeX : game.castTarget(0.55);
+    game.gbBall = { x0: L.heroX + 6, y0: L.feetY - 30, x, t: 0, dur: isIce() ? 0.35 : 0.7, kind };
+    G.audio.play('swish');
+    G.save.write();
+    G.ui.updateHud();
+    return true;
+  };
+  function updateGb(dt) {
+    const b = game.gbBall, L = game.L;
+    if (b) {
+      b.t += dt;
+      if (b.t >= b.dur) {
+        game.gbBall = null;
+        G.fx.splash(b.x, isIce() ? L.feetY + 2 : L.waterY, 7);
+        G.audio.play('plop');
+        game.gbCloud = { x: b.x, t: 60, kind: b.kind, land: 0, parts: [] };
+        G.fx.text(G.GROUNDBAIT[b.kind].name + ': риба збирається!', L.heroX + 10, L.feetY - 62, { c: '#ffd86a', size: 1, life: 2.2 });
+        game.checkAch();
+        for (let i = 0; i < 3; i++) {
+          const pool = game.loc.fish.filter((id) => gbMatch(G.FISH[id], b.kind));
+          if (pool.length) spawnFish(false, G.FISH[U.pick(pool)]);
+        }
+      }
+    }
+    const c = game.gbCloud;
+    if (c) {
+      c.t -= dt;
+      if (Math.random() < dt * 14 && c.t > 3) c.parts.push({ x: c.x + U.rand(-8, 8), y: L.waterY + 2, vy: U.rand(4, 10), vx: U.rand(-2, 2) + game.wx.wind * 2, life: U.rand(3, 6) });
+      for (let i = c.parts.length - 1; i >= 0; i--) {
+        const p = c.parts[i];
+        p.life -= dt; p.y += p.vy * dt; p.x += p.vx * dt;
+        if (p.life <= 0 || p.y > bottomAt(p.x) - 1) c.parts.splice(i, 1);
+      }
+      if (c.t <= 0) game.gbCloud = null;
+    }
+  }
+  game.drawGb = (g) => {
+    const c = game.gbCloud;
+    if (c) {
+      g.globalAlpha = Math.min(1, c.t / 4) * 0.85;
+      for (const p of c.parts) { g.fillStyle = c.kind === 'chum' ? '#c87a6a' : '#c8a060'; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
+      g.globalAlpha = 1;
+    }
+  };
+  game.drawGbBall = (g) => {
+    const b = game.gbBall;
+    if (!b) return;
+    const k = Math.min(1, b.t / b.dur), L = game.L;
+    const x = U.lerp(b.x0, b.x, k), y = U.lerp(b.y0, isIce() ? L.feetY : L.waterY, k) - Math.sin(k * Math.PI) * (isIce() ? 6 : 26);
+    g.fillStyle = b.kind === 'chum' ? '#a85a4a' : '#b8903a';
+    g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+    g.fillStyle = '#ffffff'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 1, 1);
+  };
+
   /* ---------- події: жор і боси ---------- */
   function updateEvents(dt) {
     const ev = game.ev, loc = game.loc;
@@ -906,7 +1082,7 @@
         }
       }
     }
-    const target = (game.frenzy() ? 11 : 6) + (game.wx.type === 'rain' || game.wx.type === 'storm' ? 1 : 0);
+    const target = (game.frenzy() ? 11 : 6) + (game.wx.type === 'rain' || game.wx.type === 'storm' ? 1 : 0) + (game.gbCloud ? 3 : 0);
     const alive = game.fishes.filter((f) => !f.dead).length;
     if (alive < target && Math.random() < dt * 0.6) spawnFish(false);
   }
@@ -928,6 +1104,7 @@
     game.saveT += dt;
     if (game.saveT > 10) { game.saveT = 0; G.save.write(); }
     updateEvents(dt);
+    updateGb(dt);
     for (const f of game.fishes) updateFish(f, dt);
     for (let i = game.fishes.length - 1; i >= 0; i--) if (game.fishes[i].dead) game.fishes.splice(i, 1);
 
@@ -981,7 +1158,7 @@
             const rec = sh.rec;
             G.fx.text(rec.sp.name + (rec.junk ? '' : ' · ' + U.fmtW(rec.w)), L.heroX + 6, L.feetY - 62, { c: rec.junk ? '#cfd8e0' : G.RARITY[rec.sp.r].color, size: 1, life: 1.8 });
             if (rec.letter) G.ui.toast('Записка в пляшці', rec.letter, 'bottle');
-            game.resolveTrophy(rec, 'sell');
+            game.resolveTrophy(rec, rec.protect ? 'release' : 'sell');
           } else game.wantPhoto = sh.rec;
         }
         break;
@@ -1063,7 +1240,7 @@
       game.quietT = 0;
       let sp;
       if (firstEver) sp = G.FISH.okun;
-      else sp = G.FISH[U.weighted(comp.filter((id) => !G.FISH[id].boss), (id) => G.RARITY[G.FISH[id].r].spawn * game.activity(G.FISH[id])) || comp[0]];
+      else sp = G.FISH[U.weighted(comp.filter((id) => !G.FISH[id].boss), (id) => G.RARITY[G.FISH[id].r].spawn * game.activity(G.FISH[id]) * game.baitK(G.FISH[id])) || comp[0]];
       if (sp && !sp.boss) {
         const fromX = lp[0] + 70 > W ? W + 20 : lp[0] + 70;
         const f = spawnFish(false, sp, { x: fromX, y: lp[1], w: firstEver ? U.rand(0.32, 0.5) : undefined });
@@ -1270,6 +1447,20 @@
       case 'twister': g.fillStyle = '#5cd65c'; g.fillRect(x - 1, y, 3, 2); px(g, x + 2 + (Math.sin(t * 20) > 0 ? 1 : 0), y + 1, '#3a9a3a'); px(g, x - 2, y, '#c8d0dc'); break;
       case 'spoon': g.fillStyle = Math.sin(t * 18) > 0 ? '#ffffff' : '#a8b4c4'; g.fillRect(x - 1, y - 1, 2, 3); px(g, x, y + 2, '#ff3b3b'); break;
       case 'wobbler': g.fillStyle = '#ffd23f'; g.fillRect(x - 2, y - 1, 4, 2); g.fillStyle = '#5cd65c'; g.fillRect(x, y - 1, 2, 2); px(g, x - 2, y - 1, '#121212'); break;
+      case 'vertushka': px(g, x, y, '#c8d0dc'); px(g, x + 1, y, '#c8d0dc'); px(g, x - 1 + (Math.sin(t * 30) > 0 ? 0 : 1), y - 1, Math.sin(t * 30) > 0 ? '#ffffff' : '#ffd23f'); px(g, x - 1, y, '#e8483b'); break;
+      case 'vibro': g.fillStyle = '#ff9a3a'; g.fillRect(x - 1, y, 3, 1); px(g, x - 2, y + (Math.sin(t * 22) > 0 ? 0 : 1), '#c85a1a'); px(g, x + 1, y - 1, '#c8c8d0'); px(g, x + 2, y, '#c8c8d0'); break;
+      case 'mushka': px(g, x, y, '#8a5a2a'); px(g, x - 1, y - 1, '#ffb03a'); px(g, x - 1, y + 1, '#ffb03a'); px(g, x + 1, y, '#3a2a1a'); break;
+      case 'popper': g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 1, 4, 2); px(g, x + 2, y - 1, '#e8483b'); px(g, x + 2, y, '#e8483b'); break;
+      case 'zhabka': g.fillStyle = '#4aa84a'; g.fillRect(x - 1, y - 1, 3, 2); px(g, x - 1, y - 2, '#e8f08a'); px(g, x + 1, y - 2, '#e8f08a'); px(g, x - 2, y + (Math.sin(t * 16) > 0 ? 0 : 1), '#3a8a3a'); break;
+      case 'pilker': g.fillStyle = '#d8dce4'; g.fillRect(x - 1, y - 2, 2, 4); px(g, x, y + 2, '#e8483b'); px(g, x - 1, y - 2, '#ffffff'); break;
+      case 'troll': g.fillStyle = '#3ab0ff'; g.fillRect(x - 1, y - 1, 3, 2); for (let i = 0; i < 3; i++) px(g, x - 2 - i, y - 1 + i + (Math.sin(t * 20 + i) > 0 ? 0 : 1) - 1, '#ff4dd2'); break;
+      case 'zhyvets': case 'sardina': case 'trophy': {
+        const n = b === 'trophy' ? 5 : b === 'sardina' ? 4 : 3, c = G.BAITS[b].col;
+        g.fillStyle = c[0]; g.fillRect(x - n + 2, y, n, 1); px(g, x - n + 1, y + (Math.sin(t * 12) > 0 ? 0 : 1) - (b === 'zhyvets' ? 0 : 1), c[1]); px(g, x + 1, y, '#121212'); break;
+      }
+      case 'ikra': px(g, x, y, '#ff5a2a'); px(g, x + 1, y, '#ff9a3a'); px(g, x, y + 1, '#ff9a3a'); break;
+      case 'boili': px(g, x, y, '#d8a040'); px(g, x + 1, y, '#b07a20'); px(g, x, y + 1, '#b07a20'); px(g, x + 1, y + 1, '#d8a040'); break;
+      default: { const c = (G.BAITS[b] && G.BAITS[b].col) || ['#ff8a9a', '#e86a7a']; px(g, x, y, c[0]); px(g, x + 1, y, c[1]); px(g, x, y + 1, c[1]); }
     }
     if (flying && Math.random() < 0.3) G.fx.sparkle(x, y, '#ffffff');
   }

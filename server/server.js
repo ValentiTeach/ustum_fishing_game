@@ -219,7 +219,7 @@ function sanitizePatch(c, p) {
   if ('st' in p) out.st = ['lobby', 'play', 'done'].includes(p.st) ? p.st : 'lobby';
   if ('mid' in p) out.mid = clean(p.mid, 12);
   if ('last' in p) out.last = GD.FISH[p.last] ? p.last : null;
-  if ('lw' in p) out.lw = int(p.lw, 0, 1e6);
+  if ('lw' in p) out.lw = int(p.lw, 0, 2e6);
   if ('re' in p) {
     // швидкі реакції: лише заготовлені фрази й не частіше ніж раз на 1,2 с
     const now = Date.now();
@@ -239,7 +239,7 @@ function sanitizePatch(c, p) {
       out.m.at = c.p.m && c.p.m.id === out.m.id && c.p.m.at ? c.p.m.at : isFinite(at) && Math.abs(at - want) < 3000 ? Math.round(at) : want;
     }
   }
-  if ('sc' in p) out.sc = p.sc && typeof p.sc === 'object' ? { n: int(p.sc.n, 0, 999), g: int(p.sc.g, 0, 1e7), b: int(p.sc.b, 0, 1e6) } : { n: 0, g: 0, b: 0 };
+  if ('sc' in p) out.sc = p.sc && typeof p.sc === 'object' ? { n: int(p.sc.n, 0, 999), g: int(p.sc.g, 0, 1e8), b: int(p.sc.b, 0, 2e6) } : { n: 0, g: 0, b: 0 };
   return out;
 }
 // Серверна перевірка рахунку: темп, межі ваги, монотонність

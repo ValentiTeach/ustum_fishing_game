@@ -75,7 +75,7 @@
     if (!game.paused) game.update(dt);
     if (G.music) G.music.auto(game);
     if (game.state === 'title') {
-      for (const f of game.fishes) { f.x += f.vx * dt; if (f.x < game.L.fishMinX + 6 || f.x > W - 6) f.vx = -f.vx; f.face = f.vx >= 0 ? 1 : -1; }
+      for (const f of game.fishes) { const mx = game.fishFit(f).minX; f.x += f.vx * dt; if (f.x < mx) f.vx = Math.abs(f.vx); if (f.x > W - 6) f.vx = -Math.abs(f.vx); f.face = f.vx >= 0 ? 1 : -1; }
     }
     if (!G.ui.pauseOpen) {
       if (game.sc && game.env) G.world.update(game.sc, dt, game.t, game.env);
@@ -98,6 +98,7 @@
     g.translate(ox, oy);
     G.world.drawSky(g, sc, t, env);
     G.world.drawBack(g, sc, t, env);
+    game.drawGb(g);
     game.drawFishes(g);
     G.world.drawUnderLife(g, sc, t, env);
     G.fx.drawParts(g);
@@ -108,6 +109,7 @@
     game.drawHero(g);
     if (game.state !== 'title') game.drawTackle(g);
     game.drawAirFish(g);
+    game.drawGbBall(g);
     game.drawCatch(g);
     if (G.mini && G.mini.active) G.mini.drawOver(g);
     G.world.drawAmbientFront(g, sc, t, env);
@@ -220,7 +222,9 @@
     if (mini) G.mini.drawHUD(g, text, box, bar);
     for (const t of fx.texts) {
       g.globalAlpha = Math.min(1, t.life / 0.4);
-      text(t.str, t.x, t.y, sz(t.size), t.c);
+      // напис не виходить за краї екрана
+      const hw = (F.measure(t.str) * sz(t.size)) / 2 + 2;
+      text(t.str, U.clamp(t.x, hw, W - hw), t.y, sz(t.size), t.c);
       g.globalAlpha = 1;
     }
     for (const b of fx.banners) {

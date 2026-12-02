@@ -185,7 +185,7 @@
   /* ================= РИБИ ================= */
   S.fishLen = (sp, w) => {
     const mul = (sp.lenMul || (sp.shape && sp.shape.lenMul) || 1);
-    return Math.round(U.clamp((7 + 10 * Math.cbrt(w)) * mul, 7, 56));
+    return Math.round(U.clamp((7 + 10 * Math.cbrt(w)) * mul, 7, sp.giant ? 78 : 56));
   };
   S.fishCm = (sp, w) => Math.round((sp.lenK || 42) * Math.cbrt(w));
 
@@ -249,14 +249,17 @@
     L = Math.max(7, L);
     const H = Math.max(3, Math.round(L * sh.h));
     const dorsal = sh.dorsal != null ? sh.dorsal : 0.22;
-    const finTop = Math.ceil(H * Math.max(dorsal, kind === 'shark' ? 0.75 : 0)) + (sh.crown ? 5 : 2);
+    const wingUp = sh.wings ? Math.ceil(L * 0.28) : 0;
+    const finTop = Math.max(Math.ceil(H * Math.max(dorsal, kind === 'shark' ? 0.75 : 0)) + (sh.crown ? 5 : 2), wingUp - Math.floor(H / 2) + 2);
     const sturg = kind === 'sturgeon';
     const finBot = Math.ceil(H * Math.max(0.4, sh.anal || 0)) + 2;
     const pad = 2;
     const tailFrac = kind === 'eel' ? 0.03 : sh.tail != null ? sh.tail : 0.2;
     const tailLen = Math.max(2, Math.round(L * tailFrac));
     const tailExtra = Math.max(0, Math.round((H / 2) * ((sh.tailSpread || 0.95) - 1)));
-    const cw = L + pad * 2;
+    // спис марліна, «хобот», гачкувата щелепа виходять за довжину тіла
+    const ext = (sh.bill ? Math.round(L * sh.bill) : 0) + (sh.trunk ? 3 : 0) + (sh.hookJaw ? 1 : 0);
+    const cw = L + pad * 2 + ext;
     const ch = H + finTop + finBot + pad * 2 + tailExtra * 2;
     const buf = new Array(cw * ch).fill(null);
     const cy = pad + finTop + tailExtra + Math.floor(H / 2);
@@ -341,7 +344,7 @@
           const k = (u - a) / (b - a);
           const n = Math.round(H * hh * (1 - k * 0.6));
           const bot = Math.round(cy + halfAt[i]);
-          for (let j = 1; j <= n; j++) set(x0 + i - Math.round(j * 0.5), bot + j, j === n ? U.shade(finC, -0.15) : finC);
+          for (let j = 1; j <= n; j++) set(x0 + i - Math.round(j * 0.5), bot + j, j === n ? sh.finEdge || U.shade(finC, -0.15) : finC);
         }
       }
     }
@@ -378,6 +381,11 @@
             c = sp2.color === 'multi' ? MULTI[Math.floor(U.hash(x, y, 99) * MULTI.length)] : sp2.color;
           }
         }
+        if (sh.headColor && u > 0.8 && v < 0.55) c = dith && u < 0.83 ? c : sh.headColor;
+        if (sh.rearColor && u < 0.42 && v > -0.75 && U.hash(x, y, 41) < (0.42 - u) / 0.3) c = sh.rearColor;
+        if (sh.hlines && u > 0.08 && u < 0.84 && (Math.abs(v + 0.4) < 0.09 || Math.abs(v + 0.05) < 0.09 || Math.abs(v - 0.3) < 0.08)) c = sh.hlines;
+        if (sh.blotch && Math.hypot((u - 0.68) * bodyLen, v * half) < Math.max(1, H * 0.12)) c = sh.blotch;
+        if (sh.ocelli && v > 0.35 && v < 0.75 && u < 0.62 && u > 0.08 && Math.round(u * bodyLen) % 5 === 0) c = '#1a1a1a';
         if (sh.scales && v > -0.5 && v < 0.45) {
           const per = sh.bigScales ? 4 : 3;
           if ((x + ((Math.floor(y / 2)) & 1) * 2) % per === 0 && (y & 1) === 0) c = U.shade(c, sh.bigScales ? -0.16 : -0.1);
@@ -389,6 +397,22 @@
           for (const gu of [0.7, 0.74, 0.78]) if (Math.abs(u - gu) < 0.5 / bodyLen && Math.abs(v) < 0.5) c = U.shade(c, -0.3);
         } else if (kind !== 'eel' && kind !== 'flat' && Math.abs(u - 0.74) < 0.55 / bodyLen && Math.abs(v) < 0.62) c = U.shade(c, -0.25);
         set(x, y, c);
+      }
+    }
+    // --- «павине око» біля хвоста
+    if (sh.ocellus) {
+      const ox = x0 + Math.max(1, Math.round(bodyLen * 0.05)), r = Math.max(1, Math.round(H * 0.16));
+      for (let yy = -r - 1; yy <= r + 1; yy++) for (let xx = -r - 1; xx <= r + 1; xx++) {
+        const d = Math.hypot(xx, yy);
+        if (d <= r) set(ox + xx, cy + yy, '#1a1a1a'); else if (d <= r + 1.1) set(ox + xx, cy + yy, '#ff8a2a');
+      }
+    }
+    // --- «крила» летючої риби (великі грудні плавці)
+    if (sh.wings) {
+      const ip = Math.round(bodyLen * 0.7), wl = Math.round(bodyLen * 0.55);
+      for (let j = 0; j < wl; j++) {
+        const up = Math.round(j * 0.5) + 1;
+        for (let k = 0; k <= up; k++) set(x0 + ip - j, cy - 1 - k, k === up ? U.shade(finC, 0.35) : (j + k) % 3 ? finC : U.shade(finC, 0.2));
       }
     }
     // --- кістяні щитки й вусики осетрових
@@ -430,9 +454,22 @@
     }
     // --- рот
     const nose = x0 + bodyLen - 1;
-    const my = Math.round(cy + halfAt[bodyLen - 1] * 0.2 + (kind === 'shark' ? 1 : 0));
+    const my = sh.upMouth ? Math.round(cy - halfAt[bodyLen - 1] * 0.5) : Math.round(cy + halfAt[bodyLen - 1] * 0.2 + (kind === 'shark' ? 1 : 0));
     set(nose, my, U.shade(back, -0.4));
     if (L >= 30) set(nose - 1, my, U.shade(back, -0.4));
+    if (sh.upMouth) { set(nose, my - 1, U.shade(back, -0.2)); set(nose - 1, my + 1, U.shade(back, -0.4)); }
+    // --- зуби хижаків
+    if (sh.teeth && L >= 14) for (let k = 1; k <= Math.max(2, Math.round(L / 14)); k++) { set(nose - k * 2 + 1, my - 1, '#ffffff'); set(nose - k * 2, my + 1, '#f4f4ec'); }
+    // --- спис марліна
+    if (sh.bill) {
+      const bl = Math.round(L * sh.bill), by = Math.round(cy - halfAt[bodyLen - 1] * 0.15);
+      for (let k = 1; k <= bl; k++) { set(nose + k, by, k < bl - 1 ? U.shade(back, -0.1) : U.shade(back, 0.2)); if (k < bl * 0.4) set(nose + k, by + 1, U.shade(back, 0.15)); }
+      set(nose + 1, my + 1, U.shade(back, -0.4));
+    }
+    // --- «хобот» риби-слона
+    if (sh.trunk) { const tc = U.shade(back, 0.1); set(nose + 1, my, tc); set(nose + 2, my + 1, tc); set(nose + 3, my + 2, tc); set(nose + 3, my + 3, U.shade(tc, -0.2)); }
+    // --- гачкувата щелепа лосося на нересті
+    if (sh.hookJaw) { set(nose + 1, my - 1, U.shade(sh.headColor || back, -0.2)); set(nose + 1, my, U.shade(sh.headColor || back, -0.3)); set(nose, my + 1, '#f0e0d0'); }
     // --- вуса
     if (sh.whiskers) {
       const wl = sh.whiskers === 'long' ? Math.round(L * 0.28) : sh.whiskers === 'one' ? 3 : 3;
@@ -568,6 +605,33 @@
     flag: [['oo........', 'oRRRRRoo..', 'oRWWRRRRo.', 'oRRWRRRRo.', 'oRRRRRRoo.', 'oRRoooo...', 'oo........', 'oo........', 'oo........', 'oo........']],
     list: [['.oooooooo.', 'oPPPPPPPPo', 'oPKKKKKPPo', 'oPPPPPPPPo', 'oPKKKKPPPo', 'oPPPPPPPPo', 'oPKKKKKKPo', 'oPPPPPPPPo', 'oPPPPPPPPo', '.oooooooo.'], { K: '#6a5a4a' }],
     hanger: [['....oo....', '...o..o...', '......o...', '.....o....', '....o.....', '...oWWo...', '..oWWWWo..', '.oWWWWWWo.', 'oWWWWWWWWo', 'oooooooooo']],
+    // наживки й приманки
+    bt_motyl: [['..........', '.oo....oo.', 'oRRo..oRRo', 'oRo..oRro.', '.oRooRRo..', '..oRRRo...', '..oRro.oo.', '.oRo..oRRo', 'oRo....oRo', '.o......o.']],
+    bt_perlovka: [['..........', '..........', '....oo....', '...oPPo...', '..oPPoPo..', '.oPoPPoPo.', 'oPPoPoPPPo', 'oPoPPPoPPo', '.oooooooo.', '..........']],
+    bt_tisto: [['..........', '...oooo...', '..oPPPPo..', '.oPWPPPPo.', '.oPPPPyPo.', '.oPPyPPPo.', '.oPPPPPyo.', '..oyPPyo..', '...oooo...', '..........']],
+    bt_vertushka: [['.oo.......', 'oSSo......', 'oSWSo.....', '.oSSo.....', '..oooo....', '...oKKo...', '....oRRo..', '.....oKKo.', '......oo.o', '.......ooo']],
+    bt_vibro: [['..........', '......ooo.', 'oo.ooooSSo', 'oOoOOOOSWo', '.oOOOOOSSo', 'oOoQQQQSSo', 'oo.ooooooo', '.......o..', '.......o.o', '.......ooo'], { O: '#ff9a3a', Q: '#c85a1a' }],
+    bt_boili: [['..........', '.oooo.....', 'oDDdDo....', 'oDWDDdo...', 'oDDDDdoooo', '.oddddoDDo', '.oooooDWDo', '.....oDDdo', '......oooo', '..........'], { D: '#d8a040', d: '#a8701a' }],
+    bt_zhyvets: [['..........', '..........', '.oo..oooo.', 'oSSooSSSSo', '.oSSSSSWKo', 'oSSoossSSo', '.oo..oooo.', '..........', '..........', '..........']],
+    bt_mushka: [['.....oo...', '....oYYo..', '...oYwYo..', '..oCCCo...', '.oCCCo....', '.oCwo.....', '..oo..o...', '....o.o...', '....ooo...', '..........']],
+    bt_nereis: [['..........', '.oo.......', 'oRro......', '.oRRo.....', '..orRo....', '...oRrooo.', '....oRrRro', '.....ooRo.', '.......o..', '..........']],
+    bt_pechinka: [['..........', '...ooooo..', '..orrrrRo.', '.orRrrrrRo', '.orrrRrrro', '.orrrrrRro', '..orRrrro.', '...ooooo..', '..........', '..........']],
+    squid: [['....oo....', '...oWWo...', '..oWWWWo..', '..oWpWWo..', '..oWWpWo..', '..oKWWKo..', '..oWWWWo..', '.oWoWoWoo.', 'oWo.Wo.oWo', '.o..o...o.']],
+    bt_pilker: [['....oo....', '...oSWo...', '...oSSo...', '...oSWo...', '...oSSo...', '...oSSo...', '...oRRo...', '....oo....', '..o.oo.o..', '..ooo.ooo.']],
+    bt_sardina: [['..........', '.oo.......', 'oBBoooooo.', '.oBBBBBBWo', '.oSSSSSSKo', 'oSSoooooo.', '.oo.......', '..........', '..........', '..........']],
+    bt_zhabka: [['..........', '.oo....oo.', 'oYGo..oGYo', '.oGGGGGGo.', 'oGGGGGGGGo', 'oGYGGGGYGo', '.oGGGGGGo.', 'oGo.oo.oGo', 'oo......oo', '..........']],
+    bt_popper: [['..........', '..........', '.ooooooo..', 'oWWWWWWWoo', 'oWWWKWWRRo', 'oSSSSSSRRo', '.ooooooooo', '..o...o...', '.ooo.ooo..', '..........']],
+    bt_trophy: [['.......ooo', '........oo', '.ooooooooo', 'oBBBBBBBWo', 'oSSSSSSSKo', 'oSSSSSSSSo', '.ooooooooo', '.oo.....o.', 'oSo....oo.', '.o.....o..']],
+    bt_ikra: [['..oo......', '.oQOo.oo..', '.oOOooQOo.', '..oo.oOOo.', '...oo.oo..', '..oQOo.oo.', '..oOOooQOo', '...oo.oOOo', '.......oo.', '..........'], { O: '#ff6a2a', Q: '#ffc04a' }],
+    bt_troll: [['...oooo...', '..oBBBBo..', '..oBWBBo..', '..oBBBBo..', '..oppppo..', '.oppppppo.', '.opopopop.', 'opo.p.opo.', 'p.p.p.p.p.', '..........']],
+    bt_frukty: [['....g.....', '...ogo....', '..oRRRo...', '.oRWRRRo..', '.oRRRRro..', '..orrro.oo', '...ooo.oYo', '......oYyo', '.......oo.', '..........']],
+    gb_sweet: [['..........', '...oooo...', '..oYyYYo..', '.oyYYyYyo.', '.oYyYYYYo.', '.oYYyYyYo.', '..oyYYyo..', '...oooo...', '.y.....y..', '....y.....']],
+    gb_chum: [['..........', '..oooooo..', '.orRrRrRo.', '.oSSSSSSo.', '.oSWSSSSo.', '..oSSSSo..', '..oSSSSo..', '..oSSSSo..', '...oooo...', '..........']],
+    passport: [['.oooooooo.', 'obbbbbbbbo', 'obbYYYYbbo', 'obYbYYbYbo', 'obYYYYYYbo', 'obYbYYbYbo', 'obbYYYYbbo', 'obbbbbbbbo', 'obbYYYYbbo', '.oooooooo.']],
+    globe: [['...oooo...', '..oBGGBo..', '.oBBGGBBo.', 'oGGBBBGGBo', 'oBGGBBBGGo', 'oBBGGBBBBo', 'oBBBGGBBBo', '.oBBGGBBo.', '..oBBBBo..', '...oooo...']],
+    mg_quiz: [['.oooooooo.', 'oWWWWWWWWo', 'oWWBBBBWWo', 'oWBWWWWBWo', 'oWWWWWBWWo', 'oWWWWBWWWo', 'oWWWWWWWWo', 'oWWWWBWWWo', '.ooooooooo', '..oo......']],
+    mg_sonar: [['oooooooooo', 'oKKKKKKKKo', 'oKGGGGGGKo', 'oKKGGGGKKo', 'oKKKGGKKKo', 'oKYKKKKKKo', 'oKKKKKGKKo', 'oKKKKKKKKo', 'oooooooooo', '...oooo...']],
+    mg_gulls: [['..........', '.oo....oo.', 'oWWo..oWWo', '.oWWooWWo.', '..oWWWWoYo', '...oWWWWo.', '....oooo..', '..........', 'oBBBBBBBBo', 'oooooooooo']],
     chat: [['..........', '.oooooooo.', 'oWWWWWWWWo', 'oWWWWWWWWo', 'oWoWoWoWWo', 'oWWWWWWWWo', '.oooWWoooo', '...oWo....', '...oo.....', '..........']],
     users: [['..oo...oo.', '.oSSo.oSSo', '.oSSo.oSSo', '..oo...oo.', '.oBBo.oRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', '..........', '..........'], { S: '#f2c4a0' }],
     pause: [['..........', '.oooo.oooo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oooo.oooo', '..........']],

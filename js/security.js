@@ -77,8 +77,15 @@
     s.level = G.levelFromXp(s.xp); // рівень не можна «намалювати» — лише заробити досвідом
     s.rods = ids(d.rods, G.RODS, ['bamboo']);
     s.rod = s.rods.includes(d.rod) ? d.rod : s.rods[0];
-    s.baits = ids(d.baits, G.BAITS, ['worm']);
-    s.bait = s.baits.includes(d.bait) ? d.bait : s.baits[0];
+    // сумка з наживками: лише відомі наживки й розумні кількості
+    if (d.bag && typeof d.bag === 'object') {
+      for (const id of G.BAIT_LIST) if (id !== 'worm' && d.bag[id] != null) { const n = int(d.bag[id], 0, 9999, 0); if (n > 0) s.bag[id] = n; }
+    } else if (Array.isArray(d.baits)) {
+      // старе збереження: куплені назавжди наживки перетворюємо на добрий запас
+      for (const id of ids(d.baits, G.BAITS, [])) if (id !== 'worm') s.bag[id] = G.BAITS[id].type === 'lure' ? 5 : 60;
+    }
+    s.bait = d.bait === 'worm' || s.bag[d.bait] > 0 ? d.bait : 'worm';
+    if (d.gb && typeof d.gb === 'object') for (const k in G.GROUNDBAIT) s.gb[k] = int(d.gb[k], 0, 999, 0);
     s.locs = ids(d.locs, G.LOCS, ['river']);
     s.loc = s.locs.includes(d.loc) ? d.loc : 'river';
     s.visited = ids(d.visited, G.LOCS, ['river']);
