@@ -13,7 +13,9 @@
   'use strict';
   const G = window.G, U = G.U, W = G.W, H = G.H;
   const world = G.world, TH = world.THEMES, K = world.kit;
-  const { hills, tree, pine, palm, reed, rect, px, disc } = K;
+  const { tree, pine, palm, reed, rect, px, disc } = K;
+  // пагорби для нових країв: частота за замовчуванням (раніше її пропускали — і пагорби не малювались)
+  const hills = (g, seed, baseY, amp, col, toY, top) => K.hills(g, seed, baseY, amp, 0.02, col, toY, top);
 
   /* ================= інструменти пейзажу ================= */
   // гори: baseY — підніжжя, amp — висота вершин; ampK(x) — де гори вищі (стіни фіорду);

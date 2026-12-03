@@ -254,6 +254,10 @@ img.mini { width: calc(var(--s) * 7); height: calc(var(--s) * 7); vertical-align
 .badges { display: flex; gap: calc(var(--s) * 1.5); flex-wrap: wrap; min-height: calc(var(--s) * 7); }
 .badge { font-size: var(--fs); padding: calc(var(--s) * 0.8) calc(var(--s) * 1.8); color: var(--ink); background: var(--sun); animation: wobble 1.2s ease-in-out infinite; }
 .badge.new { background: var(--leaf); }
+.badge.grp, .gtag { background: #3ab0d8; color: #fff; }
+.gtag { display: inline-block; align-self: flex-start; font-size: var(--fs); padding: calc(var(--s) * 0.5) calc(var(--s) * 1.6); margin: calc(var(--s) * 0.6) 0; }
+.g-shark { background: #4a6a8a; } .g-croc { background: #5a7a32; } .g-turtle { background: #2a8a6a; } .g-ray { background: #6a5a8a; }
+.g-ceph { background: #a8487a; } .g-crust { background: #c8582a; } .g-amphib { background: #7a5a3a; }
 .badge.rec, .badge.streak { background: var(--berry); color: #fff; }
 .badge.boss { background: #d38bff; }
 .badge.case { background: #9ae6ff; }
@@ -989,7 +993,13 @@ window.GAME_CONFIG = {
     mekong: { seed: 163, key: 70, mode: 'penta', bpm: 108, swing: 0.1, progA: [0, 3, 1, 0], progB: [2, 3, 0, 4], rhyA: 5, rhyB: 0, conA: 4, conB: 1, bass: 'bounce', drums: 'pop', lead: 'steel', arp: 'tri' },
     ocean: { seed: 173, key: 72, mode: 'major', bpm: 144, swing: 0.25, progA: [0, 4, 5, 3], progB: [3, 0, 4, 4], rhyA: 4, rhyB: 0, conA: 1, conB: 3, bass: 'drive', drums: 'disco', lead: 'p25', arp: 'p12' },
     alaska: { seed: 179, key: 67, mode: 'major', bpm: 126, progA: [0, 3, 0, 4], progB: [3, 0, 4, 0], rhyA: 2, rhyB: 5, conA: 0, conB: 4, bass: 'walk', drums: 'pop', lead: 'tri', arp: 'p25' },
-    amazon: { seed: 191, key: 74, mode: 'major', bpm: 150, progA: [0, 4, 3, 4], progB: [5, 3, 0, 4], rhyA: 3, rhyB: 4, conA: 5, conB: 2, bass: 'calypso', drums: 'calypso', lead: 'steel', arp: 'p12' }
+    amazon: { seed: 191, key: 74, mode: 'major', bpm: 150, progA: [0, 4, 3, 4], progB: [5, 3, 0, 4], rhyA: 3, rhyB: 4, conA: 5, conB: 2, bass: 'calypso', drums: 'calypso', lead: 'steel', arp: 'p12' },
+    // нові краї
+    japan: { gain: 1.05, seed: 199, key: 69, mode: 'penta', bpm: 100, swing: 0.05, progA: [0, 2, 3, 0], progB: [3, 4, 2, 0], rhyA: 5, rhyB: 2, conA: 2, conB: 4, bass: 'walk', drums: 'pop', bells: true, lead: 'tri', arp: 'p12' },
+    everglades: { gain: 1.05, seed: 211, key: 65, mode: 'mixo', bpm: 112, swing: 0.32, progA: [0, 3, 0, 4], progB: [3, 3, 0, 4], rhyA: 2, rhyB: 3, conA: 4, conB: 1, bass: 'walk', drums: 'pop', lead: 'p50', arp: 'tri' },
+    galapagos: { gain: 1.1, seed: 223, key: 74, mode: 'major', bpm: 132, swing: 0.12, progA: [0, 4, 3, 4], progB: [5, 3, 4, 0], rhyA: 4, rhyB: 1, conA: 3, conB: 5, bass: 'calypso', drums: 'calypso', lead: 'steel', arp: 'p25' },
+    cape: { seed: 229, key: 67, mode: 'major', bpm: 136, swing: 0.2, progA: [0, 3, 4, 3], progB: [0, 5, 3, 4], rhyA: 1, rhyB: 4, conA: 5, conB: 0, bass: 'bounce', drums: 'disco', lead: 'p25', arp: 'steel' },
+    kakadu: { gain: 1.05, seed: 241, key: 62, mode: 'dorian', bpm: 104, swing: 0.15, progA: [0, 6, 0, 3], progB: [3, 6, 4, 0], rhyA: 3, rhyB: 5, conA: 1, conB: 2, bass: 'walk', drums: 'calypso', lead: 'p12', arp: 'tri' }
   };
   const songs = {};
   const getSong = (id) => songs[id] || (songs[id] = DEF[id].make ? DEF[id].make() : compose(DEF[id]));
@@ -1822,7 +1832,194 @@ window.GAME_CONFIG = {
       shape: { h: 0.22, back: '#3a3a3a', side: '#5a5a56', belly: '#f4f0e4', fin: '#4a4a46', tailColor: '#e8402a', dorsalColor: '#e8402a', lateral: { v: 0.3, w: 0.12, color: '#f0ece0' }, whiskers: 'long', dorsal: 0.3, dStart: 0.55, dEnd: 0.65, skew: 0.65, round: 0.5, fork: 0.4 } },
     arapaima: { name: 'Арапайма', r: 4, boss: true, w: [100, 220], str: 4.4, end: 3.2, jumper: true, baits: ['zhyvets', 'wobbler'], fav: ['zhyvets'], depth: [0, 0.7], speed: 0.9, price: 3800, xp: 560, lenK: 42, lenMul: 1.3, slack: 2.6, wx: { rain: 1.4, storm: 1.3 },
       fact: 'Піраруку — велетень Амазонки з лускою, твердою як броня. Кожні 15 хвилин підпливає ковтнути повітря.',
-      shape: { h: 0.19, back: '#3a4430', side: '#8a9070', belly: '#e8e0c8', fin: '#7a3a2a', rearColor: '#c8382a', scales: true, bigScales: true, dorsal: 0.25, dStart: 0.05, dEnd: 0.28, anal: 0.22, fork: 0, tail: 0.1, crown: true } }
+      shape: { h: 0.19, back: '#3a4430', side: '#8a9070', belly: '#e8e0c8', fin: '#7a3a2a', rearColor: '#c8382a', scales: true, bigScales: true, dorsal: 0.25, dStart: 0.05, dEnd: 0.28, anal: 0.22, fork: 0, tail: 0.1, crown: true } },
+
+    /* ================= НОВІ МЕШКАНЦІ СТАРИХ МІСЦЬ ================= */
+    // Україна
+    rak: { name: 'Широкопалий рак', r: 2, protect: true, redbook: true, w: [0.03, 0.25], str: 0.9, end: 1.2, baits: ['worm', 'pechinka', 'motyl'], fav: ['pechinka'], depth: [0.9, 1], speed: 0.6, price: 60, xp: 22, lenK: 28, act: 'night',
+      fact: 'Справжній річковий лицар у панцирі! Живе лише в найчистішій воді. Червона книга України — тільки відпустити.',
+      shape: { kind: 'lobster', claws: true, body: '#5a4a2a', band: '#3a3020', leg: '#6a5a34', antenna: '#7a6a44' } },
+    bolotna: { name: 'Болотна черепаха', r: 3, protect: true, redbook: true, w: [0.3, 1.5], str: 1.0, end: 1.6, baits: ['worm', 'motyl', 'pechinka', 'zhyvets'], fav: ['worm'], depth: [0.3, 1], speed: 0.6, price: 120, xp: 45, lenK: 18, act: 'day',
+      fact: 'Єдина черепаха України. Гріється на корчах, а взимку спить у мулі. Червона книга — сфотографуй і відпусти!',
+      shape: { kind: 'turtle', sub: 'pond', shell: '#2e3426', shell2: '#1e2218', dots: '#e8d040', skin: '#2a2e24', skinSpots: '#e8d040', belly: '#c8b860' } },
+    kalkan: { name: 'Калкан', r: 3, w: [1, 12], str: 2.0, end: 2.0, baits: ['sardina', 'zhyvets', 'nereis'], fav: ['zhyvets'], depth: [0.92, 1], speed: 0.6, price: 120, xp: 44, lenK: 34, lenMul: 0.95, act: 'twilight',
+      fact: 'Чорноморська камбала-велетень з кістяними «ґудзиками» на шкурі. Королева одеського рибного ринку!',
+      shape: { kind: 'flat', h: 0.72, back: '#5a4a34', side: '#7a6a4c', belly: '#7a6a4c', fin: '#8a7a5a', spots: { color: '#3a2e1e', d: 0.14, to: 1 }, fork: 0, tail: 0.1 } },
+    // Коралова лагуна
+    bissa: { name: 'Черепаха-бісса', r: 3, protect: true, w: [20, 80], str: 2.2, end: 2.6, baits: ['squid', 'shrimp'], fav: ['squid'], depth: [0.2, 0.9], speed: 0.8, price: 380, xp: 90, lenK: 20, act: 'day',
+      fact: 'Дзьоб як у папуги, а панцир — бурштинова мозаїка. Їсть губки на рифі. Вид під загрозою: тільки фото й назад у море!',
+      shape: { kind: 'turtle', sub: 'sea', shell: '#7a4a1a', shell2: '#4a2a10', streaks: '#d8a040', skin: '#6a5a3a', skinSpots: '#e8d8a8', belly: '#f0e0a0' } },
+    vosmynih: { name: 'Восьминіг', r: 2, w: [0.5, 10], str: 1.6, end: 2.4, baits: ['shrimp', 'squid', 'krab'], fav: ['krab'], depth: [0.75, 1], speed: 0.8, price: 90, xp: 34, lenK: 45, act: 'night',
+      fact: 'Три серця, блакитна кров і вісім рук, що самі «думають». Змінює колір за мить і ховається в чорнильній хмарі!',
+      shape: { kind: 'octopus', body: '#c86a4a', body2: '#8a3a2a', spots: '#e8a080', sucker: '#f4d0c0' } },
+    langust: { name: 'Лангуст', r: 2, w: [0.5, 4], str: 1.2, end: 1.6, baits: ['squid', 'sardina', 'shrimp'], fav: ['sardina'], depth: [0.85, 1], speed: 0.6, price: 110, xp: 30, lenK: 30, act: 'night',
+      fact: 'Омар без клешень, зате з довжелезними колючими вусами. Тріскотить ними, коли сердиться.',
+      shape: { kind: 'lobster', body: '#c86a3a', band: '#8a3a2a', spots: '#f0e0b0', antenna: '#d8a070', leg: '#e8a060' } },
+    chornopera: { name: 'Чорнопера рифова акула', r: 3, w: [5, 25], str: 2.4, end: 2.0, baits: ['sardina', 'squid', 'myaso'], fav: ['sardina'], depth: [0.1, 0.8], speed: 1.4, price: 160, xp: 52, lenK: 58, lenMul: 1.1, act: 'twilight',
+      fact: 'Кінчики плавців наче вмочені в чорнило. Патрулює мілини рифу й зовсім не цікавиться людьми.',
+      shape: { kind: 'shark', h: 0.17, back: '#8a8a7a', side: '#a8a898', belly: '#f4f4f0', fin: '#8a8a7a', dorsalColor: '#2a2a2e', tailColor: '#4a4a44', tail: 0.22, dStart: 0.42, dEnd: 0.58, sharpBelly: true } },
+    // Відкритий океан
+    tyhrakula: { name: 'Тигрова акула', r: 3, w: [80, 600], str: 3.8, end: 2.8, baits: ['myaso', 'sardina', 'squid'], fav: ['myaso'], depth: [0.2, 1], speed: 1.1, price: 900, xp: 160, lenK: 53, lenMul: 1.2, giant: true, act: 'night', wx: { storm: 1.4 },
+      fact: 'Смуги, як у тигра, і шлунок, що перетравить навіть бляшанку. Справжній «сміттяр океану».',
+      shape: { kind: 'shark', h: 0.2, back: '#5a6460', side: '#8a948e', belly: '#eef0ec', fin: '#5a6460', stripes: { n: 12, w: 0.3, color: '#3a4440', to: -0.1 }, tail: 0.2, dStart: 0.42, dEnd: 0.58, sharpBelly: true } },
+    mako: { name: 'Акула мако', r: 3, protect: true, jumper: true, w: [30, 300], str: 3.6, end: 2.2, baits: ['troll', 'sardina', 'myaso'], fav: ['sardina'], depth: [0, 0.6], speed: 1.9, price: 700, xp: 140, lenK: 57, lenMul: 1.15, act: 'day', wx: { wind: 1.3 },
+      fact: 'Найшвидша акула світу — до 70 км/год. На гачку вистрибує на 6 метрів у повітря! Вид під загрозою: відпусти.',
+      shape: { kind: 'shark', h: 0.18, back: '#2a4a9a', side: '#4a6ab8', belly: '#f8f8fc', fin: '#2a4a9a', tail: 0.24, tailSpread: 1.25, dStart: 0.44, dEnd: 0.56, sharpBelly: true, sheen: 0.3 } },
+    mech: { name: 'Риба-меч', r: 3, jumper: true, w: [40, 400], str: 3.8, end: 2.6, baits: ['squid', 'troll', 'sardina'], fav: ['squid'], depth: [0.2, 1], speed: 1.6, price: 820, xp: 150, lenK: 60, lenMul: 1.3, act: 'night',
+      fact: 'Меч — це видовжена верхня щелепа: нею риба б’є здобич. Підігріває очі й мозок, щоб краще бачити в холодній глибині.',
+      shape: { h: 0.19, back: '#3a3a5a', side: '#8a8aa8', belly: '#e8e8f0', fin: '#4a4a6a', bill: 0.3, dorsal: 0.55, dStart: 0.6, dEnd: 0.72, anal: 0.2, fork: 1, tail: 0.2, tailSpread: 1.3 } },
+    // Норвезький фіорд
+    kamkrab: { name: 'Камчатський краб', r: 2, w: [1, 12], str: 1.6, end: 2.2, baits: ['sardina', 'squid', 'krab'], fav: ['sardina'], depth: [0.9, 1], speed: 0.5, price: 140, xp: 40, lenK: 70, lenMul: 1.1,
+      fact: 'Колючий велетень з ногами на півтора метри. Колись прийшов у Норвегію з далекого Баренцевого моря.',
+      shape: { kind: 'crab', spiny: true, shell: '#b8402a', shell2: '#7a2a1a', leg: '#c85a3a', claw: '#c85a3a' } },
+    kalmar: { name: 'Гігантський кальмар', r: 3, w: [40, 275], str: 3.2, end: 3.0, baits: ['sardina', 'squid'], fav: ['sardina'], depth: [0.85, 1], speed: 1.0, price: 950, xp: 170, lenK: 170, act: 'night', wx: { fog: 1.4, storm: 1.3 },
+      fact: 'Легендарний «кракен»! Очі завбільшки з тарілку — найбільші у світі тварин. Живе в темряві глибин.',
+      shape: { kind: 'squid', sub: 'giant', body: '#c8504a', fin: '#d86a5a', spots: '#8a2a2a', eye: '#f4f0e0' } },
+    // Ніл
+    nilcroc: { name: 'Нільський крокодил', r: 3, protect: true, giant: true, w: [150, 750], str: 4.6, end: 3.4, baits: ['myaso', 'zhyvets', 'pechinka'], fav: ['myaso'], depth: [0, 0.45], speed: 0.8, price: 2200, xp: 320, lenK: 55, lenMul: 1.25, act: 'twilight',
+      fact: 'Живе вже 200 мільйонів років — бачив динозаврів! Мама-крокодилиця носить малят у пащі, як у колисці. Тільки фото — і відпусти!',
+      shape: { kind: 'croc', sub: 'nile', back: '#4a5a2a', side: '#7a8a4a', belly: '#e8e0b0', scute: '#3a4620', eye: '#e8d040' } },
+    trionix: { name: 'Нільська м’якотіла черепаха', r: 2, protect: true, w: [5, 40], str: 1.8, end: 2.2, baits: ['zhyvets', 'pechinka', 'worm'], fav: ['pechinka'], depth: [0.5, 1], speed: 0.8, price: 200, xp: 60, lenK: 24, act: 'night',
+      fact: 'Панцир у неї м’який, наче шкіра, а ніс — справжній «хоботок»-трубка, щоб дихати з-під піску.',
+      shape: { kind: 'turtle', sub: 'soft', shell: '#6a7a4a', shell2: '#4a5a30', dots: '#4a5a30', skin: '#7a8a5a', skinSpots: '#e8e8c0', belly: '#f0f0e0' } },
+    // Меконг
+    siamcroc: { name: 'Сіамський крокодил', r: 3, protect: true, w: [40, 350], str: 3.6, end: 2.8, baits: ['myaso', 'zhyvets', 'pechinka'], fav: ['myaso'], depth: [0, 0.45], speed: 0.8, price: 1600, xp: 260, lenK: 50, lenMul: 1.2, act: 'night',
+      fact: 'Один із найрідкісніших крокодилів світу: у дикій природі лишилося кілька сотень. Тільки сфотографувати!',
+      shape: { kind: 'croc', sub: 'nile', back: '#5a6a4a', side: '#8a9a6a', belly: '#ece8c8', scute: '#3e4a30', eye: '#d8b030' } },
+    // Амазонка
+    kaiman: { name: 'Чорний кайман', r: 3, protect: true, w: [80, 400], str: 4.0, end: 3.0, baits: ['myaso', 'zhyvets', 'pechinka'], fav: ['myaso'], depth: [0, 0.4], speed: 0.8, price: 1800, xp: 280, lenK: 55, lenMul: 1.2, act: 'night',
+      fact: 'Найбільший хижак Амазонки. Уночі його очі світяться в променях ліхтаря, як помаранчеві вуглинки.',
+      shape: { kind: 'croc', sub: 'caiman', back: '#1e2220', side: '#2e3430', belly: '#d8d8c8', scute: '#141614', eye: '#e8a030' } },
+    matamata: { name: 'Матамата', r: 2, protect: true, w: [4, 18], str: 1.4, end: 2.0, baits: ['zhyvets', 'worm'], fav: ['zhyvets'], depth: [0.7, 1], speed: 0.5, price: 220, xp: 64, lenK: 22, act: 'night',
+      fact: 'Схожа на купу опалого листя! Лежить на дні й раптово відкриває пащу — риба сама засмоктується всередину.',
+      shape: { kind: 'turtle', sub: 'mata', shell: '#5a4a3a', skin: '#7a6a4a', skinSpots: '#a89878', belly: '#d8c8a0' } },
+    elvuhor: { name: 'Електричний вугор', r: 2, zap: true, w: [3, 20], str: 2.0, end: 2.2, baits: ['zhyvets', 'pechinka', 'worm'], fav: ['zhyvets'], depth: [0.6, 1], speed: 0.9, price: 120, xp: 40, lenK: 70, lenMul: 1.5, act: 'night',
+      fact: 'Б’є струмом до 600 вольт! А насправді це навіть не вугор, а родич сома, що дихає повітрям.',
+      shape: { kind: 'eel', h: 0.1, back: '#2a2a24', side: '#3a3a30', belly: '#e88a3a', fin: '#4a4030', dorsal: 0.05, dStart: 0.9, dEnd: 0.98 } },
+    motoro: { name: 'Скат-моторо', r: 2, w: [2, 15], str: 1.8, end: 2.0, baits: ['worm', 'zhyvets', 'shrimp'], fav: ['worm'], depth: [0.9, 1], speed: 0.7, price: 130, xp: 42, lenK: 40, act: 'night',
+      fact: 'Прісноводний скат у помаранчевий «горошок». Ховається в піску на дні й має отруйний шип на хвості.',
+      shape: { kind: 'ray', h: 0.5, back: '#4a3a2a', side: '#5a4a32', belly: '#e0d0b0', fin: '#3a2a1a', spots: { color: '#000000', d: 0 }, ringSpots: ['#ffa030', '#2a1a10'] } },
+
+    /* ================= ПІВНІЧНА АМЕРИКА: Еверглейдс, Флорида ================= */
+    bass: { name: 'Великоротий окунь', r: 1, w: [0.3, 5], str: 1.5, end: 1.2, jumper: true, baits: ['zhabka', 'popper', 'twister', 'wobbler', 'worm'], fav: ['zhabka'], depth: [0, 0.6], speed: 1.2, price: 30, xp: 14, lenK: 40, act: 'twilight',
+      fact: 'Найпопулярніша риба Америки! Рот такий великий, що вміщує жабу чи навіть маленьку качку.',
+      shape: { h: 0.3, back: '#3a5a2a', side: '#8aa85a', belly: '#eeeec8', fin: '#5a7a3a', lateral: { v: 0.0, w: 0.13, color: '#2a4a1a' }, spiky: true, dorsal: 0.28, skew: 1.2, round: 0.55, fork: 0.15, eyeRing: '#e8c040' } },
+    bluegill: { name: 'Синьожаберний сонячник', r: 1, w: [0.05, 0.6], str: 0.8, end: 0.8, baits: ['worm', 'maggot', 'mushka'], fav: ['worm'], depth: [0.1, 0.7], speed: 1, price: 12, xp: 6, lenK: 30, act: 'day',
+      fact: 'Кругленька рибка з синьою «вушкою» на зябрах і помаранчевим животиком. Улюблена здобич юних рибалок.',
+      shape: { h: 0.5, back: '#3a4a5a', side: '#8a9a6a', belly: '#f0a040', fin: '#4a5a5a', blotch: '#1a2a5a', stripes: { n: 6, w: 0.22, color: '#5a6a5a', to: 0.2 }, spiky: true, round: 0.65, fork: 0.2 } },
+    tarpon: { name: 'Тарпон', r: 3, jumper: true, w: [10, 110], str: 3.4, end: 2.2, baits: ['zhyvets', 'popper', 'krab', 'shrimp'], fav: ['krab'], depth: [0, 0.6], speed: 1.4, price: 380, xp: 95, lenK: 50, lenMul: 1.15, act: 'twilight', wx: { storm: 1.3 },
+      fact: '«Срібний король»: луска завбільшки з долоню й шалені стрибки. Може дихати повітрям, ковтаючи його з поверхні.',
+      shape: { h: 0.26, back: '#3a5a7a', side: '#d8e0e8', belly: '#ffffff', fin: '#8a9ab0', scales: true, bigScales: true, upMouth: true, dorsal: 0.3, dStart: 0.4, dEnd: 0.55, fork: 0.85, tail: 0.2, sheen: 0.3 } },
+    snook: { name: 'Снук', r: 2, w: [1, 20], str: 2.0, end: 1.6, baits: ['zhyvets', 'shrimp', 'wobbler'], fav: ['shrimp'], depth: [0.1, 0.8], speed: 1.3, price: 70, xp: 26, lenK: 46, act: 'night',
+      fact: 'Мешкає серед коріння мангрів. Чорна «стрілка» вздовж боку — його візитівка.',
+      shape: { h: 0.22, back: '#4a5a4a', side: '#d0d4c0', belly: '#f8f8f0', fin: '#e8d050', lateral: { v: 0.0, w: 0.07, color: '#1a1a1a' }, snout: true, upMouth: true, dorsal: 0.3, dStart: 0.3, dEnd: 0.65, spiky: true, fork: 0.4 } },
+    gar: { name: 'Панцирник-алігатор', r: 3, w: [10, 140], str: 3.2, end: 2.8, baits: ['myaso', 'zhyvets', 'pechinka'], fav: ['zhyvets'], depth: [0, 0.6], speed: 1.0, price: 420, xp: 100, lenK: 58, lenMul: 1.35, act: 'day',
+      fact: 'Риба-динозавр: луска тверда, як черепиця, морда як у крокодила і два ряди зубів. Живе на Землі 100 мільйонів років.',
+      shape: { h: 0.13, back: '#4a5a3a', side: '#8a9a6a', belly: '#e8e8c8', fin: '#6a5a3a', spots: { color: '#2a3a1a', d: 0.14, to: 0.8 }, scales: true, bigScales: true, bill: 0.12, teeth: true, dorsal: 0.25, dStart: 0.05, dEnd: 0.14, anal: 0.25, fork: 0, tail: 0.12 } },
+    hryfova: { name: 'Грифова черепаха', r: 3, protect: true, w: [10, 100], str: 3.0, end: 3.2, baits: ['zhyvets', 'myaso', 'pechinka'], fav: ['zhyvets'], depth: [0.75, 1], speed: 0.5, price: 600, xp: 120, lenK: 22, act: 'night',
+      fact: 'Лежить на дні з відкритою пащею й ворушить язиком-«черв’ячком» — так приманює рибу. Важить як дорослий чоловік!',
+      shape: { kind: 'turtle', sub: 'snap', shell: '#4a4a34', shell2: '#2e2e20', skin: '#5a5a44', belly: '#c8b890' } },
+    bulshark: { name: 'Бича акула', r: 3, w: [50, 230], str: 3.6, end: 2.6, baits: ['myaso', 'zhyvets', 'sardina'], fav: ['myaso'], depth: [0.2, 1], speed: 1.1, price: 560, xp: 120, lenK: 55, lenMul: 1.1, act: 'twilight', wx: { rain: 1.3 },
+      fact: 'Єдина акула, що живе і в морі, і в прісних річках — запливає за тисячі кілометрів угору течією!',
+      shape: { kind: 'shark', h: 0.23, back: '#6a7068', side: '#8a9088', belly: '#f0f0ea', fin: '#6a7068', tail: 0.2, dStart: 0.42, dEnd: 0.58, sharpBelly: true } },
+    alihator: { name: 'Король Боліт', r: 4, boss: true, protect: true, w: [250, 450], str: 4.8, end: 3.6, baits: ['myaso', 'zhyvets'], fav: ['myaso'], depth: [0, 0.4], speed: 0.8, price: 4200, xp: 620, lenK: 55, lenMul: 1.25, slack: 2.5, act: 'night', wx: { storm: 1.5, rain: 1.3 },
+      fact: 'Старий американський алігатор, господар Еверглейдсу. Морда широка, як лопата, а реве він так, що вода «танцює»!',
+      shape: { kind: 'croc', sub: 'gator', back: '#2a2e24', side: '#3e4232', belly: '#d8d4b8', scute: '#1e2218', eye: '#d8c040', crown: true } },
+
+    /* ================= ПІВДЕННА АМЕРИКА: Галапагоські острови ================= */
+    bakalao: { name: 'Галапагоський групер', r: 1, w: [1, 25], str: 2.0, end: 1.8, baits: ['sardina', 'squid', 'krab'], fav: ['krab'], depth: [0.6, 1], speed: 0.8, price: 50, xp: 20, lenK: 40, act: 'day',
+      fact: 'Товстий і поважний мешканець скель. Цікавий: підпливає роздивитися дайверів зблизька.',
+      shape: { h: 0.32, back: '#5a4a3a', side: '#8a7a5a', belly: '#e8dcc0', fin: '#6a5a44', spots: { color: '#c8b890', d: 0.12, to: 0.4 }, eyeBig: true, spiky: true, round: 0.6, fork: 0 } },
+    sardgal: { name: 'Морський карась-зебра', r: 1, w: [0.2, 2], str: 1.0, end: 1.0, baits: ['shrimp', 'krab', 'squid'], fav: ['shrimp'], depth: [0.3, 0.9], speed: 1.1, price: 18, xp: 9, lenK: 34, act: 'day',
+      fact: 'Ходить величезними зграями біля чорних вулканічних скель. Смугастий, наче зебра.',
+      shape: { h: 0.42, back: '#3a4a5a', side: '#c8d0d0', belly: '#f4f4f0', fin: '#e8d050', stripes: { n: 6, w: 0.2, color: '#1a2430', to: 0.6 }, round: 0.6, fork: 0.6 } },
+    molot: { name: 'Риба-молот', r: 3, protect: true, w: [30, 160], str: 3.2, end: 2.4, baits: ['squid', 'sardina', 'myaso'], fav: ['squid'], depth: [0.2, 0.9], speed: 1.2, price: 700, xp: 140, lenK: 66, lenMul: 1.1, act: 'day',
+      fact: 'Очі на кінцях «молота» бачать на 360 градусів. Біля Галапагосів збираються в зграї по сотні акул! Вид під загрозою.',
+      shape: { kind: 'shark', h: 0.17, back: '#6a7480', side: '#8a94a0', belly: '#f0f2f4', fin: '#6a7480', hammer: true, tail: 0.22, dStart: 0.44, dEnd: 0.56, dorsal: 0.3, sharpBelly: true } },
+    zelchery: { name: 'Зелена черепаха', r: 3, protect: true, w: [60, 230], str: 3.0, end: 3.2, baits: ['frukty', 'squid', 'kryl'], fav: ['frukty'], depth: [0.1, 0.8], speed: 0.7, price: 650, xp: 130, lenK: 20, act: 'day',
+      fact: 'Зелена не панцирем, а жиром — бо їсть морську траву. Повертається відкладати яйця на той самий пляж, де народилася.',
+      shape: { kind: 'turtle', sub: 'sea', shell: '#5a5a2a', shell2: '#3a3a1a', streaks: '#8a7a3a', skin: '#6a6a4a', skinSpots: '#c8c8a0', belly: '#f0e8c8' } },
+    manta: { name: 'Велетенська манта', r: 3, protect: true, giant: true, w: [300, 1300], str: 4.4, end: 3.6, jumper: true, baits: ['kryl', 'shrimp'], fav: ['kryl'], depth: [0, 0.7], speed: 1.0, price: 2600, xp: 360, lenK: 55, lenMul: 1.1, act: 'day',
+      fact: 'Ширяє, як підводний птах, з «крилами» до 7 метрів. Має найбільший мозок серед риб і впізнає себе в дзеркалі!',
+      shape: { kind: 'ray', manta: true, h: 0.5, back: '#1a1e2a', side: '#2a2e3a', belly: '#e8ecf0', fin: '#1a1e2a', spots: { color: '#3a3e4a', d: 0.02 } } },
+    molamola: { name: 'Риба-місяць', r: 3, protect: true, giant: true, w: [150, 1000], str: 3.0, end: 3.4, baits: ['squid', 'kryl'], fav: ['squid'], depth: [0, 0.6], speed: 0.5, price: 1900, xp: 300, lenK: 30, act: 'day',
+      fact: 'Найважча костиста риба світу. Схожа на велетенську голову без хвоста й любить «засмагати» на боці біля поверхні.',
+      shape: { kind: 'mola', back: '#6a7480', side: '#a8b0b8', belly: '#e8ecf0', fin: '#7a8490', spots: '#c8d0d8' } },
+    kytakula: { name: 'Китова акула', r: 4, boss: true, protect: true, giant: true, w: [1200, 2000], str: 5.4, end: 4.4, baits: ['kryl', 'shrimp'], fav: ['kryl'], depth: [0, 0.6], speed: 0.6, price: 7500, xp: 1000, lenK: 95, lenMul: 1.3, slack: 2.4, act: 'day',
+      fact: 'Найбільша риба на планеті, а їсть лише крихітний планктон! Візерунок білих цяток у кожної свій, як відбиток пальця.',
+      shape: { kind: 'shark', h: 0.21, back: '#2e4a6a', side: '#3e5a7a', belly: '#e8eef2', fin: '#2e4a6a', grid: '#e8f0f4', tail: 0.2, dStart: 0.5, dEnd: 0.62, dorsal: 0.35, crown: true } },
+
+    /* ================= АФРИКА: мис Доброї Надії ================= */
+    snoek: { name: 'Снук-баракута', r: 1, w: [1, 7], str: 1.8, end: 1.3, baits: ['sardina', 'spoon', 'pilker'], fav: ['sardina'], depth: [0, 0.6], speed: 1.6, price: 26, xp: 12, lenK: 50, lenMul: 1.2, act: 'day', wx: { wind: 1.3 },
+      fact: 'Довга срібна «шабля» з гострими зубами. Копчений снук — улюблена страва Кейптауна.',
+      shape: { h: 0.12, back: '#2a3a4a', side: '#a8b4c0', belly: '#f0f4f8', fin: '#3a4a5a', snout: true, teeth: true, dorsal: 0.18, dStart: 0.15, dEnd: 0.9, fork: 0.7, tail: 0.12 } },
+    kabeljou: { name: 'Кабелью', r: 2, w: [1, 30], str: 2.2, end: 1.8, baits: ['sardina', 'squid', 'zhyvets'], fav: ['squid'], depth: [0.4, 1], speed: 1.0, price: 70, xp: 26, lenK: 44, act: 'night',
+      fact: 'Бронзовий горбань, що «бурчить» під водою — гуде плавальним міхуром, щоб покликати друзів.',
+      shape: { h: 0.25, back: '#6a6a5a', side: '#c8c0a8', belly: '#f4f0e4', fin: '#8a7a5a', scales: true, lateral: { v: -0.2, w: 0.05, color: '#e8d8a8' }, dorsal: 0.28, dStart: 0.3, dEnd: 0.75, fork: 0.1 } },
+    zhovtokhvist: { name: 'Жовтохвіст', r: 2, jumper: true, w: [3, 20], str: 2.6, end: 1.8, baits: ['popper', 'sardina', 'pilker'], fav: ['popper'], depth: [0, 0.6], speed: 1.6, price: 90, xp: 32, lenK: 48, act: 'day',
+      fact: 'Мчить зграями за сардинами й б’є приманку з розгону. Хвіст яскраво-жовтий, як прапорець.',
+      shape: { h: 0.24, back: '#2a4a6a', side: '#c8d0d8', belly: '#f8fafa', fin: '#e8c840', tailColor: '#f0d040', lateral: { v: 0.05, w: 0.08, color: '#f0d040' }, fork: 0.9, tail: 0.2, sheen: 0.28 } },
+    haljoen: { name: 'Гальюн', r: 2, w: [0.5, 6], str: 1.8, end: 1.6, baits: ['krab', 'nereis', 'shrimp'], fav: ['krab'], depth: [0.3, 0.9], speed: 1.0, price: 80, xp: 30, lenK: 36, act: 'day', wx: { wind: 1.4, storm: 1.3 },
+      fact: 'Національна риба ПАР! Любить бурхливий прибій біля скель — у шторм клює найкраще.',
+      shape: { h: 0.48, back: '#2a3a4a', side: '#4a5a6a', belly: '#8a9aa8', fin: '#2a3440', stripes: { n: 6, w: 0.25, color: '#1a2430', to: 0.8 }, spiky: true, dorsal: 0.3, dStart: 0.2, dEnd: 0.8, round: 0.6, fork: 0.1 } },
+    kapkreef: { name: 'Капський лангуст', r: 2, w: [0.4, 3], str: 1.2, end: 1.6, baits: ['sardina', 'squid'], fav: ['sardina'], depth: [0.85, 1], speed: 0.6, price: 100, xp: 30, lenK: 30, act: 'night',
+      fact: 'Холодноводний лангуст із водоростевих лісів Кейпу. Кейптаунці називають його просто «кріф».',
+      shape: { kind: 'lobster', body: '#a83a2a', band: '#6a2018', spots: '#e8c0a0', antenna: '#c8604a', leg: '#c85a3a' } },
+    pizhama: { name: 'Акула-піжама', r: 2, w: [1, 8], str: 1.6, end: 1.8, baits: ['squid', 'sardina', 'krab'], fav: ['squid'], depth: [0.8, 1], speed: 0.8, price: 90, xp: 32, lenK: 50, act: 'night',
+      fact: 'Маленька смугаста акула, що вдень спить у печерах. Коли злякається — згортається бубликом і ховає голову під хвіст!',
+      shape: { kind: 'shark', h: 0.15, back: '#4a4a3a', side: '#c8b890', belly: '#ece4d0', fin: '#5a5a48', hlines: '#2a2a1a', tail: 0.2, dStart: 0.3, dEnd: 0.42, dorsal: 0.2 } },
+    bilaakula: { name: 'Велика біла акула', r: 4, boss: true, protect: true, giant: true, w: [600, 1800], str: 5.6, end: 4.0, jumper: true, baits: ['myaso', 'sardina', 'trophy'], fav: ['myaso'], depth: [0, 0.8], speed: 1.1, price: 7000, xp: 950, lenK: 49, lenMul: 1.2, slack: 2.4, wx: { fog: 1.3, wind: 1.3 },
+      fact: 'Наймогутніша хижа риба планети. Біля Кейпу вистрибує з води цілком, полюючи на тюленів! Під охороною — лише фото.',
+      shape: { kind: 'shark', h: 0.24, back: '#5a6670', side: '#7a8690', belly: '#f6f6f4', fin: '#5a6670', tail: 0.2, tailSpread: 1.15, dStart: 0.44, dEnd: 0.58, dorsal: 0.32, sharpBelly: true, teeth: true, crown: true } },
+
+    /* ================= АВСТРАЛІЯ: Какаду, Північна Австралія ================= */
+    barramundi: { name: 'Баррамунді', r: 2, jumper: true, w: [1, 40], str: 2.6, end: 2.0, baits: ['wobbler', 'zhyvets', 'popper'], fav: ['wobbler'], depth: [0, 0.7], speed: 1.2, price: 110, xp: 38, lenK: 42, act: 'twilight', wx: { rain: 1.4, storm: 1.3 },
+      fact: 'Легенда Австралії! Очі вночі світяться червоним, а всі великі баррамунді колись були… хлопчиками: з віком вони стають мамами.',
+      shape: { h: 0.28, back: '#4a5a5a', side: '#c8d0d0', belly: '#f4f6f4', fin: '#6a7470', eye: '#f0602a', eyeBig: true, eyeRing: '#c83a1a', scales: true, spiky: true, dorsal: 0.3, skew: 1.35, round: 0.55, fork: 0 } },
+    saratoga: { name: 'Саратога', r: 2, jumper: true, w: [0.5, 4], str: 1.6, end: 1.4, baits: ['mushka', 'popper', 'zhabka'], fav: ['mushka'], depth: [0, 0.35], speed: 1.2, price: 80, xp: 30, lenK: 48, lenMul: 1.1, act: 'day',
+      fact: 'Австралійська родичка арован із перлинною лускою в червоних цятках. Ловить комах просто з поверхні.',
+      shape: { h: 0.22, back: '#5a5a3a', side: '#c8c0a0', belly: '#f4f0e4', fin: '#8a7a4a', spots: { color: '#e85a3a', d: 0.1, to: 0.4 }, scales: true, bigScales: true, upMouth: true, dorsal: 0.25, dStart: 0.03, dEnd: 0.2, anal: 0.25, fork: 0, tail: 0.1 } },
+    bryzkun: { name: 'Риба-бризкун', r: 1, w: [0.05, 0.6], str: 0.8, end: 0.8, baits: ['mushka', 'maggot', 'worm'], fav: ['mushka'], depth: [0, 0.3], speed: 1.1, price: 26, xp: 12, lenK: 30, act: 'day',
+      fact: 'Справжній снайпер! Збиває комах із листя струменем води з рота — і майже не промахується.',
+      shape: { h: 0.4, back: '#6a6a4a', side: '#e8e0b0', belly: '#fffbe8', fin: '#2a2a2a', stripes: { n: 5, w: 0.2, color: '#1a1a1a', to: 0.15 }, eyeBig: true, upMouth: true, dorsal: 0.25, dStart: 0.12, dEnd: 0.3, round: 0.6, fork: 0 } },
+    mangjack: { name: 'Мангровий джек', r: 2, w: [0.5, 6], str: 2.2, end: 1.6, baits: ['zhyvets', 'wobbler', 'krab'], fav: ['krab'], depth: [0.2, 0.9], speed: 1.3, price: 80, xp: 30, lenK: 40, act: 'night',
+      fact: 'Червоний розбійник мангрів: хапає приманку й одразу тягне в коріння. Хто не встиг — лишився без снасті!',
+      shape: { h: 0.32, back: '#8a3a2a', side: '#c85a3a', belly: '#f0b890', fin: '#a83a2a', scales: true, spiky: true, dorsal: 0.3, skew: 1.2, fork: 0.15, teeth: true } },
+    pylonis: { name: 'Риба-пилоніс', r: 3, protect: true, giant: true, w: [100, 600], str: 4.2, end: 3.4, baits: ['zhyvets', 'myaso', 'sardina'], fav: ['zhyvets'], depth: [0.7, 1], speed: 0.8, price: 2400, xp: 330, lenK: 77, lenMul: 1.25, act: 'night',
+      fact: 'Скат-пилоніс: його «пила» відчуває серцебиття риб, захованих у мулі. Один із найрідкісніших мешканців Землі.',
+      group: 'ray', shape: { kind: 'shark', h: 0.15, back: '#7a6a4a', side: '#a8987a', belly: '#f0e8d8', fin: '#7a6a4a', saw: 0.24, tail: 0.18, dStart: 0.4, dEnd: 0.52, dorsal: 0.3 } },
+    svynonis: { name: 'Свинорила черепаха', r: 2, protect: true, w: [5, 22], str: 1.6, end: 2.0, baits: ['frukty', 'worm', 'shrimp'], fav: ['frukty'], depth: [0.2, 0.9], speed: 0.8, price: 240, xp: 70, lenK: 24, act: 'day',
+      fact: 'Ніс-п’ятачок і ласти, як у морської черепахи, хоча живе в річках. Обожнює плоди, що падають у воду.',
+      shape: { kind: 'turtle', sub: 'soft', shell: '#8a8a7a', shell2: '#6a6a5a', skin: '#9a9a8a', skinSpots: '#c8c8b8', belly: '#f0f0e8' } },
+    hrebkroc: { name: 'Гребенястий крокодил', r: 4, boss: true, protect: true, giant: true, w: [500, 1000], str: 5.8, end: 4.2, baits: ['myaso', 'zhyvets'], fav: ['myaso'], depth: [0, 0.45], speed: 0.8, price: 7200, xp: 980, lenK: 55, lenMul: 1.3, slack: 2.4, act: 'night', wx: { storm: 1.4, rain: 1.3 },
+      fact: 'Найбільша рептилія планети — до тонни й 6 метрів! Плаває і в річках, і в морі за сотні кілометрів. Тільки фото з безпечної відстані!',
+      shape: { kind: 'croc', sub: 'salt', back: '#5a5a32', side: '#8a8a4a', belly: '#f0e8c0', scute: '#3a3a20', dots: '#2a2a1a', eye: '#e8c040', crown: true } },
+
+    /* ================= АЗІЯ: озеро Кавагуті біля Фудзі ================= */
+    koi: { name: 'Кої кохаку', r: 1, w: [0.5, 8], str: 1.4, end: 1.4, baits: ['tisto', 'corn', 'boili'], fav: ['tisto'], depth: [0, 0.6], speed: 0.8, price: 40, xp: 16, lenK: 40, act: 'day',
+      fact: 'Білий короп із червоними плямами, як прапор Японії. Кої живуть понад 100 років і впізнають того, хто їх годує.',
+      shape: { h: 0.32, back: '#f4f0ec', side: '#ffffff', belly: '#fff8f0', fin: '#f4ece8', patches: [{ c: '#e83a2a', th: 0.45, s: 3 }], scales: true, whiskers: 'short', tailSpread: 1.25, fork: 0.4, skew: 1.1 } },
+    koishowa: { name: 'Кої шова', r: 2, w: [0.5, 9], str: 1.5, end: 1.4, baits: ['tisto', 'corn', 'boili'], fav: ['boili'], depth: [0, 0.6], speed: 0.8, price: 70, xp: 26, lenK: 40, act: 'twilight',
+      fact: 'Триколірний кої: чорний, червоний і білий. На японських виставках за такого дають ціну, як за автомобіль!',
+      shape: { h: 0.33, back: '#1a1a1e', side: '#f4f0ec', belly: '#fff8f0', fin: '#2a2a2e', patches: [{ c: '#e8402a', th: 0.38, s: 5 }, { c: '#1a1a1e', th: 0.3, s: 11 }], scales: true, whiskers: 'short', tailSpread: 1.25, fork: 0.4, skew: 1.1 } },
+    ayu: { name: 'Аю', r: 1, w: [0.05, 0.4], str: 0.9, end: 0.8, baits: ['mushka', 'maggot', 'motyl'], fav: ['mushka'], depth: [0, 0.5], speed: 1.4, price: 22, xp: 10, lenK: 44, act: 'day',
+      fact: '«Солодка рибка» пахне кавуном! Її ловлять навіть із прирученими птахами-бакланами.',
+      shape: { h: 0.22, back: '#5a6a4a', side: '#c8ccb0', belly: '#f4f4ec', fin: '#d8c060', blotch: '#f0d040', fork: 0.6 } },
+    yamame: { name: 'Ямаме', r: 2, jumper: true, w: [0.1, 1.5], str: 1.3, end: 1.1, baits: ['mushka', 'vertushka', 'ikra'], fav: ['vertushka'], depth: [0, 0.6], speed: 1.3, price: 50, xp: 22, lenK: 44, act: 'twilight', wx: { rain: 1.3 },
+      fact: 'Гірська форель із темними «відбитками пальців» на боках. Вважається найвродливішою рибою Японії.',
+      shape: { h: 0.25, back: '#4a5a4a', side: '#c8c8b0', belly: '#f4f0ec', fin: '#a8a088', stripes: { n: 8, w: 0.32, color: '#5a6a8a', to: 0.3 }, spots: { color: '#2a3020', d: 0.1, to: -0.3 }, lateral: { v: 0.1, w: 0.06, color: '#f0a0a0' }, fork: 0.3 } },
+    unagi: { name: 'Японський вугор', r: 2, w: [0.2, 2], str: 1.4, end: 1.8, baits: ['worm', 'pechinka', 'zhyvets'], fav: ['worm'], depth: [0.7, 1], speed: 1, price: 80, xp: 30, lenK: 75, lenMul: 1.5, act: 'night', wx: { rain: 1.5, storm: 1.4 },
+      fact: 'Народжується в океані біля Маріанської западини й пропливає 3000 км до японських озер.',
+      shape: { kind: 'eel', h: 0.09, back: '#2a2e2a', side: '#4a4e3a', belly: '#e8e0c0', fin: '#3a3e2e', dorsal: 0.12, dStart: 0.35, dEnd: 0.98 } },
+    namazu: { name: 'Японський сом', r: 2, w: [0.5, 6], str: 1.8, end: 1.8, baits: ['worm', 'zhabka', 'pechinka'], fav: ['zhabka'], depth: [0.6, 1], speed: 0.8, price: 60, xp: 26, lenK: 50, lenMul: 1.15, act: 'night', wx: { storm: 1.6 },
+      fact: 'За японською легендою, велетенський сом під землею вимахує хвостом — і стаються землетруси!',
+      shape: { h: 0.19, back: '#4a4232', side: '#7a6e52', belly: '#e0d8c0', fin: '#4a4232', spots: { color: '#2e281c', d: 0.2, to: 0.3 }, whiskers: 'long', dorsal: 0.12, dStart: 0.5, dEnd: 0.56, anal: 0.12, round: 0.5, fork: 0, tail: 0.1 } },
+    salamandra: { name: 'Велетенська саламандра', r: 3, protect: true, w: [5, 25], str: 2.0, end: 2.6, baits: ['zhyvets', 'worm', 'pechinka'], fav: ['zhyvets'], depth: [0.75, 1], speed: 0.5, price: 520, xp: 110, lenK: 52, act: 'night', wx: { rain: 1.5 },
+      fact: 'Земноводне завдовжки з людину! Дихає шкірою, бачить погано, а живе понад 80 років. Природна пам’ятка Японії — тільки відпустити.',
+      shape: { kind: 'croc', sub: 'salamander', back: '#4a3e2e', side: '#5e4e38', belly: '#7a6a50', eye: '#1a1a1a' } },
+    drakonkoi: { name: 'Дракон-кої', r: 4, boss: true, w: [20, 45], str: 3.4, end: 2.8, jumper: true, baits: ['boili', 'tisto', 'corn'], fav: ['boili'], depth: [0.1, 0.7], speed: 1.0, price: 4000, xp: 600, lenK: 40, lenMul: 1.2, slack: 2.8, act: 'twilight', wx: { rain: 1.4, fog: 1.4 },
+      fact: 'Легенда каже: кої, що здолає водоспад, стає драконом. Цей майже встиг — уже мав золоту луску й драконячі вуса!',
+      shape: { h: 0.32, back: '#d88a10', side: '#ffc840', belly: '#fff0b0', fin: '#ff9a2a', tailColor: '#ffb030', patches: [{ c: '#e83a2a', th: 0.3, s: 7 }], scales: true, bigScales: true, whiskers: 'long', tail: 0.3, tailSpread: 1.6, dorsal: 0.35, fork: 0.5, crown: true, sheen: 0.35 } }
   };
   function G_ALL_BAITS() { return ['worm', 'maggot', 'motyl', 'perlovka', 'tisto', 'corn', 'boili', 'shrimp', 'nereis', 'squid', 'twister', 'vertushka', 'spoon', 'vibro', 'wobbler', 'mushka']; }
 
@@ -1955,7 +2152,10 @@ window.GAME_CONFIG = {
     trophy: { name: 'Трофейна наживка', type: 'bait', cat: 'big', price: 600, pack: 3, lvl: 9, col: ['#8aa0b0', '#4a5a68'], desc: 'Цілий оселедець на величезному гаку. Лише для велетнів: білуга, гренландська акула, скат.' },
     ikra: { name: 'Лососева ікра', type: 'bait', cat: 'natural', price: 140, pack: 20, lvl: 12, col: ['#ff5a2a', '#ff9a3a'], desc: 'Помаранчеві ікринки — найкраще на лососів і гольців Аляски.' },
     troll: { name: 'Тролінговий «октопус»', type: 'lure', cat: 'big', price: 450, pack: 1, lvl: 13, col: ['#ff4dd2', '#3ab0ff'], desc: 'Яскрава спідничка, яку тягнуть за човном. Марлін, тунець, махі-махі.' },
-    frukty: { name: 'Плоди й насіння', type: 'bait', cat: 'plant', price: 160, pack: 15, lvl: 14, col: ['#8a4a2a', '#c8a040'], desc: 'Амазонські риби під час повені їдять фрукти, що падають з дерев!' }
+    frukty: { name: 'Плоди й насіння', type: 'bait', cat: 'plant', price: 160, pack: 15, lvl: 14, col: ['#8a4a2a', '#c8a040'], desc: 'Амазонські риби під час повені їдять фрукти, що падають з дерев!' },
+    krab: { name: 'Крабик', type: 'bait', cat: 'sea', price: 110, pack: 12, lvl: 7, col: ['#e8603a', '#a83a1a'], desc: 'Маленький живий краб. Восьминоги, тарпони, групери й мангрові джеки не встоять!' },
+    myaso: { name: 'Шматок м’яса', type: 'bait', cat: 'big', price: 380, pack: 4, lvl: 10, col: ['#c83a3a', '#f0d0c0'], desc: 'Великий шмат на сталевому повідку. Для акул і крокодилів — тільки з міцною снастю!' },
+    kryl: { name: 'Криль', type: 'bait', cat: 'sea', price: 220, pack: 15, lvl: 12, col: ['#ff8a6a', '#ffd0b0'], desc: 'Крихітні рожеві рачки. Ними харчуються манти, черепахи й навіть найбільша риба світу — китова акула.' }
   };
   for (const id in G.BAITS) G.BAITS[id].id = id;
   G.BAIT_LIST = Object.keys(G.BAITS);
@@ -1994,17 +2194,17 @@ window.GAME_CONFIG = {
     river: { name: 'Тиха річка', place: 'Десна, Чернігівщина', region: 'ua', ll: [51.5, 31.3], lvl: 1, price: 0, music: 'river', theme: 'river',
       desc: 'Рідна річка з гравійним берегом. Тут {name} упіймав свого першого окуня.',
       weather: { clear: 4, cloudy: 3, rain: 2, storm: 1, fog: 1, wind: 2 },
-      fish: ['okun', 'plitka', 'yalets', 'yorzh', 'chervonop', 'pidust', 'holaven', 'shchuka', 'lyashch', 'sterlyad'], boss: 'koroleva',
+      fish: ['okun', 'plitka', 'yalets', 'yorzh', 'chervonop', 'pidust', 'holaven', 'rak', 'shchuka', 'lyashch', 'sterlyad'], boss: 'koroleva',
       layout: { kind: 'shore', shoreX: 92, waterY: 106, feetY: 102, heroX: 58, depth: 64 } },
     lake: { name: 'Лісове озеро', place: 'Шацькі озера, Волинь', region: 'ua', ll: [51.5, 23.9], lvl: 2, price: 100, music: 'lake', theme: 'lake',
       desc: 'Прозоре озеро серед соснових лісів Полісся. На світанку тут клюють коропи.',
       weather: { clear: 4, cloudy: 3, rain: 2, storm: 1, fog: 2, wind: 1 },
-      fish: ['karas', 'okun', 'korop', 'lyn', 'tovstolob', 'amur', 'sudak', 'shchuka'], boss: 'zkorop',
+      fish: ['karas', 'okun', 'korop', 'lyn', 'rak', 'tovstolob', 'amur', 'sudak', 'shchuka'], boss: 'zkorop',
       layout: { kind: 'shore', shoreX: 94, waterY: 108, feetY: 104, heroX: 60, depth: 62 } },
     pond: { name: 'Старий ставок', place: 'Полтавщина', region: 'ua', ll: [49.6, 34.5], lvl: 3, price: 250, music: 'pond', theme: 'pond',
       desc: 'Латаття, верба над водою, біла хата неподалік і загадкові нічні велетні.',
       weather: { clear: 3, cloudy: 3, rain: 2, storm: 1.5, fog: 2 },
-      fish: ['verkhovka', 'rotan', 'karas', 'lyn', 'vuhor', 'som'], boss: 'carsom',
+      fish: ['verkhovka', 'rotan', 'karas', 'lyn', 'vuhor', 'bolotna', 'som'], boss: 'carsom',
       layout: { kind: 'shore', shoreX: 88, waterY: 108, feetY: 104, heroX: 54, depth: 58 } },
     carpaty: { name: 'Гірська річка', place: 'Черемош, Карпати', region: 'ua', ll: [48.1, 24.9], lvl: 4, price: 400, music: 'carpaty', theme: 'carpaty',
       desc: 'Прозорий швидкий Черемош між смереками. Тут живе червонокнижна головатиця.',
@@ -2019,32 +2219,37 @@ window.GAME_CONFIG = {
     sea: { name: 'Морський пірс', place: 'Одеса, Чорне море', region: 'ua', ll: [46.5, 30.7], lvl: 6, price: 900, music: 'sea', theme: 'sea',
       desc: 'Солоний вітер, чайки, маяк і справжні чорноморські силачі.',
       weather: { clear: 4, cloudy: 2, wind: 3, rain: 1, storm: 1.5 },
-      fish: ['bychok', 'skumbriya', 'stavryda', 'barabulya', 'kefal', 'pelenhas', 'lufar', 'drakon', 'kambala', 'skat', 'katran'], boss: 'tunets',
+      fish: ['bychok', 'skumbriya', 'stavryda', 'barabulya', 'kefal', 'pelenhas', 'lufar', 'drakon', 'kambala', 'kalkan', 'skat', 'katran'], boss: 'tunets',
       layout: { kind: 'pier', shoreX: 132, waterY: 114, feetY: 90, heroX: 104, depth: 58 } },
     lagoon: { name: 'Коралова лагуна', place: 'Великий бар’єрний риф, Австралія', region: 'au', ll: [-16.9, 146], lvl: 7, price: 1200, music: 'lagoon', theme: 'lagoon',
       desc: 'Найбільший кораловий риф планети. Тут живе сама Золота Рибка.',
       weather: { clear: 5, cloudy: 2, rain: 2, wind: 1 },
-      fish: ['kloun', 'khirurh', 'papuha', 'kulka', 'veselka', 'anhel', 'murena'], boss: 'zolota',
+      fish: ['kloun', 'khirurh', 'papuha', 'kulka', 'veselka', 'anhel', 'langust', 'vosmynih', 'murena', 'chornopera', 'bissa'], boss: 'zolota',
       layout: { kind: 'shore', shoreX: 92, waterY: 106, feetY: 102, heroX: 58, depth: 62 } },
     fjord: { name: 'Норвезький фіорд', place: 'Лофотенські острови, Норвегія', region: 'eu', ll: [68.2, 14.5], lvl: 8, price: 2000, music: 'fjord', theme: 'fjord',
       desc: 'Скелі до неба, червоні рибальські хатки й північне сяйво. У глибині живе акула, старша за піраміди Європи.',
       weather: { clear: 2, cloudy: 4, rain: 3, fog: 2, wind: 3, snow: 1, storm: 1 },
-      fish: ['triska', 'saida', 'pikshya', 'zubatka', 'morokun', 'skumbriya', 'paltus'], boss: 'hrenshark',
+      fish: ['triska', 'saida', 'pikshya', 'zubatka', 'morokun', 'skumbriya', 'kamkrab', 'paltus', 'kalmar'], boss: 'hrenshark',
       layout: { kind: 'pier', shoreX: 122, waterY: 112, feetY: 92, heroX: 96, depth: 64 } },
+    japan: { name: 'Озеро біля Фудзі', place: 'Кавагуті, Японія', region: 'as', ll: [35.5, 138.75], lvl: 9, price: 2800, music: 'japan', theme: 'japan',
+      desc: 'Сніжна вершина Фудзі, червоні ворота торії просто у воді й пелюстки сакури, що падають на воду. Тут живуть кої — і легендарний Дракон-кої.',
+      weather: { clear: 4, cloudy: 2, rain: 2, fog: 2, wind: 1 },
+      fish: ['koi', 'ayu', 'yamame', 'koishowa', 'unagi', 'namazu', 'salamandra'], boss: 'drakonkoi',
+      layout: { kind: 'pier', shoreX: 118, waterY: 112, feetY: 94, heroX: 92, depth: 60 } },
     danube: { name: 'Дельта Дунаю', place: 'Вилкове, Одещина', region: 'ua', ll: [45.4, 29.6], lvl: 9, price: 2500, music: 'danube', theme: 'danube',
       desc: 'Українська Венеція: канали замість вулиць, рожеві пелікани й велетенська білуга.',
       weather: { clear: 4, cloudy: 2, wind: 2, rain: 1, storm: 1, fog: 1 },
-      fish: ['sazan', 'chekhonya', 'oseledets', 'vyrezub', 'sudak', 'som', 'sterlyad', 'lyashch', 'shchuka'], boss: 'biluha',
+      fish: ['sazan', 'chekhonya', 'oseledets', 'vyrezub', 'sudak', 'som', 'sterlyad', 'lyashch', 'shchuka', 'bolotna'], boss: 'biluha',
       layout: { kind: 'shore', shoreX: 96, waterY: 108, feetY: 103, heroX: 60, depth: 66 } },
     nile: { name: 'Ніл', place: 'Озеро Насер, Єгипет', region: 'af', ll: [22.8, 32.6], lvl: 10, price: 3200, music: 'nile', theme: 'nile',
       desc: 'Пустеля, пальми, стародавній храм і крокодили. Тут водиться нільський окунь завбільшки з людину.',
       weather: { clear: 8, wind: 2, cloudy: 1 },
-      fish: ['tilapia', 'nilokun', 'tygrova', 'klarias', 'slonyk', 'bahrus'], boss: 'nilvelet',
+      fish: ['tilapia', 'nilokun', 'tygrova', 'klarias', 'slonyk', 'bahrus', 'trionix', 'nilcroc'], boss: 'nilvelet',
       layout: { kind: 'shore', shoreX: 92, waterY: 108, feetY: 103, heroX: 58, depth: 60 } },
     mekong: { name: 'Меконг', place: 'Камбоджа', region: 'as', ll: [12.5, 105.9], lvl: 11, price: 3800, music: 'mekong', theme: 'mekong',
       desc: 'Хатки на палях, золоті пагоди й човни з довгим хвостом. На дні ховається найбільша прісноводна риба світу.',
       weather: { clear: 3, cloudy: 2, rain: 4, storm: 2, fog: 1 },
-      fish: ['zmieholov', 'gurami', 'pangasius', 'nozhyk', 'siamkorop', 'mekongsom'], boss: 'skatvelet',
+      fish: ['zmieholov', 'gurami', 'pangasius', 'nozhyk', 'siamkorop', 'mekongsom', 'siamcroc'], boss: 'skatvelet',
       layout: { kind: 'pier', shoreX: 116, waterY: 112, feetY: 96, heroX: 90, depth: 62 } },
     alaska: { name: 'Аляска', place: 'Річка Кенай, США', region: 'na', ll: [60.5, -151], lvl: 12, price: 4200, music: 'alaska', theme: 'alaska',
       desc: 'Снігові гори, ялини й лососі, що йдуть на нерест. Обережно: ведмеді теж прийшли порибалити!',
@@ -2054,13 +2259,33 @@ window.GAME_CONFIG = {
     ocean: { name: 'Відкритий океан', place: 'Кернс, Коралове море', region: 'au', ll: [-15.5, 147.8], lvl: 13, price: 5000, music: 'ocean', theme: 'ocean',
       desc: 'Риболовля з човна у відкритому океані: летючі риби, кити й марліни вагою з малолітражку.',
       weather: { clear: 5, wind: 3, cloudy: 2, rain: 1, storm: 1 },
-      fish: ['letucha', 'mahi', 'tunzh', 'wahoo', 'barakuda', 'karanks'], boss: 'marlin',
+      fish: ['letucha', 'mahi', 'tunzh', 'wahoo', 'barakuda', 'karanks', 'mech', 'mako', 'tyhrakula'], boss: 'marlin',
       layout: { kind: 'pier', boat: true, shoreX: 118, waterY: 112, feetY: 98, heroX: 74, depth: 66 } },
     amazon: { name: 'Амазонка', place: 'Манаус, Бразилія', region: 'sa', ll: [-3.1, -60], lvl: 14, price: 5500, music: 'amazon', theme: 'amazon',
       desc: 'Найповноводніша річка Землі: джунглі, тукани, рожеві дельфіни, латаття завбільшки зі стіл і арапайма.',
       weather: { clear: 3, cloudy: 2, rain: 4, storm: 2, fog: 2 },
-      fish: ['pirania', 'pavlin', 'arovana', 'tambaki', 'chervonokh'], boss: 'arapaima',
-      layout: { kind: 'shore', shoreX: 90, waterY: 110, feetY: 104, heroX: 56, depth: 62 } }
+      fish: ['pirania', 'pavlin', 'arovana', 'tambaki', 'chervonokh', 'motoro', 'elvuhor', 'matamata', 'kaiman'], boss: 'arapaima',
+      layout: { kind: 'shore', shoreX: 90, waterY: 110, feetY: 104, heroX: 56, depth: 62 } },
+    everglades: { name: 'Еверглейдс', place: 'Флорида, США', region: 'na', ll: [25.3, -80.9], lvl: 15, price: 6200, music: 'everglades', theme: 'everglades',
+      desc: 'Безкрає «трав’яне море»: мангри, кипариси з бородами моху, рожеві фламінго й ламантини. Із води дивляться жовті очі алігаторів…',
+      weather: { clear: 3, cloudy: 2, rain: 3, storm: 2, fog: 2 },
+      fish: ['bluegill', 'bass', 'snook', 'tarpon', 'gar', 'hryfova', 'bulshark'], boss: 'alihator',
+      layout: { kind: 'pier', shoreX: 120, waterY: 112, feetY: 96, heroX: 92, depth: 58 } },
+    galapagos: { name: 'Галапагоси', place: 'Острів Ісабела, Еквадор', region: 'sa', ll: [-0.7, -90.3], lvl: 16, price: 7000, music: 'galapagos', theme: 'galapagos',
+      desc: 'Чорні вулканічні скелі, морські ігуани, морські леви й блакитноногі олуші. Тут Дарвін придумав теорію еволюції, а в синій глибині пливе китова акула.',
+      weather: { clear: 5, cloudy: 2, wind: 2, rain: 1 },
+      fish: ['sardgal', 'bakalao', 'zelchery', 'molot', 'molamola', 'manta'], boss: 'kytakula',
+      layout: { kind: 'shore', shoreX: 96, waterY: 108, feetY: 101, heroX: 60, depth: 66 } },
+    cape: { name: 'Мис Доброї Надії', place: 'Кейптаун, ПАР', region: 'af', ll: [-34.36, 18.47], lvl: 17, price: 8000, music: 'cape', theme: 'cape',
+      desc: 'Край Африки, де зустрічаються два океани. Столова гора, маяк на скелі, пінгвіни на пляжі й ліси ламінарії, де полює велика біла акула.',
+      weather: { clear: 3, cloudy: 2, wind: 4, fog: 2, rain: 1, storm: 1 },
+      fish: ['snoek', 'kabeljou', 'zhovtokhvist', 'haljoen', 'kapkreef', 'pizhama', 'vosmynih', 'mako'], boss: 'bilaakula',
+      layout: { kind: 'pier', shoreX: 118, waterY: 112, feetY: 96, heroX: 90, depth: 66 } },
+    kakadu: { name: 'Какаду', place: 'Річка Алігатор, Австралія', region: 'au', ll: [-12.4, 132.4], lvl: 18, price: 9000, music: 'kakadu', theme: 'kakadu',
+      desc: 'Червоні скелі з наскельними малюнками, термітники вищі за людину й паперові дерева. Річкою править гребенястий крокодил — найбільша рептилія Землі.',
+      weather: { clear: 4, cloudy: 1, rain: 2, storm: 2, wind: 1 },
+      fish: ['bryzkun', 'saratoga', 'mangjack', 'barramundi', 'svynonis', 'bulshark', 'pylonis'], boss: 'hrebkroc',
+      layout: { kind: 'shore', shoreX: 92, waterY: 110, feetY: 104, heroX: 58, depth: 60 } }
   };
   for (const id in G.LOCS) G.LOCS[id].id = id;
   G.LOC_LIST = Object.keys(G.LOCS);
@@ -2172,6 +2397,10 @@ window.GAME_CONFIG = {
   /* ---------- Досягнення ---------- */
   const BOSSES = G.FISH_LIST.filter((id) => G.FISH[id].boss && !G.FISH[id].golden);
   const UA = G.LOC_LIST.filter((id) => G.LOCS[id].region === 'ua');
+  // Групи істот для досягнень (працює і на сервері — без спрайтів)
+  const kindOf = (id) => (G.FISH[id].shape && G.FISH[id].shape.kind) || 'normal';
+  const grp = (id) => G.FISH[id].group || ({ shark: 'shark', turtle: 'turtle', croc: (G.FISH[id].shape.sub === 'salamander' ? 'amphib' : 'croc'), octopus: 'ceph', squid: 'ceph' })[kindOf(id)];
+  const caughtOf = (s, g) => G.FISH_LIST.filter((id) => s.album[id] && grp(id) === g).length;
   G.ACH = [
     { id: 'first', name: 'Перший улов', desc: 'Впіймай свою першу рибу', reward: 20, check: (s) => s.stats.caught >= 1 },
     { id: 'photo', name: 'Як на фото!', desc: 'Впіймай окуня важчого за 300 г', reward: 60, check: (s) => ((s.album.okun && s.album.okun.best) || 0) >= 0.3 },
@@ -2199,6 +2428,10 @@ window.GAME_CONFIG = {
     { id: 'tonna', name: 'Тонна!', desc: 'Впіймай рибу важчу за 1000 кг', reward: 4000, case: 'gold', check: (s) => s.stats.maxW >= 1000 },
     { id: 'centner', name: 'Центнер', desc: 'Впіймай рибу важчу за 100 кг', reward: 800, case: 'silver', check: (s) => s.stats.maxW >= 100 },
     { id: 'redbook', name: 'Охоронець природи', desc: 'Відпусти 3 риби з Червоної книги чи під охороною', reward: 500, case: 'silver', check: (s) => s.stats.protected >= 3 },
+    { id: 'croc', name: 'Крокодилячий Данді', desc: 'Впіймай (і відпусти!) будь-якого крокодила', reward: 1200, case: 'gold', check: (s) => caughtOf(s, 'croc') >= 1 },
+    { id: 'turtles', name: 'Друг черепах', desc: 'Сфотографуй 3 різні види черепах', reward: 600, case: 'silver', check: (s) => caughtOf(s, 'turtle') >= 3 },
+    { id: 'sharks', name: 'Повелитель акул', desc: 'Впіймай 5 різних видів акул', reward: 1500, case: 'gold', check: (s) => caughtOf(s, 'shark') >= 5 },
+    { id: 'kraken', name: 'Восьмирукий', desc: 'Впіймай восьминога або кальмара', reward: 300, case: 'silver', check: (s) => caughtOf(s, 'ceph') >= 1 },
     { id: 'favbait', name: 'Знавець наживок', desc: 'Впіймай 15 риб на їхню улюблену наживку', reward: 300, check: (s) => s.stats.favCatch >= 15 },
     { id: 'feeder', name: 'Годувальник', desc: 'Закинь прикормку 5 разів', reward: 150, check: (s) => s.stats.groundbait >= 5 },
     { id: 'quiz', name: 'Ерудит', desc: 'Дай 10 правильних відповідей у «Вікторині рибалки»', reward: 300, check: (s) => s.stats.quizBest >= 10 },
@@ -2650,9 +2883,75 @@ window.GAME_CONFIG = {
     return sc;
   };
 
+  /*
+   * Анімація плавання. Кожен кадр — той самий спрайт, «вигнутий» хвилею, що біжить від голови до хвоста:
+   * у риби коливається хвостова половина, у вугра й крокодила — усе тіло, у ската — «крила».
+   * Художники нових істот (js/creatures.js) малюють кадри самі: черепаха гребе ластами, восьминіг ворушить щупальцями.
+   *   S.PAINTERS[kind] = { paint(sp, L, frame), anim: 'custom' | 'tail' | 'body' | 'none' }
+   */
+  S.PAINTERS = {};
+  S.FRAMES = 4;
+  const ANIM_OF = { normal: 'tail', shark: 'tail', sturgeon: 'tail', eel: 'body', flat: 'flat', ray: 'wing', puffer: 'fin' };
+  function bendFrame(src, style, fr) {
+    const w = src.width, h = src.height;
+    if (style === 'none') return src;
+    const ph = (fr / S.FRAMES) * Math.PI * 2;
+    let A, env, lam;
+    if (style === 'body') { A = Math.max(1, Math.round(h * 0.12)); lam = Math.max(10, w * 0.55); env = (x) => 0.45 + 0.55 * (1 - x / w); }
+    else if (style === 'flat') { A = 1; lam = Math.max(12, w * 0.9); env = (x) => 0.6 + 0.4 * (1 - x / w); }
+    else if (style === 'wing') { A = 1; lam = Math.max(8, w * 0.7); env = () => 1; }
+    else if (style === 'fin') { A = 1; lam = 999; env = (x) => (x < w * 0.3 ? 1 : 0); }
+    else { const hinge = w * 0.58; A = Math.max(1, Math.round(h * 0.09)); lam = Math.max(12, w * 0.8); env = (x) => Math.pow(U.clamp((hinge - x) / hinge, 0, 1), 1.3); }
+    const [c, g] = U.canvas(w, h + A * 2);
+    for (let x = 0; x < w; x++) {
+      const dy = Math.round(A * env(x) * Math.sin(ph + (x / lam) * Math.PI * 2));
+      g.drawImage(src, x, 0, 1, h, x, A + dy, 1, h);
+    }
+    return c;
+  }
+  // Кадр анімації: fr — будь-яке ціле число (береться за модулем), flip — дзеркально (голова ліворуч)
+  S.fishFrame = (sp, L, flip, fr) => {
+    if (sp.junk) return S.fish(sp, L, flip);
+    L = Math.round(L);
+    fr = ((fr % S.FRAMES) + S.FRAMES) % S.FRAMES;
+    const key = 'a|' + sp.id + '|' + L + '|' + (flip ? 1 : 0) + '|' + fr;
+    let c = fishCache.get(key);
+    if (c) return c;
+    if (flip) {
+      const src = S.fishFrame(sp, L, false, fr);
+      const [fc, fg] = U.canvas(src.width, src.height);
+      fg.translate(src.width, 0); fg.scale(-1, 1); fg.drawImage(src, 0, 0);
+      c = fc;
+    } else {
+      const kind = (sp.shape && sp.shape.kind) || 'normal', P = S.PAINTERS[kind];
+      if (P && P.anim === 'custom') c = P.paint(sp, L, fr);
+      else if (P) c = bendFrame(P.paint(sp, L, fr), P.anim || 'tail', fr);
+      else c = bendFrame(S.fish(sp, L, false), sp.shape.anim || ANIM_OF[kind] || 'tail', fr);
+    }
+    // кеш кадрів не росте безмежно: найстаріші кадри викидаємо (Map пам'ятає порядок додавання)
+    if (fishCache.size > 2400) { let n = 600; for (const k of fishCache.keys()) { if (k[0] === 'a') fishCache.delete(k); if (--n <= 0) break; } }
+    fishCache.set(key, c);
+    return c;
+  };
+  // Група істоти для альбому й фото: акули, черепахи, крокодили, молюски, раки
+  S.GROUPS = { shark: 'Акула', ray: 'Скат', turtle: 'Черепаха', croc: 'Крокодил', amphib: 'Земноводне', ceph: 'Головоногий молюск', crust: 'Ракоподібне' };
+  S.groupOf = (sp) => {
+    if (!sp || sp.junk || !sp.shape) return null;
+    if (sp.group) return sp.group;
+    const k = sp.shape.kind;
+    if (k === 'shark') return 'shark';
+    if (k === 'ray') return 'ray';
+    if (k === 'turtle') return 'turtle';
+    if (k === 'croc') return sp.shape.sub === 'salamander' ? 'amphib' : 'croc';
+    if (k === 'octopus' || k === 'squid') return 'ceph';
+    if (k === 'crab' || k === 'lobster') return 'crust';
+    return null;
+  };
+
   const MULTI = ['#ff4d6d', '#ffd23f', '#3ad1ff', '#63d471', '#b07aff', '#ff9a3a'];
   const RAINBOW = ['#ff4d4d', '#ffa33a', '#ffe14d', '#59d66b', '#4db8ff', '#9a6bff'];
 
+  S.finish = (buf, cw, ch, outline) => finish(buf, cw, ch, outline);
   function finish(buf, cw, ch, outline) {
     const out = buf.slice();
     for (let y = 0; y < ch; y++) {
@@ -2671,11 +2970,12 @@ window.GAME_CONFIG = {
     const kind = sh.kind || 'normal';
     if (kind === 'ray') return paintRay(sp, L);
     if (kind === 'puffer') return paintPuffer(sp, L);
+    if (S.PAINTERS[kind]) return S.PAINTERS[kind].paint(sp, L, 0);
     L = Math.max(7, L);
     const H = Math.max(3, Math.round(L * sh.h));
     const dorsal = sh.dorsal != null ? sh.dorsal : 0.22;
     const wingUp = sh.wings ? Math.ceil(L * 0.28) : 0;
-    const finTop = Math.max(Math.ceil(H * Math.max(dorsal, kind === 'shark' ? 0.75 : 0)) + (sh.crown ? 5 : 2), wingUp - Math.floor(H / 2) + 2);
+    const finTop = Math.max(Math.ceil(H * Math.max(dorsal, kind === 'shark' ? 0.75 : 0)) + (sh.crown ? 5 : 2), wingUp - Math.floor(H / 2) + 2, sh.hammer ? Math.ceil(H * 0.95) + 2 : 0);
     const sturg = kind === 'sturgeon';
     const finBot = Math.ceil(H * Math.max(0.4, sh.anal || 0)) + 2;
     const pad = 2;
@@ -2683,7 +2983,7 @@ window.GAME_CONFIG = {
     const tailLen = Math.max(2, Math.round(L * tailFrac));
     const tailExtra = Math.max(0, Math.round((H / 2) * ((sh.tailSpread || 0.95) - 1)));
     // спис марліна, «хобот», гачкувата щелепа виходять за довжину тіла
-    const ext = (sh.bill ? Math.round(L * sh.bill) : 0) + (sh.trunk ? 3 : 0) + (sh.hookJaw ? 1 : 0);
+    const ext = (sh.bill ? Math.round(L * sh.bill) : 0) + (sh.saw ? Math.round(L * sh.saw) : 0) + (sh.trunk ? 3 : 0) + (sh.hookJaw ? 1 : 0) + (sh.hammer ? 2 : 0);
     const cw = L + pad * 2 + ext;
     const ch = H + finTop + finBot + pad * 2 + tailExtra * 2;
     const buf = new Array(cw * ch).fill(null);
@@ -2786,6 +3086,10 @@ window.GAME_CONFIG = {
         let c;
         if (kind === 'flat') {
           c = dith && Math.abs(v) > 0.7 ? back : side;
+        } else if (sh.sharpBelly) {
+          // чітка межа «спина — черево», як у великої білої акули
+          const edge = 0.12 + Math.sin(u * 9) * 0.08;
+          c = v < -0.45 ? back : v < edge ? side : belly;
         } else if (v < -0.42) c = back;
         else if (v < -0.22) c = dith ? back : side;
         else if (v < 0.3) c = side;
@@ -2800,11 +3104,19 @@ window.GAME_CONFIG = {
           const fr = ph - Math.floor(ph);
           if (fr < st.w && v < (st.to != null ? st.to : 0.3) && u > 0.1 && u < 0.86) c = st.edge && (fr < 0.25 / st.n * 0.6 || fr > st.w - 0.25 / st.n * 0.6) ? st.edge : st.color;
         }
+        if (sh.patches) { // великі плями, як у коропів кої: блоки з кроком cs
+          const cs = Math.max(2, Math.round(L / 9));
+          for (const pt of sh.patches) if (v < (pt.to != null ? pt.to : 0.6) && U.hash(Math.floor((x + pt.s) / cs), Math.floor((y + pt.s) / Math.max(2, cs - 1)), 113 + pt.s) < pt.th) c = pt.c;
+        }
         if (sh.spots) {
           const sp2 = sh.spots;
           if (v < (sp2.to != null ? sp2.to : 0.45) && U.hash(x, y, 7) < sp2.d && u < 0.9) {
             c = sp2.color === 'multi' ? MULTI[Math.floor(U.hash(x, y, 99) * MULTI.length)] : sp2.color;
           }
+        }
+        if (sh.grid && v < 0.35 && u > 0.08 && u < 0.92) { // китова акула: білі цятки й смужки «шахівницею»
+          const gx = Math.round(u * bodyLen), gy = Math.round(v * half);
+          if (gx % 4 === 0 && (gy & 1) === 0) c = sh.grid; else if (u < 0.6 && gx % 4 === 2 && Math.abs(gy) % 4 === 1) c = sh.grid;
         }
         if (sh.headColor && u > 0.8 && v < 0.55) c = dith && u < 0.83 ? c : sh.headColor;
         if (sh.rearColor && u < 0.42 && v > -0.75 && U.hash(x, y, 41) < (0.42 - u) / 0.3) c = sh.rearColor;
@@ -2817,6 +3129,8 @@ window.GAME_CONFIG = {
         }
         if (v < -0.8) c = U.shade(c, 0.14);
         else if (v > 0.82) c = U.shade(c, -0.14);
+        // відблиск уздовж спини: тіло виглядає об'ємним
+        else if (L >= 16 && kind !== 'flat' && Math.abs(v + 0.6) < 0.09 && u > 0.2 && u < 0.86 && ((x + y) & 1)) c = U.shade(c, sh.sheen != null ? sh.sheen : 0.2);
         // зябра
         if (kind === 'shark') {
           for (const gu of [0.7, 0.74, 0.78]) if (Math.abs(u - gu) < 0.5 / bodyLen && Math.abs(v) < 0.5) c = U.shade(c, -0.3);
@@ -2891,6 +3205,27 @@ window.GAME_CONFIG = {
       for (let k = 1; k <= bl; k++) { set(nose + k, by, k < bl - 1 ? U.shade(back, -0.1) : U.shade(back, 0.2)); if (k < bl * 0.4) set(nose + k, by + 1, U.shade(back, 0.15)); }
       set(nose + 1, my + 1, U.shade(back, -0.4));
     }
+    // --- молот: голова-«крило» з очима на кінцях
+    if (sh.hammer) {
+      const hx0 = nose - Math.max(3, Math.round(bodyLen * 0.09)), hh2 = Math.round(H * 0.9), lo2 = Math.round(H * 0.5);
+      for (let k = hx0; k <= nose + 1; k++) {
+        const tk = (k - hx0) / Math.max(1, nose + 1 - hx0), top = Math.round(cy - hh2 * (0.55 + 0.45 * Math.min(1, tk * 1.6))), bot = Math.round(cy + lo2 * (0.7 + 0.3 * tk));
+        for (let y = top; y <= bot; y++) {
+          const vv = (y - cy) / hh2;
+          set(k, y, y === top ? U.shade(back, 0.18) : vv < -0.25 ? back : vv < 0.15 ? side : belly);
+        }
+      }
+      set(nose, cy - hh2 + 1, '#121212'); set(nose - 1, cy - hh2 + 1, '#121212'); set(nose, cy - hh2 + 2, '#f4f4f0');
+      set(nose, cy + lo2 - 1, U.shade(side, -0.35));
+    }
+    // --- пила риби-пилоноса: довгий ріст із зубцями
+    if (sh.saw) {
+      const sl = Math.round(L * sh.saw), sy = Math.round(cy + halfAt[bodyLen - 1] * 0.1);
+      for (let k = 1; k <= sl; k++) {
+        set(nose + k, sy, U.shade(back, 0.15)); set(nose + k, sy + 1, U.shade(belly, -0.1));
+        if (k % 3 === 0 && k < sl) { set(nose + k, sy - 1, '#f4f0e0'); set(nose + k, sy + 2, '#f4f0e0'); }
+      }
+    }
     // --- «хобот» риби-слона
     if (sh.trunk) { const tc = U.shade(back, 0.1); set(nose + 1, my, tc); set(nose + 2, my + 1, tc); set(nose + 3, my + 2, tc); set(nose + 3, my + 3, U.shade(tc, -0.2)); }
     // --- гачкувата щелепа лосося на нересті
@@ -2963,7 +3298,7 @@ window.GAME_CONFIG = {
     L = Math.max(12, L);
     const bw = Math.round(L * 0.62), bh = Math.round(L * 0.52);
     const tail = L - bw;
-    const cw = L + 4, ch = bh + 4;
+    const cw = L + 4 + (sh.manta ? Math.round(bh * 0.1) + 1 : 0), ch = bh + 4;
     const buf = new Array(cw * ch).fill(null);
     const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < cw && y < ch) buf[y * cw + x] = c; };
     const x0 = 2 + tail, cy = 2 + Math.floor(bh / 2);
@@ -2973,10 +3308,19 @@ window.GAME_CONFIG = {
       for (let y = Math.round(cy - half); y <= Math.round(cy + half); y++) {
         const v = (y - cy) / half;
         let c = Math.abs(v) > 0.75 ? sh.back : sh.side;
-        if (U.hash(x0 + i, y, 9) < sh.spots.d && Math.abs(v) < 0.8) c = sh.spots.color;
+        if (sh.ringSpots) { // скат-моторо: помаранчеві «очка» в темній облямівці
+          const gx = (x0 + i) % 6, gy = (y + ((x0 + i) / 6 | 0) * 3) % 6;
+          if (Math.abs(v) < 0.8 && u > 0.08 && u < 0.92) { if (gx === 2 && gy === 2) c = sh.ringSpots[0]; else if (Math.abs(gx - 2) + Math.abs(gy - 2) === 1) c = sh.ringSpots[1]; }
+        } else if (U.hash(x0 + i, y, 9) < sh.spots.d && Math.abs(v) < 0.8) c = sh.spots.color;
+        if (sh.manta && Math.abs(v) > 0.22 && Math.abs(v) < 0.62 && Math.abs(u - 0.62 - (Math.abs(v) - 0.4) * 0.35) < 0.07) c = U.mix ? U.mix(sh.back, sh.belly, 0.55) : sh.belly; // світлі «плечові» плями манти
         if (v < -0.8) c = U.shade(c, 0.1);
+        else if (Math.abs(v + 0.45) < 0.1 && ((i + y) & 1)) c = U.shade(c, 0.12);
         set(x0 + i, y, c);
       }
+    }
+    if (sh.manta) { // головні плавці-«роги» манти
+      const hx = x0 + bw - 1;
+      for (let k = 0; k < Math.max(2, Math.round(bh * 0.18)); k++) { set(hx + 1 + (k >> 1), cy - 2 - k, sh.back); set(hx + 1 + (k >> 1), cy + 2 + k, sh.back); }
     }
     for (let i = 0; i < tail; i++) set(2 + i, cy, i % 3 ? sh.fin : U.shade(sh.fin, -0.2));
     set(2 + Math.round(tail * 0.6), cy - 1, '#e8e0d0');
@@ -3049,6 +3393,9 @@ window.GAME_CONFIG = {
     bt_trophy: [['.......ooo', '........oo', '.ooooooooo', 'oBBBBBBBWo', 'oSSSSSSSKo', 'oSSSSSSSSo', '.ooooooooo', '.oo.....o.', 'oSo....oo.', '.o.....o..']],
     bt_ikra: [['..oo......', '.oQOo.oo..', '.oOOooQOo.', '..oo.oOOo.', '...oo.oo..', '..oQOo.oo.', '..oOOooQOo', '...oo.oOOo', '.......oo.', '..........'], { O: '#ff6a2a', Q: '#ffc04a' }],
     bt_troll: [['...oooo...', '..oBBBBo..', '..oBWBBo..', '..oBBBBo..', '..oppppo..', '.oppppppo.', '.opopopop.', 'opo.p.opo.', 'p.p.p.p.p.', '..........']],
+    bt_krab: [['..........', '.oo....oo.', 'oRo....oRo', 'oRRo..oRRo', '.ooooooooo', 'oRRRRRRRRo', 'oRWKRRKWRo', '.oRRRRRRo.', 'o.o.oo.o.o', '..........'], { R: '#e8603a' }],
+    bt_myaso: [['..........', '...oooo...', '..oRRRRo..', '.oRRWRRRo.', 'oRRRRRrRRo', 'oRrRRRRRWo', 'oRRRRrRRWo', '.oRRRRRWo.', '..ooooooo.', '..........'], { R: '#c83a3a', r: '#8a1a1a', W: '#f4e0d0' }],
+    bt_kryl: [['..........', '.o.o......', '..o.o.....', '.oPPPPo...', 'oPWKPPPPo.', '.oPPPPPPPo', '..o.o.oPPo', '.......oPo', '........o.', '..........'], { P: '#ff8a6a' }],
     bt_frukty: [['....g.....', '...ogo....', '..oRRRo...', '.oRWRRRo..', '.oRRRRro..', '..orrro.oo', '...ooo.oYo', '......oYyo', '.......oo.', '..........']],
     gb_sweet: [['..........', '...oooo...', '..oYyYYo..', '.oyYYyYyo.', '.oYyYYYYo.', '.oYYyYyYo.', '..oyYYyo..', '...oooo...', '.y.....y..', '....y.....']],
     gb_chum: [['..........', '..oooooo..', '.orRrRrRo.', '.oSSSSSSo.', '.oSWSSSSo.', '..oSSSSo..', '..oSSSSo..', '..oSSSSo..', '...oooo...', '..........']],
@@ -3133,6 +3480,537 @@ window.GAME_CONFIG = {
     }
     return u;
   };
+})();
+
+</script>
+<script>
+/*
+ * Нові мешканці вод: процедурний піксель-арт черепах, крокодилів, восьминогів, кальмарів,
+ * крабів, омарів і риби-місяць. Кожен художник малює власні кадри анімації:
+ * черепаха гребе ластами, крокодил перебирає лапами, восьминіг хвилює щупальцями.
+ * Голова завжди праворуч (як у риб у sprites.js), дзеркалить рушій.
+ */
+(function () {
+  'use strict';
+  const G = window.G, U = G.U, S = G.sprites;
+  const TAU = Math.PI * 2;
+
+  // буфер пікселів з обведенням у кінці
+  function mk(cw, ch) {
+    cw = Math.max(4, Math.round(cw)); ch = Math.max(4, Math.round(ch));
+    const buf = new Array(cw * ch).fill(null);
+    const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (c && x >= 0 && y >= 0 && x < cw && y < ch) buf[y * cw + x] = c; };
+    const get = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < cw && y < ch ? buf[y * cw + x] : null; };
+    return { buf, cw, ch, set, get, done: (outline) => S.finish(buf, cw, ch, outline) };
+  }
+  // товста лінія, що звужується (ласти, лапи, щупальця); top — світліший край зверху
+  function stroke(B, pts, w0, w1, col, top, under) {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      const d = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(d * 1.5));
+      for (let k = 0; k <= n; k++) {
+        const x = ax + ((bx - ax) * k) / n, y = ay + ((by - ay) * k) / n;
+        const r = U.lerp(w0, w1, (acc + (d * k) / n) / (total || 1)) / 2;
+        for (let yy = -Math.ceil(r); yy <= Math.ceil(r); yy++) for (let xx = -Math.ceil(r); xx <= Math.ceil(r); xx++) {
+          if (xx * xx + yy * yy > r * r + 0.35) continue;
+          B.set(x + xx, y + yy, yy <= -r + 0.8 && top ? top : yy >= r - 0.8 && under ? under : col);
+        }
+      }
+      acc += d;
+    }
+  }
+  const ellipse = (B, cx, cy, rx, ry, fn) => {
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry, d = dx * dx + dy * dy;
+      if (d <= 1.04) { const c = fn(dx, dy, d, x, y); if (c) B.set(x, y, c); }
+    }
+  };
+
+  /* ================= ЧЕРЕПАХИ ================= *
+   * sub: sea — морська (ласти), pond — болотна (лапки), snap — каймановa/грифова (гребені на панцирі),
+   *      soft — м'якотіла (пласка, з «хоботком»), mata — матамата (горбкувата, з бахромою)
+   */
+  function paintTurtle(sp, L, fr) {
+    const sh = sp.shape, sub = sh.sub || 'sea';
+    L = Math.max(10, L);
+    const ph = (fr / S.FRAMES) * TAU;
+    const flat = sub === 'soft' || sub === 'mata';
+    const SL = Math.round(L * (sub === 'sea' ? 0.6 : 0.58));
+    const SH = Math.max(3, Math.round(SL * (flat ? 0.22 : sub === 'snap' ? 0.34 : sub === 'pond' ? 0.36 : 0.33)));
+    const tailL = Math.max(1, Math.round(L * (sub === 'snap' ? 0.14 : 0.07)));
+    const fl = sub === 'sea' ? Math.max(3, Math.round(SL * 0.55)) : Math.max(2, Math.round(SL * 0.2));
+    const up = SH + 3 + (sub === 'snap' ? 2 : 0), down = Math.round(SH * 0.3) + Math.round(fl * 0.85) + 3;
+    const ext = sub === 'soft' || sub === 'mata' ? 3 : 1;
+    const B = mk(L + 5 + ext, up + down + 2);
+    const x0 = 2 + tailL, cy = 1 + up, xEnd = x0 + SL;
+    const shell = sh.shell, shell2 = sh.shell2 || U.shade(shell, -0.3), skin = sh.skin, belly = sh.belly || '#e8d8a8';
+    const topAt = (u) => cy - SH * Math.pow(Math.max(0, Math.sin(Math.PI * (0.03 + 0.94 * u))), flat ? 0.4 : 0.55) * (1.06 - 0.12 * u);
+    const botAt = (u) => cy + Math.max(1, Math.round(SH * 0.24 * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.5)));
+    const farSkin = U.shade(skin, -0.25);
+
+    // ласти й лапи: дальні (темніші) — під панциром, ближні — поверх
+    const limb = (bx, by, ang, len, w, col, claws) => {
+      const pts = [[bx, by]];
+      const bendA = sub === 'sea' ? 0.35 : 0;
+      pts.push([bx + Math.cos(ang) * len * 0.5, by + Math.sin(ang) * len * 0.5]);
+      pts.push([bx + Math.cos(ang + bendA) * len, by + Math.sin(ang + bendA) * len]);
+      stroke(B, pts, w, sub === 'sea' ? 1.2 : w * 0.8, col, U.shade(col, 0.18), U.shade(col, -0.15));
+      if (claws) { const tx = pts[2][0], ty = pts[2][1]; B.set(tx + 1, ty + 1, '#e8e0c8'); B.set(tx - 1, ty + 1, '#e8e0c8'); }
+      if (sub === 'sea' && len > 6) { const k = 0.7; B.set(bx + Math.cos(ang) * len * k, by + Math.sin(ang) * len * k - 1, U.shade(col, 0.3)); }
+    };
+    const fw = Math.max(2, SH * (sub === 'sea' ? 0.55 : 0.45));
+    if (sub === 'sea') {
+      limb(x0 + SL * 0.7, cy + 1, 2.25 + 0.6 * Math.sin(ph + Math.PI), fl * 0.9, fw, farSkin);
+      limb(x0 + SL * 0.14, cy, 2.9 + 0.25 * Math.sin(ph), fl * 0.42, fw * 0.8, farSkin);
+    } else {
+      limb(x0 + SL * 0.66, cy + 1, Math.PI / 2 + 0.55 * Math.sin(ph + Math.PI), fl, fw, farSkin, true);
+      limb(x0 + SL * 0.24, cy + 1, Math.PI / 2 + 0.55 * Math.sin(ph), fl, fw, farSkin, true);
+    }
+    // хвіст
+    for (let i = 0; i < tailL; i++) {
+      const k = i / tailL, hh = Math.max(0.5, (SH * 0.22) * k + 0.4);
+      for (let y = Math.round(cy - 1 - hh); y <= Math.round(cy - 1 + hh * 0.6); y++) B.set(2 + i, y, i % 2 ? skin : U.shade(skin, -0.1));
+      if (sub === 'snap' && i % 2 === 0) B.set(2 + i, Math.round(cy - 2 - hh), shell2);
+    }
+    // шия й голова
+    const hr = Math.max(1.5, SH * (sub === 'snap' ? 0.55 : sub === 'sea' ? 0.42 : sub === 'mata' ? 0.45 : 0.36));
+    const neckOut = sub === 'soft' || sub === 'mata' ? 0.18 : 0.1;
+    const hx = Math.min(B.cw - 3 - (sub === 'soft' || sub === 'mata' ? 2 : 0) - hr, xEnd + L * neckOut + hr * 0.6), hy = cy - SH * (sub === 'sea' ? 0.32 : 0.24);
+    stroke(B, [[xEnd - 2, cy - SH * 0.25], [U.lerp(xEnd, hx, 0.6), hy + 0.5], [hx, hy]], hr * 1.5, hr * 1.35, skin, U.shade(skin, 0.15), U.shade(skin, -0.12));
+    const spots = sh.skinSpots;
+    ellipse(B, hx, hy, hr * (sub === 'mata' ? 1.6 : 1.3), hr * (sub === 'mata' ? 0.7 : 1), (dx, dy, d, x, y) => {
+      let c = dy < -0.4 ? U.shade(skin, 0.14) : dy > 0.5 ? U.shade(skin, -0.12) : skin;
+      if (spots && U.hash(x, y, 77) < 0.28 && d < 0.8) c = spots;
+      if (sub === 'sea' && d < 0.85 && ((x + y) % 3 === 0)) c = U.shade(c, -0.18); // лусочки на голові
+      return c;
+    });
+    // дзьоб, око, особливості голови
+    const nx = Math.round(hx + hr * (sub === 'mata' ? 1.6 : 1.3));
+    if (sub === 'sea' || sub === 'snap') { B.set(nx, Math.round(hy + 1), U.shade(skin, -0.45)); B.set(nx, Math.round(hy), U.shade(skin, -0.3)); if (sub === 'snap') { B.set(nx + 1, Math.round(hy + 1), U.shade(skin, -0.5)); B.set(nx, Math.round(hy + 2), U.shade(skin, -0.5)); } }
+    if (sub === 'soft' || sub === 'mata') { for (let k = 1; k <= 2; k++) B.set(nx + k, Math.round(hy - (sub === 'mata' ? 0 : 0)), U.shade(skin, 0.05)); }
+    if (sub === 'mata') for (let k = -1; k <= 2; k++) B.set(Math.round(hx + k * 2), Math.round(hy + hr * 0.7 + 1), U.shade(skin, 0.25)); // бахрома
+    const ex = Math.round(hx + hr * 0.45), ey = Math.round(hy - hr * 0.25);
+    B.set(ex, ey, sh.eye || '#121212');
+    if (hr >= 2.5) { B.set(ex - 1, ey, U.shade(skin, 0.45)); B.set(ex, ey - 1, U.shade(skin, -0.2)); }
+    if (sh.headStripe) for (let k = -2; k <= 2; k++) B.set(Math.round(hx + k), Math.round(hy + hr * 0.35), sh.headStripe);
+
+    // пластрон (черево)
+    for (let i = 0; i < SL; i++) {
+      const u = (i + 0.5) / SL, b = botAt(u);
+      for (let y = cy; y <= b; y++) B.set(x0 + i, y, (i % 5 === 0 && y > cy) ? U.shade(belly, -0.18) : belly);
+    }
+    // панцир
+    for (let i = 0; i < SL; i++) {
+      const u = (i + 0.5) / SL, top = Math.round(topAt(u)), x = x0 + i;
+      for (let y = top; y <= cy; y++) {
+        const v = (y - top) / Math.max(1, cy - top);
+        let c = shell;
+        if (sub === 'sea' || sub === 'snap' || sub === 'pond') {
+          // щитки: вертикальні шви та поздовжній шов посередині купола
+          const seams = [0.2, 0.4, 0.6, 0.8];
+          if (v < 0.78 && seams.some((s) => Math.abs(u - s) < 0.45 / SL)) c = shell2;
+          if (Math.abs(v - 0.45) < 0.5 / Math.max(2, cy - top) && u > 0.08 && u < 0.92) c = shell2;
+        }
+        if (sh.streaks && v < 0.78 && U.hash(x >> 1, y, 21) < 0.35 && ((x + y * 2) % 5 < 2)) c = sh.streaks; // «черепаховий» візерунок
+        if (sh.dots && U.hash(x, y, 23) < 0.14 && v < 0.8) c = sh.dots;
+        if (sub === 'mata' && U.hash(x >> 1, y >> 1, 25) < 0.35) c = U.shade(shell, 0.15);
+        if (v > 0.82) c = (i & 1) ? U.shade(shell, 0.12) : shell2; // крайові щитки
+        else if (v < 0.16) c = U.shade(c, 0.22); // відблиск на куполі
+        else if (u < 0.3 && v > 0.55) c = U.shade(c, -0.12);
+        B.set(x, y, c);
+      }
+      // гребені каймановой черепахи, горби матамати
+      if (sub === 'snap' && i % 3 === 0 && u > 0.1 && u < 0.9) { B.set(x, top - 1, shell2); if (i % 6 === 0) B.set(x, top - 2, shell2); }
+      if (sub === 'mata' && i % 4 === 1 && u > 0.1 && u < 0.9) B.set(x, top - 1, U.shade(shell, 0.1));
+    }
+    if (sub === 'soft') for (let i = -1; i <= SL; i++) B.set(x0 + i, cy, U.shade(shell, 0.2)); // м'який край
+    // ближні ласти/лапи — поверх
+    if (sub === 'sea') {
+      limb(x0 + SL * 0.72, cy + 1, 2.25 + 0.6 * Math.sin(ph), fl, fw, skin);
+      limb(x0 + SL * 0.12, cy + 1, 2.9 + 0.25 * Math.sin(ph + Math.PI), fl * 0.45, fw * 0.8, skin);
+    } else {
+      limb(x0 + SL * 0.72, cy + 1, Math.PI / 2 + 0.55 * Math.sin(ph), fl, fw, skin, true);
+      limb(x0 + SL * 0.2, cy + 1, Math.PI / 2 + 0.55 * Math.sin(ph + Math.PI), fl, fw, skin, true);
+    }
+    if (spots && sub === 'sea') for (let k = 0; k < 6; k++) { const x = x0 + SL * 0.6 - k, y = cy + 2 + k; if (B.get(x, y) === skin && (k & 1)) B.set(x, y, spots); }
+    crown(B, sp, xEnd - Math.round(SL * 0.5), Math.round(topAt(0.5)) - 1, L);
+    return B.done(U.shade(shell, -0.62));
+  }
+
+  /* ================= КРОКОДИЛИ Й САЛАМАНДРА ================= *
+   * sub: nile — нільський, gator — алігатор (широка морда), caiman — кайман, salt — гребенястий,
+   *      gharial — гавіал (тонка морда з «горщиком»), salamander — велетенська саламандра
+   */
+  function paintCroc(sp, L, fr) {
+    const sh = sp.shape, sub = sh.sub || 'nile';
+    const sal = sub === 'salamander';
+    L = Math.max(14, L);
+    const ph = (fr / S.FRAMES) * TAU;
+    const tailF = sal ? 0.32 : 0.45, headF = sub === 'gharial' ? 0.27 : sal ? 0.17 : sub === 'gator' ? 0.19 : 0.21;
+    const bodyF = 1 - tailF - headF;
+    const H = Math.max(3, Math.round(L * (sal ? 0.12 : 0.095)));
+    const legL = Math.max(2, Math.round(H * (sal ? 0.75 : 0.9)));
+    const up = Math.ceil(H * 0.55) + 4, down = Math.ceil(H * 0.55) + legL + 3;
+    const B = mk(L + 4, up + down + 2);
+    const cy = 1 + up, X = (s) => 2 + s * (L - 1);
+    const back = sh.back, side = sh.side, belly = sh.belly, scute = sh.scute || U.shade(back, -0.25);
+    const half = (s) => {
+      if (s < tailF) return Math.max(0.5, (H / 2) * (0.18 + 0.82 * Math.pow(s / tailF, 0.85)));
+      if (s < tailF + bodyF) { const k = (s - tailF) / bodyF; return (H / 2) * (1 + 0.14 * Math.sin(Math.PI * k)); }
+      const k = (s - tailF - bodyF) / headF;
+      if (sub === 'gharial') return (H / 2) * (k < 0.25 ? 1 - 2.6 * k : k > 0.9 ? 0.42 : 0.33);
+      if (sal) return (H / 2) * Math.sqrt(Math.max(0.05, 1 - Math.pow(k, 2.4))) * 0.95;
+      if (sub === 'gator') return (H / 2) * (1 - 0.42 * Math.pow(k, 1.3));
+      return (H / 2) * (1 - 0.6 * Math.pow(k, 1.1));
+    };
+    const topK = (s) => (s > tailF + bodyF ? 0.8 : sal ? 0.95 : 1);
+    // лапи: дальні під тілом
+    const legs = (far) => {
+      const col = far ? U.shade(side, -0.25) : side;
+      for (const [s, p] of [[tailF + bodyF * 0.86, 0], [tailF + bodyF * 0.12, Math.PI]]) {
+        const bx = X(s), by = cy + half(s) * 0.55, a = Math.PI / 2 + 0.65 * Math.sin(ph + p + (far ? Math.PI : 0)) - (sal ? 0 : 0.15);
+        const kx = bx + Math.cos(a) * legL * 0.6, ky = by + Math.sin(a) * legL * 0.6;
+        const fx = kx + (s > 0.5 ? 1.5 : -1) , fy = ky + legL * 0.45;
+        stroke(B, [[bx, by], [kx, ky], [fx, fy]], Math.max(2, H * 0.42), 1.5, col, U.shade(col, 0.12));
+        B.set(fx + 1, fy, far ? null : U.shade(belly, -0.1)); B.set(fx - 1, fy, far ? null : U.shade(belly, -0.1));
+      }
+    };
+    legs(true);
+    // тіло
+    const n = L;
+    for (let i = 0; i < n; i++) {
+      const s = i / (n - 1), x = 2 + i, h = half(s);
+      const top = Math.round(cy - h * topK(s)), bot = Math.round(cy + h);
+      for (let y = top; y <= bot; y++) {
+        const v = (y - top) / Math.max(1, bot - top), dith = ((x + y) & 1) === 0;
+        let c = v < 0.28 ? back : v < 0.4 ? (dith ? back : side) : v < 0.66 ? side : v < 0.76 ? (dith ? side : belly) : belly;
+        if (!sal && v < 0.62 && s < tailF + bodyF) { // поперечні смуги
+          const band = Math.floor(i / Math.max(2, Math.round(L * 0.045)));
+          if (band % 2 === 0 && s < tailF + bodyF * 0.6) c = U.shade(c, -0.16);
+        }
+        if (!sal && v < 0.62 && ((i % 3 === 0 && y % 2 === 0) || U.hash(x, y, 51) < 0.08)) c = U.shade(c, -0.1); // лусочки
+        if (sal && U.hash(x >> 1, y, 53) < 0.3) c = U.shade(c, U.hash(x, y, 54) < 0.5 ? -0.2 : 0.12); // плямиста шкіра
+        if (sh.dots && v < 0.6 && U.hash(x, y, 55) < 0.1) c = sh.dots;
+        if (v < 0.12 && ((x + y) & 1)) c = U.shade(c, 0.16);
+        B.set(x, y, c);
+      }
+      // спинні щитки та гребінь на хвості
+      if (!sal) {
+        if (s < tailF && i % 3 === 0) { B.set(x, top - 1, scute); B.set(x + 1, top - 1, scute); if (i % 6 === 0) B.set(x, top - 2, scute); }
+        else if (s < tailF + bodyF && i % 2 === 0) B.set(x, top - 1, i % 4 ? scute : U.shade(scute, 0.15));
+      } else if (s < tailF) { // хвіст-весло саламандри
+        if (i % 2) B.set(x, top - 1, U.shade(back, 0.08));
+      }
+    }
+    // голова: око на горбику, ніздрі, пащека й зуби
+    const sHead = tailF + bodyF, nose = 2 + (L - 1);
+    const sEye = sHead + headF * (sal ? 0.35 : 0.2), exx = Math.round(X(sEye)), eyy = Math.round(cy - half(sEye) * topK(sEye));
+    if (sal) { B.set(exx, eyy + 1, sh.eye || '#1a1a1a'); }
+    else {
+      B.set(exx - 1, eyy - 1, back); B.set(exx, eyy - 1, back); B.set(exx + 1, eyy - 1, back);
+      B.set(exx, eyy - 2, U.shade(back, 0.12));
+      B.set(exx, eyy - 1, sh.eye || '#e8d040'); B.set(exx + 1, eyy - 1, '#1a1a1a');
+      const nyy = Math.round(cy - half(0.985) * topK(0.985));
+      B.set(nose - 1, nyy - 1, back);
+      if (sub === 'gharial') { for (let k = -2; k <= 0; k++) for (let j = -1; j <= 1; j++) B.set(nose + k, nyy + j, U.shade(back, 0.05)); }
+    }
+    // лінія пащеки
+    const mouthY = (s) => Math.round(cy + half(s) * 0.15);
+    for (let s = sHead + headF * (sal ? 0.45 : 0.08); s <= 1; s += 0.5 / L) {
+      const x = Math.round(X(s)), y = mouthY(s);
+      B.set(x, y, U.shade(back, -0.45));
+      if (sh.teeth !== false && !sal) {
+        const i = Math.round(s * L);
+        const step = sub === 'gharial' ? 1 : 2;
+        if (i % step === 0 && s > sHead + headF * 0.25 && s < 0.985) {
+          if (sub !== 'gator' || i % 4 === 0) B.set(x, y - 1, '#f4f0e0');
+          if (sub !== 'gator' && i % 4 === 2) B.set(x, y + 1, '#f4f0e0');
+        }
+      }
+    }
+    if (sal) { B.set(nose, mouthY(0.99), U.shade(back, -0.45)); B.set(nose - 1, mouthY(0.97) + 1, U.shade(back, -0.3)); }
+    legs(false);
+    crown(B, sp, exx - 1, eyy - 3, L);
+    return B.done(U.shade(back, -0.6));
+  }
+
+  /* ================= ВОСЬМИНІГ ================= */
+  function paintOctopus(sp, L, fr) {
+    const sh = sp.shape;
+    L = Math.max(10, L);
+    const ph = (fr / S.FRAMES) * TAU;
+    const ML = Math.max(5, Math.round(L * 0.38)), MH = Math.max(4, Math.round(ML * 0.72));
+    const AL = L - ML * 0.6;
+    const B = mk(L + 5, MH + Math.round(AL * 0.5) + 6);
+    const mx = B.cw - 3 - ML / 2, my = 2 + MH / 2;
+    const body = sh.body, dark = sh.body2 || U.shade(body, -0.25), sucker = sh.sucker || U.shade(body, 0.45);
+    const baseX = mx - ML * 0.32, baseY = my + MH * 0.42;
+    const arm = (j, far) => {
+      const pts = [];
+      let x = baseX + (j - 2) * 0.6, y = baseY;
+      let a = Math.PI - 0.15 - (j - 2) * 0.22 + (far ? 0.1 : 0);
+      const steps = Math.max(4, Math.round(AL * (0.85 + 0.08 * ((j * 7) % 3))));
+      pts.push([x, y]);
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        a += 0.18 * Math.sin(ph + j * 1.7 + t * 4) * t - 0.012 * (j - 2) + (t > 0.7 ? -0.06 : 0);
+        x += Math.cos(a); y += Math.sin(a) * 0.8 + 0.18;
+        pts.push([x, y]);
+      }
+      const col = far ? dark : body;
+      stroke(B, pts, Math.max(2, MH * 0.36), 1, col, U.shade(col, 0.15));
+      if (!far) for (let k = 2; k < pts.length - 2; k += 2) { const [px2, py2] = pts[k]; const r = U.lerp(MH * 0.18, 0.5, k / pts.length); B.set(px2, py2 + r + 0.5, sucker); }
+    };
+    for (const j of [4, 0, 2]) arm(j, true);
+    for (const j of [3, 1]) arm(j, false);
+    // мантія-«голова»
+    ellipse(B, mx, my, ML / 2, MH / 2, (dx, dy, d, x, y) => {
+      let c = dy < -0.35 ? U.shade(body, 0.12) : dy > 0.45 ? dark : body;
+      if (U.hash(x, y, 61) < 0.16) c = sh.spots || dark;
+      if (dx < -0.2 && dy < -0.3 && d < 0.5 && ((x + y) & 1)) c = U.shade(body, 0.35);
+      return c;
+    });
+    // око з горизонтальною зіницею, сифон
+    const ex = Math.round(mx - ML * 0.28), ey = Math.round(my + MH * 0.12);
+    B.set(ex, ey, sh.eye || '#f0e0a0'); B.set(ex + 1, ey, sh.eye || '#f0e0a0'); B.set(ex, ey - 1, U.shade(body, -0.2)); B.set(ex + 1, ey - 1, U.shade(body, -0.2));
+    if (ML >= 8) B.set(ex, ey, '#121212'); else B.set(ex + 1, ey, '#121212');
+    B.set(ex + 2, ey + 2, dark); B.set(ex + 3, ey + 2, dark);
+    crown(B, sp, Math.round(mx - 2), Math.round(my - MH / 2) - 1, L);
+    return B.done(U.shade(body, -0.6));
+  }
+
+  /* ================= КАЛЬМАР ================= */
+  function paintSquid(sp, L, fr) {
+    const sh = sp.shape, giant = sh.sub === 'giant';
+    L = Math.max(12, L);
+    const ph = (fr / S.FRAMES) * TAU;
+    const ML = Math.round(L * (giant ? 0.38 : 0.55)), MH = Math.max(3, Math.round(ML * 0.24));
+    const armL = Math.round(L * (giant ? 0.24 : 0.3)), tentL = giant ? L - ML - 2 : 0;
+    const finH = Math.max(2, Math.round(MH * 0.9));
+    const B = mk(L + 6, MH + finH * 2 + 8);
+    const cy = Math.round(B.ch / 2), mx1 = B.cw - 3, mx0 = mx1 - ML;
+    const body = sh.body, fin = sh.fin || U.shade(body, 0.1), spot = sh.spots || U.shade(body, -0.3);
+    // руки й ловецькі щупальця
+    const headX = mx0 - Math.max(2, Math.round(MH * 0.7));
+    const armBase = headX - 1;
+    if (giant) for (const p of [0, 1]) {
+      const pts = [[armBase, cy + (p ? 1 : -1)]];
+      for (let k = 1; k <= tentL; k++) { const t = k / tentL; pts.push([armBase - k, cy + (p ? 1 : -1) * (1 + t * 3) + Math.sin(ph + t * 6 + p * 2) * 1.6 * t]); }
+      stroke(B, pts, 1.2, 1, U.shade(body, -0.15));
+      const [cx2, cy2] = pts[pts.length - 1]; ellipse(B, cx2 + 1, cy2, 2, 1.2, () => U.shade(body, -0.05));
+    }
+    for (let j = 0; j < 5; j++) {
+      const off = (j - 2) * Math.max(0.8, MH * 0.22), pts = [[armBase, cy + off * 0.6]];
+      for (let k = 1; k <= armL; k++) { const t = k / armL; pts.push([armBase - k, cy + off * (0.6 + t * 0.7) + Math.sin(ph + j * 1.3 + t * 5) * 1.1 * t]); }
+      stroke(B, pts, Math.max(1.5, MH * 0.3), 1, j % 2 ? body : U.shade(body, -0.15), U.shade(body, 0.12));
+    }
+    // голова з великим оком
+    ellipse(B, headX + MH * 0.55, cy, MH * 0.75, MH * 0.5, (dx, dy) => (dy < -0.3 ? U.shade(body, 0.1) : body));
+    const ex = Math.round(headX + MH * 0.6), ey = Math.round(cy - MH * 0.08);
+    B.set(ex, ey, '#121212'); B.set(ex - 1, ey, sh.eye || '#f4f0e0'); if (MH >= 5) { B.set(ex, ey - 1, '#f4f0e0'); B.set(ex - 1, ey + 1, '#121212'); }
+    // мантія-торпеда
+    for (let i = 0; i <= ML; i++) {
+      const u = i / ML, h = MH / 2 * (u < 0.12 ? 0.85 + u : u > 0.75 ? Math.max(0.25, 1 - (u - 0.75) * 3) : 1);
+      for (let y = Math.round(cy - h); y <= Math.round(cy + h); y++) {
+        const v = (y - cy) / (h || 1);
+        let c = v < -0.4 ? U.shade(body, 0.1) : v > 0.5 ? U.shade(body, -0.12) : body;
+        if (U.hash(mx0 + i, y, 71) < 0.18) c = spot;
+        if (Math.abs(v + 0.55) < 0.2 && ((i + y) & 1)) c = U.shade(body, 0.3);
+        B.set(mx0 + i, y, c);
+      }
+    }
+    // плавці-ромби на кінчику мантії
+    const fs = mx0 + Math.round(ML * 0.62), fe = mx1;
+    const wav = Math.round(Math.sin(ph));
+    for (let x = fs; x <= fe; x++) {
+      const k = (x - fs) / Math.max(1, fe - fs), hh = Math.round(finH * (k < 0.6 ? k / 0.6 : (1 - k) / 0.4));
+      for (let j = 1; j <= hh; j++) { B.set(x, Math.round(cy - MH / 2) - j - (j === hh ? wav : 0), fin); B.set(x, Math.round(cy + MH / 2) + j + (j === hh ? wav : 0), U.shade(fin, -0.12)); }
+    }
+    crown(B, sp, mx0 + Math.round(ML * 0.4), Math.round(cy - MH / 2) - 1, L);
+    return B.done(U.shade(body, -0.6));
+  }
+
+  /* ================= КРАБ ================= */
+  function paintCrab(sp, L, fr) {
+    const sh = sp.shape;
+    L = Math.max(10, L);
+    const ph = (fr / S.FRAMES) * TAU;
+    const CW = Math.max(5, Math.round(L * 0.42)), CH = Math.max(3, Math.round(CW * 0.5));
+    const legL = Math.max(3, Math.round(L * 0.3));
+    const B = mk(L + 4, CH + legL + 8);
+    const cx = Math.round(B.cw / 2), cy = 3 + Math.round(CH / 2) + 1;
+    const shell = sh.shell, shell2 = sh.shell2 || U.shade(shell, -0.25), legC = sh.leg || shell;
+    // ноги: три з кожного боку, «колінами» вгору
+    const leg = (side, j, far) => {
+      const bx = cx + side * (CW * 0.3 + j * 1.2), by = cy + CH * 0.2;
+      const lift = Math.sin(ph + j * 2.1 + (side > 0 ? 0 : Math.PI) + (far ? 1 : 0)) > 0.3 ? 1 : 0;
+      const kx = bx + side * (legL * 0.45 + j), ky = by - 1 - lift;
+      const tx = kx + side * (legL * 0.4), ty = cy + CH / 2 + legL * 0.55 - lift;
+      stroke(B, [[bx, by], [kx, ky], [tx, ty]], far ? 1.5 : 2, 1, far ? U.shade(legC, -0.25) : legC, far ? null : U.shade(legC, 0.2));
+      if (sh.spiny && !far) B.set(kx, ky - 1, shell2);
+    };
+    for (let j = 0; j < 3; j++) { leg(-1, j, true); leg(1, j, true); }
+    for (let j = 0; j < 3; j++) { leg(-1, j, false); leg(1, j, false); }
+    // панцир
+    ellipse(B, cx, cy, CW / 2, CH / 2, (dx, dy, d, x, y) => {
+      let c = dy < -0.3 ? U.shade(shell, 0.12) : dy > 0.5 ? shell2 : shell;
+      if (sh.spiny && U.hash(x, y, 81) < 0.2) c = U.shade(shell, -0.2);
+      if (dy < -0.55 && ((x + y) & 1)) c = U.shade(shell, 0.3);
+      return c;
+    });
+    if (sh.spiny) for (let x = cx - CW / 2 + 1; x < cx + CW / 2; x += 2) B.set(x, cy - CH / 2 - 1, shell2);
+    // клешні спереду (праворуч)
+    const clx = cx + CW / 2 + 1, cly = cy - 1 + Math.round(Math.sin(ph) * 0.6);
+    stroke(B, [[cx + CW * 0.35, cy], [clx + 1, cly - 1], [clx + 3, cly]], 2, 2, sh.claw || shell, U.shade(sh.claw || shell, 0.2));
+    ellipse(B, clx + 4, cly, 2, 1.4, () => sh.claw || shell);
+    B.set(clx + 6, cly - 1, sh.clawTip || '#2a2a2a'); B.set(clx + 6, cly + 1, sh.clawTip || '#2a2a2a');
+    // очі на стеблинках
+    const ex = Math.round(cx + CW * 0.3), ey = Math.round(cy - CH / 2);
+    B.set(ex, ey - 1, shell2); B.set(ex, ey - 2, '#121212'); B.set(ex + 2, ey - 1, shell2); B.set(ex + 2, ey - 2, '#121212');
+    crown(B, sp, cx - 2, Math.round(cy - CH / 2) - 3, L);
+    return B.done(U.shade(shell, -0.62));
+  }
+
+  /* ================= ОМАР / ЛАНГУСТ ================= */
+  function paintLobster(sp, L, fr) {
+    const sh = sp.shape, claws = !!sh.claws;
+    L = Math.max(12, L);
+    const ph = (fr / S.FRAMES) * TAU;
+    const CL = Math.round(L * 0.36), CH = Math.max(4, Math.round(L * (claws ? 0.2 : 0.17))), AB = L - CL - Math.round(L * 0.06);
+    const antL = Math.round(L * (claws ? 0.32 : 0.55));
+    const clawL = claws ? Math.round(L * 0.42) : 0;
+    const B = mk(L + Math.max(clawL, Math.round(antL * 0.6)) + 8, Math.round(CH * 2.4 + antL * 0.45 + 8));
+    const cy = Math.round(B.ch * 0.6), x0 = 2;
+    const body = sh.body, band = sh.band || U.shade(body, -0.22), legC = sh.leg || U.shade(body, 0.1);
+    const hi = U.shade(body, 0.2), lo = U.shade(body, -0.2);
+    const flick = Math.round(Math.sin(ph) * 1);
+    // ніжки (задній план, темніші)
+    const cx0 = x0 + 4 + AB;
+    for (let j = 0; j < 4; j++) {
+      const bx = cx0 + 1 + j * Math.max(2, CL / 4.5), lift = Math.sin(ph + j * 1.6) > 0.2 ? 1 : 0;
+      stroke(B, [[bx, cy + CH * 0.3], [bx - 1, cy + CH * 0.75 - lift], [bx - 3, cy + CH + 1 - lift]], 1.2, 1, j % 2 ? legC : U.shade(legC, -0.15));
+    }
+    // хвостове віяло
+    const fanX = x0 + 1;
+    for (let k = 0; k < 5; k++) for (let j = -Math.round(CH * 0.85); j <= Math.round(CH * 0.85); j++) if (Math.abs(j) <= k + 1 + CH * 0.35) B.set(fanX + 4 - k, cy + j + flick, (k + (j > 0 ? 1 : 0)) % 2 ? body : band);
+    // черевце: сегменти з тінню, злегка вигнуте донизу
+    const abX = fanX + 5, nSeg = 5, segW = AB / nSeg;
+    for (let i = 0; i < AB; i++) {
+      const u = i / AB, h = CH / 2 * (0.62 + 0.38 * u), bend = Math.round((1 - u) * (1 - u) * CH * 0.25);
+      const segU = (i % segW) / segW;
+      for (let y = Math.round(cy - h); y <= Math.round(cy + h * 0.85); y++) {
+        const v = (y - cy) / h;
+        let c = v < -0.55 ? hi : v > 0.45 ? lo : body;
+        if (segU < 0.18) c = band;
+        if (sh.spots && U.hash(abX + i, y, 91) < 0.12) c = sh.spots;
+        B.set(abX + i, y + bend + (i < 3 ? flick * (3 - i) / 3 : 0), c);
+      }
+      // плавальні ніжки під черевцем
+      if (i % Math.max(2, Math.round(segW)) === 1) B.set(abX + i, Math.round(cy + h * 0.85) + 1 + bend, legC);
+    }
+    // головогруди з «рострумом»
+    for (let i = 0; i < CL; i++) {
+      const u = i / CL, h = CH / 2 * (u > 0.78 ? 1 - (u - 0.78) * 2.6 : 1);
+      for (let y = Math.round(cy - h); y <= Math.round(cy + h); y++) {
+        const v = (y - cy) / (h || 1);
+        let c = v < -0.5 ? hi : v > 0.5 ? lo : body;
+        if (Math.abs(u - 0.45) < 0.03) c = band; // шийна борозна
+        if (!claws && U.hash(cx0 + i, y, 93) < 0.15 && v < 0.3) c = U.shade(body, 0.35); // шипи лангуста
+        if (sh.spots && U.hash(cx0 + i, y, 94) < 0.14) c = sh.spots;
+        B.set(cx0 + i, y, c);
+      }
+      if (!claws && i % 3 === 0) B.set(cx0 + i, Math.round(cy - h) - 1, U.shade(body, 0.3));
+    }
+    const hx = cx0 + CL;
+    B.set(hx + 1, cy - 1, body); B.set(hx + 2, cy - 1, lo); // рострум
+    B.set(hx - 3, Math.round(cy - CH / 2) - 1, '#121212'); B.set(hx - 3, Math.round(cy - CH / 2) - 2, '#121212'); // око на стебельці
+    // вусики-антени
+    const sway = Math.sin(ph) * 1.5;
+    for (const [a0, w] of [[-0.55, claws ? 1 : 2], [-0.3, 1]]) {
+      const pts = [[hx - 1, cy - CH * 0.3]];
+      for (let k = 1; k <= antL; k++) { const t = k / antL; pts.push([hx - 1 + k * Math.cos(a0 + t * 0.7), cy - CH * 0.3 + k * Math.sin(a0 - t * 0.5) * 0.5 + sway * t]); }
+      stroke(B, pts, w, 1, sh.antenna || U.shade(body, 0.1));
+    }
+    // великі клешні: дальня (темніша) і ближня
+    if (claws) {
+      for (const [dy, near] of [[-Math.round(CH * 0.35), false], [Math.round(CH * 0.35), true]]) {
+        const col = near ? body : U.shade(body, -0.18), colHi = near ? hi : body;
+        const open = Math.sin(ph + (near ? 0 : 2)) > 0.3 ? 1 : 0;
+        const ax = hx - 4, ay = cy + dy * 0.5, ex = hx + Math.round(clawL * 0.35), ey = cy + dy + 1;
+        stroke(B, [[ax, ay], [hx, ey], [ex, ey - 1]], 2, 2, col); // плече
+        const px = ex + Math.round(clawL * 0.2), pr = Math.max(2.5, clawL * 0.2), pry = Math.max(2, CH * 0.42);
+        ellipse(B, px, ey, pr, pry, (ddx, ddy) => (ddy < -0.35 ? colHi : ddy > 0.5 ? U.shade(col, -0.15) : col)); // долоня
+        // пальці: верхній і нижній з щілиною
+        const fl = Math.round(clawL * 0.4), fx = Math.round(px + pr * 0.6);
+        stroke(B, [[fx, ey - 1], [fx + fl * 0.6, ey - 2 - open], [fx + fl, ey - 1 - open]], 2, 1, col);
+        stroke(B, [[fx, ey + 1], [fx + fl * 0.6, ey + 2 + open], [fx + fl, ey + 1 + open]], 2, 1, col);
+        B.set(fx + fl, ey - 1 - open, sh.clawTip || band); B.set(fx + fl, ey + 1 + open, sh.clawTip || band);
+      }
+    }
+    crown(B, sp, cx0 + Math.round(CL / 2) - 2, Math.round(cy - CH / 2) - 2, L);
+    return B.done(U.shade(body, -0.6));
+  }
+
+  /* ================= РИБА-МІСЯЦЬ ================= */
+  function paintMola(sp, L, fr) {
+    const sh = sp.shape;
+    L = Math.max(12, L);
+    const ph = (fr / S.FRAMES) * TAU;
+    const BL = Math.round(L * 0.82), BH = Math.round(L * 0.62), finH = Math.round(L * 0.36);
+    const B = mk(L + 4, BH + finH * 2 + 4);
+    const cx = 2 + Math.round(L * 0.18) + BL / 2, cy = Math.round(B.ch / 2);
+    const body = sh.back, side = sh.side, belly = sh.belly, fin = sh.fin;
+    // спинний і анальний плавці коливаються в протифазі
+    const sw = Math.round(Math.sin(ph) * 2);
+    const finBase = cx - BL * 0.3;
+    for (const dir of [-1, 1]) {
+      const s2 = dir * sw;
+      for (let j = 0; j < finH; j++) {
+        const k = j / finH, w = Math.max(1, Math.round((1 - k * 0.7) * BL * 0.12));
+        const xx = Math.round(finBase - k * 2 + s2 * k);
+        for (let q = 0; q < w; q++) B.set(xx + q, cy + dir * (BH / 2 - 2 + j), q === 0 ? U.shade(fin, 0.15) : fin);
+      }
+    }
+    // тіло-диск і «клавус» замість хвоста
+    ellipse(B, cx, cy, BL / 2, BH / 2, (dx, dy, d, x, y) => {
+      let c = dy < -0.35 ? body : dy < 0.35 ? side : belly;
+      if (sh.spots && U.hash(x, y, 101) < 0.07) c = sh.spots;
+      if (dx < -0.85) c = U.shade(fin, (y & 1) ? 0.1 : -0.1);
+      if (dy < -0.55 && dx > -0.4 && dx < 0.5 && ((x + y) & 1)) c = U.shade(c, 0.22);
+      return c;
+    });
+    for (let y = Math.round(cy - BH * 0.42); y <= Math.round(cy + BH * 0.42); y += 2) B.set(Math.round(cx - BL / 2) - 1, y, U.shade(fin, -0.1));
+    // око, рот, грудний плавець
+    const ex = Math.round(cx + BL * 0.28), ey = Math.round(cy - BH * 0.1);
+    B.set(ex, ey, '#121212'); B.set(ex + 1, ey, '#121212'); B.set(ex, ey - 1, '#ffffff');
+    B.set(Math.round(cx + BL / 2), cy, U.shade(body, -0.45));
+    const px0 = Math.round(cx + BL * 0.1);
+    for (let k = 0; k < Math.max(2, Math.round(BH * 0.16)); k++) B.set(px0 - k, cy + 1 + (k >> 1), U.shade(fin, 0.12));
+    crown(B, sp, Math.round(cx), Math.round(cy - BH / 2) - 1, L);
+    return B.done(U.shade(body, -0.6));
+  }
+
+  // корона боса (та сама, що й у риб)
+  function crown(B, sp, x, y, L) {
+    if (!sp.shape.crown) return;
+    const rows = L >= 28 ? ['y.y.y', 'yYyYy', 'YRYBY'] : ['y.y', 'YYY'];
+    for (let r = 0; r < rows.length; r++) for (let k = 0; k < rows[r].length; k++) {
+      const ch = rows[r][k];
+      if (ch === '.') continue;
+      B.set(x + k, y - rows.length + r + 1, ch === 'Y' ? '#ffd23f' : ch === 'y' ? '#d89a1a' : ch === 'R' ? '#ff3b5c' : '#3ab0ff');
+    }
+  }
+
+  S.PAINTERS.turtle = { paint: paintTurtle, anim: 'custom' };
+  S.PAINTERS.croc = { paint: paintCroc, anim: 'tail' };
+  S.PAINTERS.octopus = { paint: paintOctopus, anim: 'custom' };
+  S.PAINTERS.squid = { paint: paintSquid, anim: 'custom' };
+  S.PAINTERS.crab = { paint: paintCrab, anim: 'custom' };
+  S.PAINTERS.lobster = { paint: paintLobster, anim: 'custom' };
+  S.PAINTERS.mola = { paint: paintMola, anim: 'custom' };
 })();
 
 </script>
@@ -3990,6 +4868,21 @@ window.GAME_CONFIG = {
       g.restore();
     }
     const lowQ = G.Q && G.Q.low;
+    // каустика: сонячні «сітки» світла, що грають під самою поверхнею
+    if (!lowQ && day > 0.3 && L.kind !== 'ice') {
+      const a0 = 0.16 * day * (1 - env.k * 0.7);
+      g.fillStyle = '#ffffff';
+      for (let y = L.waterY + 2; y < L.waterY + 18; y++) {
+        const dk = 1 - (y - L.waterY) / 18;
+        g.globalAlpha = a0 * dk;
+        const sy = Math.sin(y * 0.5 + t * 0.9) * 1.5;
+        for (let x = sc.waterStart; x < W; x++) {
+          const v = Math.sin(x * 0.23 + t * 1.5 + sy) + Math.sin(x * 0.11 - t * 1.05 + y * 0.31);
+          if (v > 1.5) g.fillRect(x, y, 1, 1);
+        }
+      }
+      g.globalAlpha = 1;
+    }
     for (const w of sc.weeds) {
       const i = lowQ ? 0 : Math.floor((((t * 1.3 + w.p) / (Math.PI * 2)) % 1) * 8 + 8) % 8;
       g.drawImage(w.fr[i], w.x - 6, w.base - w.h);
@@ -4096,6 +4989,20 @@ window.GAME_CONFIG = {
   // Підводне життя: мальки, раки, краби, медузи
   world.drawUnderLife = (g, sc, t, env) => {
     const amb = sc.amb, vis = (x) => world.fishVis(sc, x, env);
+    // завислі в товщі води частинки й планктон (повільно дрейфують, мерехтять)
+    if (!(G.Q && G.Q.low) && sc.L.kind !== 'ice') {
+      if (!sc.motes) { sc.motes = []; for (let i = 0; i < 28; i++) sc.motes.push({ x: sc.L.fishMinX + Math.random() * (W - sc.L.fishMinX), y: sc.L.waterY + 4 + Math.random() * sc.L.depth, p: Math.random() * 6 }); }
+      const night = env.night > 0.4, sea = sc.th.amb.sparkles || sc.th.amb.waves;
+      g.fillStyle = night && sea ? '#7af0ff' : '#e8f4f0';
+      for (const m of sc.motes) {
+        const x = m.x + Math.sin(t * 0.3 + m.p) * 6 + ((t * (1.5 + env.wind * 4) + m.p * 30) % 40) - 20, y = m.y + Math.sin(t * 0.5 + m.p * 2) * 3;
+        const bot = sc.terr[U.clamp(Math.round(x), 0, W - 1)];
+        if (y > bot - 2 || x < sc.L.fishMinX) continue;
+        g.globalAlpha = (0.18 + 0.2 * (0.5 + 0.5 * Math.sin(t * 2 + m.p * 5))) * (night && sea ? 1.6 : 1);
+        g.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      g.globalAlpha = 1;
+    }
     for (const s of amb.schools || []) {
       for (const m of s.m) {
         const x = Math.round(s.x + m.dx + Math.sin(t * 2 + m.p) * 1.5), y = Math.round(s.y + m.dy + Math.cos(t * 1.7 + m.p));
@@ -4330,7 +5237,9 @@ window.GAME_CONFIG = {
   'use strict';
   const G = window.G, U = G.U, W = G.W, H = G.H;
   const world = G.world, TH = world.THEMES, K = world.kit;
-  const { hills, tree, pine, palm, reed, rect, px, disc } = K;
+  const { tree, pine, palm, reed, rect, px, disc } = K;
+  // пагорби для нових країв: частота за замовчуванням (раніше її пропускали — і пагорби не малювались)
+  const hills = (g, seed, baseY, amp, col, toY, top) => K.hills(g, seed, baseY, amp, 0.02, col, toY, top);
 
   /* ================= інструменти пейзажу ================= */
   // гори: baseY — підніжжя, amp — висота вершин; ampK(x) — де гори вищі (стіни фіорду);
@@ -5094,6 +6003,659 @@ window.GAME_CONFIG = {
 
 </script>
 <script>
+/*
+ * Нові краї світу — п'ять пейзажів із живими акторами:
+ *   Азія: озеро Кавагуті біля Фудзі (сакура, торії у воді, пагода, коропи-прапорці коінобори);
+ *   Північна Америка: Еверглейдс (кипариси з бородами моху, мангри, фламінго, ламантин, аероглісер, алігатори);
+ *   Південна Америка: Галапагоси (вулкан, Скеля-Вершина, морські ігуани, морські леви, олуші, що пірнають, фрегати);
+ *   Африка: мис Доброї Надії (Столова гора зі «скатертиною» хмар, маяк, пінгвіни, ламінарієві ліси, стрибок білої акули);
+ *   Австралія: Какаду (червоні скелі з наскельними малюнками, термітники, паперові дерева, бризкун, гребенястий крокодил).
+ * Усе процедурно, піксель за пікселем.
+ */
+(function () {
+  'use strict';
+  const G = window.G, U = G.U, W = G.W, H = G.H;
+  const world = G.world, TH = world.THEMES, K = world.kit;
+  const { tree, pine, palm, reed, rect, px, disc } = K;
+  const hills = (g, seed, baseY, amp, col, toY, top, freq) => K.hills(g, seed, baseY, amp, freq || 0.02, col, toY, top);
+  const TAU = Math.PI * 2;
+
+  /* ================= спільні інструменти ================= */
+  // дерев'яний поміст на палях (для пірсів): кольори дощок, стовпів і поруччя
+  function deck(g, L, o) {
+    const d = L.feetY, x1 = o.to || L.shoreX;
+    for (const x of o.posts || [8, 34, 60, 86, x1 - 4]) { rect(g, x, d, 3, H - d, o.post); for (let y = d + 4; y < H; y += 7) rect(g, x, y, 3, 1, U.shade(o.post, -0.25)); rect(g, x, d + 2, 1, H - d, U.shade(o.post, 0.15)); }
+    for (let x = 0; x < x1; x++) { rect(g, x, d, 1, 3, x % 6 === 0 ? U.shade(o.plank, -0.25) : x % 6 < 3 ? o.plank : U.shade(o.plank, -0.08)); px(g, x, d, U.shade(o.plank, 0.18)); }
+    rect(g, 0, d + 3, x1, 1, U.shade(o.plank, -0.5));
+    if (o.rail) {
+      for (let x = 3; x < x1 - 2; x += o.railStep || 16) rect(g, x, d - 9, 2, 9, o.rail);
+      rect(g, 0, d - 9, x1 - 2, 1, U.shade(o.rail, 0.15)); rect(g, 0, d - 5, x1 - 2, 1, o.rail);
+    }
+  }
+  // птах, що ширяє колами (фрегат, орлан, чепура)
+  function soarer(cx, cy, r, o) {
+    const a = { layer: 'bg', ang: Math.random() * 6, x: cx, y: cy };
+    a.update = (sc, dt) => { a.ang += dt * (o.speed || 0.25); a.x = cx + Math.cos(a.ang) * r; a.y = cy + Math.sin(a.ang * 2) * 5; };
+    a.draw = (g, sc, t) => {
+      const x = Math.round(a.x), y = Math.round(a.y), f = Math.sin(t * (o.flap || 2)) > 0.6 ? 1 : 0, c = o.body, d = Math.cos(a.ang) > 0 ? -1 : 1;
+      rect(g, x - 1, y, 3, 2, c);
+      const span = o.span || 6;
+      for (let k = 1; k <= span; k++) { const lift = (k > span * 0.6 ? 1 : 0) + (k > span * 0.85 ? 1 : 0); px(g, x - 1 - k, y - lift - f, c); px(g, x + 1 + k, y - lift - f, c); }
+      if (o.pouch) px(g, x + 2 * d, y + 1, o.pouch);
+      if (o.head) px(g, x + 2 * d, y, o.head);
+      if (o.tail) { px(g, x - 2 * d, y + 1, c); px(g, x - 3 * d, y + 2, c); px(g, x - 3 * d, y, c); }
+    };
+    return a;
+  }
+  // зграя птахів клином через небо (колпиці, гуси, фламінго)
+  function flock(n, o) {
+    const a = { layer: 'bg', x: -40, y: o.y || 30, t: o.delay || 3, list: [] };
+    for (let i = 0; i < n; i++) a.list.push({ dx: -i * 7, dy: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 3, p: i });
+    a.update = (sc, dt) => { if (a.t > 0) { a.t -= dt; return; } a.x += (o.v || 12) * dt; if (a.x > W + 60) { a.x = -50; a.y = (o.y || 30) + Math.random() * 16; a.t = U.rand(6, 16); } };
+    a.draw = (g, sc, t) => {
+      if (a.t > 0) return;
+      for (const b of a.list) {
+        const x = Math.round(a.x + b.dx), y = Math.round(a.y + b.dy), f = Math.sin(t * 6 + b.p) > 0 ? 1 : 0;
+        rect(g, x - 2, y, 5, 1, o.body); px(g, x + 3, y, o.neck || o.body); px(g, x + 4, y, o.neck || o.body); px(g, x + 5, y, o.beak || o.body);
+        if (o.legs) { px(g, x - 3, y, o.legs); px(g, x - 4, y, o.legs); }
+        px(g, x - 1, y - 1 - f, o.wing || o.body); px(g, x, y - 1 - f, o.wing || o.body); px(g, x, y - 2 - f, o.tip || o.wing || o.body); px(g, x + 1, y - 1, o.wing || o.body);
+      }
+    };
+    return a;
+  }
+  // плавучий крокодил/алігатор: над водою лише очі, ніздрі й гребінь; іноді пірнає; уночі очі світяться
+  function gator(x0, o = {}) {
+    const a = { layers: ['surface', 'glow'], x: x0, dir: -1, under: 0, lunge: 0, len: o.len || 22 };
+    a.update = (sc, dt) => {
+      if (a.under > 0) { a.under -= dt; if (a.under <= 0) { a.x = U.rand(sc.L.anchorX + 50, W - 26); G.fx.ripple(a.x, sc.L.waterY); } return; }
+      if (a.lunge > 0) { a.lunge -= dt; if (a.lunge <= 0) { G.fx.splash(a.x, sc.L.waterY, 10); a.under = U.rand(6, 12); } return; }
+      a.x += a.dir * (o.v || 2.5) * dt;
+      if (a.x < sc.L.anchorX + 46 || a.x > W - 18) a.dir = -a.dir;
+      if (Math.random() < dt * 0.03) { a.under = U.rand(8, 18); G.fx.ripple(a.x, sc.L.waterY); }
+      else if (o.lunge && Math.random() < dt * 0.012) { a.lunge = 1.1; G.fx.splash(a.x, sc.L.waterY, 8); }
+    };
+    a.draw = (g, sc, t, env, layer) => {
+      if (a.under > 0) return;
+      const x = Math.round(a.x), y = world.surfY(sc, x, t, env), f = a.dir, n = a.len, col = o.col || '#3e4a2e', dark = U.shade(col, -0.3);
+      if (layer === 'glow') {
+        if (env.night < 0.45) return;
+        g.globalAlpha = env.night; px(g, x + (n - 6) * f, y - 2, o.eyeGlow || '#ff6a2a'); px(g, x + (n - 8) * f, y - 2, o.eyeGlow || '#ff6a2a');
+        g.globalAlpha = env.night * 0.3; disc(g, x + (n - 7) * f, y - 2, 3, '#ff5a1a'); g.globalAlpha = 1;
+        return;
+      }
+      if (a.lunge > 0) { // ривок з води: голова й половина тулуба над поверхнею, паща розкрита
+        const k = Math.sin((1 - a.lunge / 1.1) * Math.PI), hy = Math.round(y - 4 - k * 8);
+        for (let i = 0; i < n; i++) { const yy = Math.round(U.lerp(y, hy, i / n)); rect(g, x + i * f, yy - 2, 1, 4, i % 3 ? col : dark); px(g, x + i * f, yy + 1, o.belly || '#d8d0a8'); }
+        const hx = x + n * f;
+        for (let i = 0; i < 8; i++) { px(g, hx + i * f, hy - 2 - Math.round(i * 0.5 * k), col); px(g, hx + i * f, hy + 1 + Math.round(i * 0.3 * k), col); if (i % 2) { px(g, hx + i * f, hy - 1 - Math.round(i * 0.5 * k), '#f4f0e0'); px(g, hx + i * f, hy + Math.round(i * 0.3 * k), '#f4f0e0'); } }
+        rect(g, hx + 1 * f, hy - 1, 3 * f, 2, '#c8484a');
+        px(g, hx - 1 * f, hy - 3, o.eye || '#e8d040');
+        return;
+      }
+      // гребінь спини
+      for (let i = 0; i < n - 8; i++) if (i % 2 === 0) px(g, x + i * f, y - 1 - (i % 4 === 0 ? 1 : 0), dark);
+      rect(g, Math.min(x, x + (n - 1) * f), y, n, 1, col);
+      // голова з очима-горбиками й ніздрями
+      const ex = x + (n - 7) * f;
+      rect(g, Math.min(ex, ex + 2 * f), y - 1, 3, 1, col); px(g, ex, y - 2, col); px(g, ex + 2 * f, y - 2, col);
+      px(g, ex, y - 2, o.eye || '#e8d040'); px(g, ex + 2 * f, y - 2, o.eye || '#e8d040');
+      rect(g, Math.min(x + (n - 4) * f, x + (n + 2) * f), y, 7, 1, col);
+      px(g, x + (n + 3) * f, y - 1, col); px(g, x + (n + 3) * f, y, dark);
+      if (Math.sin(t * 0.8 + x0) > 0.92) { px(g, x - 2 * f, y, '#ffffff'); px(g, x - 4 * f, y + 1, '#ffffff'); }
+    };
+    return a;
+  }
+  // пелюстки або листя, що летять за вітром (сакура, евкаліпт)
+  function petals(n, cols, o = {}) {
+    const a = { layer: 'front', list: [] };
+    const spawn = (p, sc, top) => { p.x = top ? Math.random() * W : -4; p.y = top ? Math.random() * (sc ? sc.L.waterY : 100) : U.rand(10, 90); p.vy = U.rand(5, 11); p.ph = Math.random() * 6; p.c = U.pick(cols); p.land = 0; };
+    for (let i = 0; i < n; i++) { const p = {}; spawn(p, null, true); a.list.push(p); }
+    a.update = (sc, dt, t, env) => {
+      for (const p of a.list) {
+        if (p.land > 0) { p.land -= dt; p.x += (2 + env.wind * 6) * dt; if (p.land <= 0 || p.x > W) spawn(p, sc, false); continue; }
+        p.ph += dt * 3; p.x += (8 + env.wind * 26 + Math.sin(p.ph) * 6) * dt; p.y += p.vy * dt;
+        if (p.x > W + 4) spawn(p, sc, false);
+        if (p.y >= sc.L.waterY - 1) { if (p.x > sc.L.anchorX && o.float !== false) { p.y = sc.L.waterY - 1; p.land = U.rand(3, 7); } else spawn(p, sc, true); }
+      }
+    };
+    a.draw = (g) => { for (const p of a.list) { const f = Math.sin(p.ph) > 0; px(g, p.x, p.y, p.c); if (f) px(g, p.x + 1, p.y, U.shade(p.c, -0.12)); else px(g, p.x, p.y + 1, U.shade(p.c, -0.12)); } };
+    return a;
+  }
+  // ламінарія / водорості, що гойдаються під водою (передній план, прозорість — щоб риб було видно)
+  function kelp(list, cols) {
+    return {
+      layer: 'under',
+      draw(g, sc, t, env) {
+        for (const [x0, hgt, p] of list) {
+          const base = Math.round(sc.terr[x0]);
+          const top = Math.max(sc.L.waterY + 4, base - hgt);
+          for (let y = base; y > top; y--) {
+            const k = (base - y) / hgt, sw = Math.sin(t * 0.9 + p + k * 2.2) * k * 5 + env.wind * k * 4;
+            const x = Math.round(x0 + sw);
+            g.globalAlpha = 0.85;
+            px(g, x, y, (y + Math.floor(p)) % 5 ? cols[0] : cols[1]);
+            if (y % 4 === 0) { const s = (y >> 2) % 2 ? 1 : -1; px(g, x + s, y, cols[1]); px(g, x + 2 * s, y + 1, cols[2]); px(g, x + 3 * s, y + 1, cols[2]); }
+            if (y % 9 === 0) px(g, x - 1, y, cols[3]); // повітряні пухирці-поплавці
+          }
+        }
+        g.globalAlpha = 1;
+      }
+    };
+  }
+
+  /* ================= АЗІЯ: озеро Кавагуті під Фудзі ================= */
+  function fuji(g, cx, baseY, peakY, o) {
+    const span = 150;
+    for (let x = cx - span; x <= cx + span; x++) {
+      if (x < 0 || x >= W) continue;
+      const d = Math.abs(x - cx), crater = d < 4 ? 1 : 0;
+      const y = Math.round(peakY + crater + Math.pow(d, 1.32) * 0.4 + U.fbm(x * 0.09, 5, 2) * 1.5);
+      if (y >= baseY) continue;
+      const shadow = x > cx + 1;
+      for (let yy = y; yy < baseY; yy++) {
+        const k = (yy - y) / (baseY - y);
+        let c = shadow ? o.shade : o.col;
+        if (k > 0.55 && U.bayer(x, yy) < (k - 0.55) * 2) c = shadow ? U.shade(o.foot, -0.08) : o.foot; // ліс біля підніжжя
+        px(g, x, yy, c);
+      }
+      // снігова шапка з «язиками» в ущелинах
+      const snowTo = peakY + 26 + Math.round(Math.sin(x * 0.55) * 5 + Math.sin(x * 0.21) * 4 + U.fbm(x * 0.3, 9, 2) * 4);
+      for (let yy = y; yy < Math.min(snowTo, baseY); yy++) {
+        const k = (snowTo - yy) / 6;
+        if (k >= 1 || U.bayer(x, yy) < k) px(g, x, yy, shadow ? o.snowShade : o.snow);
+      }
+    }
+  }
+  function pagoda(g, x, base) { // п'ятиярусна пагода
+    rect(g, x - 8, base - 3, 17, 3, '#8a8a84');
+    let y = base - 3;
+    for (let i = 0; i < 5; i++) {
+      const w = 7 - i, hgt = i === 0 ? 5 : 3;
+      rect(g, x - w + 2, y - hgt, (w - 2) * 2 + 1, hgt, '#c8402a'); px(g, x, y - hgt + 1, '#3a2018');
+      y -= hgt;
+      rect(g, x - w - 1, y - 1, w * 2 + 3, 1, '#2e2a30'); rect(g, x - w, y - 2, w * 2 + 1, 1, '#3e3a42');
+      px(g, x - w - 2, y - 2, '#2e2a30'); px(g, x + w + 2, y - 2, '#2e2a30'); // загнуті кінці даху
+      y -= 2;
+    }
+    rect(g, x, y - 8, 1, 8, '#c8a040'); for (let k = 1; k < 8; k += 2) px(g, x - 1, y - k, '#c8a040'), px(g, x + 1, y - k, '#c8a040');
+  }
+  function torii(g, x0, x1, top, bottom) { // ворота-торії, що стоять просто у воді
+    const red = '#e0482e', dark = '#a83020';
+    rect(g, x0, top + 4, 2, bottom - top - 4, red); rect(g, x1, top + 4, 2, bottom - top - 4, red); px(g, x0 + 1, top + 6, dark); px(g, x1 + 1, top + 6, dark);
+    rect(g, x0 - 3, top + 7, x1 - x0 + 8, 2, red); // нукі
+    rect(g, x0 - 5, top + 2, x1 - x0 + 12, 2, red); rect(g, x0 - 6, top, x1 - x0 + 14, 2, '#2a2228'); // касагі
+    px(g, x0 - 7, top - 1, '#2a2228'); px(g, x1 + 9, top - 1, '#2a2228');
+    rect(g, Math.round((x0 + x1) / 2), top + 4, 2, 3, red); // табличка
+  }
+  function koiStreamers() { // коінобори: прапорці-коропи на жердині
+    const a = { layer: 'bg' };
+    a.draw = (g, sc, t, env) => {
+      const x = 140, base = sc.L.waterY - 4;
+      rect(g, x, base - 40, 1, 40, '#e8e0d0'); disc(g, x + 0.5, base - 41, 1.2, '#ffd23f');
+      const cols = [['#2a2a3a', '#f4f4f0'], ['#e8483b', '#ffd23f'], ['#3a7ad8', '#f4f4f0']];
+      for (let i = 0; i < 3; i++) {
+        const y0 = base - 37 + i * 7, len = 15 - i * 2, wind = 0.6 + Math.min(1, env.wind * 3 + 0.3);
+        for (let k = 0; k < len; k++) {
+          const sag = Math.round((1 - wind) * k * 0.35 + Math.sin(t * 5 + k * 0.6 + i) * (k / len) * 1.4);
+          const hh = k < len - 3 ? 2 : 1;
+          rect(g, x + 1 + k, y0 + sag, 1, hh + (k < len - 3 ? 1 : 0), k % 3 === 0 ? U.shade(cols[i][0], 0.15) : cols[i][0]);
+          if (k % 3 === 1) px(g, x + 1 + k, y0 + sag + 1, cols[i][1]);
+        }
+        px(g, x + 2, y0, '#ffffff'); px(g, x + 2, y0 + 1, '#121212');
+      }
+    };
+    return a;
+  }
+  const sakura = { trunk: '#4a3036', dark: '#d8789a', mid: '#f0a2bc', light: '#ffc8da', hi: '#ffe6ee' };
+  const sakuraFar = { trunk: '#5a4a52', dark: '#c890a8', mid: '#dca8bc', light: '#ecc4d2', hi: '#f4dae4' };
+  TH.japan = {
+    sky: ['#68a8e0', '#8cbce6', '#b0d0ea', '#d4e2ec', '#f6ece6'],
+    water: ['#5aa8b8', '#3e8aa2', '#2a6a88', '#1c4a6a'], tint: '#2e7a98', surf: '#f2fcff',
+    bed: '#8a8476', bed2: '#767064', soil: '#5a5448', soil2: '#4a463c', bankTop: '#6a9a5a', bankTop2: '#5a8a4a',
+    weeds: ['#3a7a5a', '#4a8a4a'], clouds: 3, cloudPal: ['#ffffff', '#e4e8f2'],
+    amb: { butterflies: 2, dragonflies: 2, fireflies: 10, schools: 2, ducks: 2, crayfish: 1, striders: 2 },
+    paintBg(g, L, rnd) {
+      fuji(g, 236, L.waterY - 2, L.waterY - 82, { col: '#6c7cb0', shade: '#5a6a9c', foot: '#4a6a6a', snow: '#f8faff', snowShade: '#ccd6ee' });
+      hills(g, 121, L.waterY - 10, 10, '#5a8a6a', L.waterY, '#6a9a78', 0.025);
+      for (let x = 122; x < W; x += 6 + rnd() * 8) tree(g, Math.round(x), L.waterY - 4, 5 + rnd() * 3, rnd() < 0.55 ? sakuraFar : { trunk: '#3a4a3a', dark: '#2e5a40', mid: '#3a6a4a', light: '#4a7a54' }, rnd);
+      pagoda(g, 176, L.waterY - 5);
+      tree(g, 154, L.waterY - 2, 11, sakura, rnd); tree(g, 206, L.waterY - 2, 9, sakura, rnd);
+      rect(g, 120, L.waterY - 2, W - 120, 2, '#5a7a5a');
+      torii(g, 282, 296, L.waterY - 30, L.waterY);
+    },
+    lights(L) { return [{ x: L.heroX - 22, y: L.feetY - 20, r: 9, c: '#ff8a4a' }, { x: 22, y: L.feetY - 12, r: 6, c: '#ffd86a' }, { x: 176, y: L.waterY - 10, r: 4, c: '#ffd86a' }]; },
+    paintFg(g, L, rnd) {
+      deck(g, L, { plank: '#8a5a36', post: '#5a3a24', rail: '#d8482e', railStep: 18 });
+      // кам'яний ліхтар-торо
+      const sx = 22, d = L.feetY;
+      rect(g, sx - 4, d - 3, 9, 3, '#8a8a84'); rect(g, sx - 1, d - 10, 3, 7, '#9a9a94'); rect(g, sx - 3, d - 15, 7, 5, '#a8a8a0'); rect(g, sx - 1, d - 14, 3, 3, '#ffd86a');
+      rect(g, sx - 5, d - 17, 11, 2, '#7a7a74'); rect(g, sx - 3, d - 18, 7, 1, '#8a8a84'); px(g, sx, d - 19, '#7a7a74');
+      // японська сосна-бонсай
+      const bx = 44;
+      for (let i = 0; i < 18; i++) px(g, bx + Math.round(Math.sin(i * 0.35) * 3), d - i, '#4a3226'), px(g, bx + 1 + Math.round(Math.sin(i * 0.35) * 3), d - i, '#3a2418');
+      for (const [x, y, r] of [[bx - 6, d - 16, 4], [bx + 5, d - 20, 5], [bx - 1, d - 24, 3.5]]) { disc(g, x, y + 1, r, '#1e3a2a'); disc(g, x, y, r * 0.85, '#2e5a3a'); rect(g, x - r + 1, y - 1, r, 1, '#4a7a4a'); }
+      // паперовий ліхтарик-чочін
+      const lx = L.heroX - 22;
+      rect(g, lx, d - 30, 1, 6, '#3a2a1a'); rect(g, lx - 2, d - 24, 5, 7, '#e8483b'); rect(g, lx - 1, d - 25, 3, 1, '#2a2a2a'); rect(g, lx - 1, d - 17, 3, 1, '#2a2a2a');
+      for (let y = d - 23; y < d - 17; y += 2) rect(g, lx - 2, y, 5, 1, '#c8302a');
+      rect(g, lx - 4, d - 31, 9, 1, '#5a3a24');
+    },
+    actors() { return [petals(26, ['#ffc8da', '#ffb0c8', '#ffe6ee', '#ff9ab8']), koiStreamers(), soarer(210, 26, 44, { body: '#f4f4f0', head: '#e8c040', span: 5, speed: 0.2 })]; }
+  };
+
+  /* ================= ПІВНІЧНА АМЕРИКА: Еверглейдс ================= */
+  function cypress(g, x, base, h, rnd) { // болотний кипарис із «бородою» іспанського моху
+    for (let i = 0; i < h; i++) { const w = i < 5 ? 4 - Math.floor(i * 0.6) : 1; rect(g, x - w, base - i, w * 2 + 1, 1, i % 4 ? '#7a6a5a' : '#6a5a4a'); }
+    const top = base - h;
+    for (const [dx, dy, r] of [[-6, 2, 4], [5, 0, 5], [0, -3, 5], [-2, 5, 3], [8, 5, 3]]) {
+      for (let k = 0; k < r * 3; k++) { const ax = x + dx + Math.round((rnd() - 0.5) * r * 2.2), ay = top + dy + Math.round((rnd() - 0.5) * r); px(g, ax, ay, rnd() < 0.5 ? '#4a6a3a' : '#5a7a44'); px(g, ax + 1, ay, '#3a5a30'); }
+      px(g, x + dx, top + dy, '#6a8a4a');
+    }
+    for (let k = 0; k < 9; k++) { const mx = x - 8 + Math.round(rnd() * 18), my = top + 2 + Math.round(rnd() * 6), ml = 3 + Math.round(rnd() * 7); for (let j = 0; j < ml; j++) px(g, mx + (j % 3 === 2 ? 1 : 0), my + j, j % 2 ? '#a8b0a0' : '#98a090'); }
+    rect(g, x - 1, top, 1, h * 0.4, '#6a5a4a');
+  }
+  function mangrove(g, x, base, rnd) { // мангрове дерево на дугоподібному корінні
+    for (let r = -3; r <= 3; r++) { if (!r) continue; const reach = r * 4; for (let k = 0; k <= 10; k++) { const tt = k / 10; px(g, x + Math.round(reach * tt), Math.round(base - 9 + tt * tt * 9 + Math.sin(tt * Math.PI) * -3), '#5a4a3a'); } }
+    rect(g, x, base - 16, 2, 8, '#5a4a3a');
+    tree(g, x + 1, base - 13, 8 + rnd() * 3, { trunk: '#5a4a3a', dark: '#2a4a2a', mid: '#3a6a34', light: '#4e8a40', hi: '#6aa04e' }, rnd);
+  }
+  function airboat() { // аероглісер з величезним вентилятором
+    const a = { layer: 'bg', x: -40, v: 34, t: 8, spray: [] };
+    a.update = (sc, dt) => {
+      if (a.t > 0) { a.t -= dt; return; }
+      a.x += a.v * dt;
+      if (Math.random() < dt * 40) a.spray.push({ x: a.x - 1, y: sc.L.waterY - 1, vx: -U.rand(10, 26), vy: -U.rand(3, 9), life: 0.6 });
+      if (a.x > W + 40) { a.x = -40; a.t = U.rand(20, 40); }
+      for (let i = a.spray.length - 1; i >= 0; i--) { const s = a.spray[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 30 * dt; if (s.life <= 0) a.spray.splice(i, 1); }
+    };
+    a.draw = (g, sc, t) => {
+      g.fillStyle = '#ffffff'; for (const s of a.spray) { g.globalAlpha = s.life * 1.5; g.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); } g.globalAlpha = 1;
+      if (a.t > 0) return;
+      const x = Math.round(a.x), y = sc.L.waterY - 2;
+      rect(g, x, y, 16, 2, '#d8d8d0'); rect(g, x + 1, y + 1, 15, 1, '#2a5aa8'); px(g, x + 16, y, '#d8d8d0');
+      rect(g, x + 8, y - 4, 2, 4, '#3a3a3a'); rect(g, x + 7, y - 7, 4, 3, '#e8b890'); rect(g, x + 6, y - 8, 6, 1, '#c8a050');
+      // клітка вентилятора
+      rect(g, x + 1, y - 9, 1, 9, '#5a5a5a'); for (let k = -4; k <= 4; k++) px(g, x, y - 5 + k, '#8a8a8a');
+      const spin = Math.floor(t * 30) % 2; rect(g, x, y - 5 - (spin ? 4 : 0), 1, spin ? 8 : 1, '#2a2a2a');
+    };
+    return a;
+  }
+  function flamingos(list) { // фламінго й колпиці на мілині — стоять на одній нозі, іноді пірнають головою
+    const a = { layer: 'bg' };
+    a.draw = (g, sc, t) => {
+      for (const [x, c, p] of list) {
+        const y = sc.L.waterY - 1, dip = Math.sin(t * 0.6 + p) > 0.85;
+        rect(g, x, y - 8, 1, 8, '#e8708a'); px(g, x + 1, y - 5, '#e8708a'); px(g, x + 2, y - 6, '#e8708a');
+        rect(g, x - 3, y - 12, 6, 4, c); rect(g, x - 4, y - 11, 2, 2, U.shade(c, -0.15)); px(g, x - 4, y - 9, '#2a2a2a');
+        if (dip) { for (let k = 0; k < 6; k++) px(g, x + 3, y - 11 + k, c); px(g, x + 3, y - 4, '#2a2a2a'); px(g, x + 4, y - 4, '#f4f0e8'); }
+        else { for (let k = 0; k < 8; k++) px(g, x + 2 + (k > 5 ? 1 : 0), y - 12 - k, c); rect(g, x + 3, y - 20, 3, 2, c); px(g, x + 6, y - 19, '#f4f0e8'); px(g, x + 7, y - 18, '#2a2a2a'); px(g, x + 4, y - 20, '#2a2a2a'); }
+      }
+    };
+    return a;
+  }
+  function manatee() { // ламантин: виринає подихати — сіра спина й «п'ятачок»
+    const a = { layer: 'surface', t: 6, x: 220, up: 0, dir: 1 };
+    a.update = (sc, dt) => { a.t -= dt; if (a.up > 0) { a.up -= dt; a.x += a.dir * 2 * dt; if (a.up <= 0) G.fx.ripple(a.x, sc.L.waterY); } else if (a.t <= 0) { a.x = U.rand(sc.L.anchorX + 50, W - 30); a.dir = U.chance(0.5) ? 1 : -1; a.up = U.rand(3, 5); a.t = U.rand(14, 26); G.fx.ripple(a.x, sc.L.waterY); } };
+    a.draw = (g, sc, t, env) => {
+      if (a.up <= 0) return;
+      const x = Math.round(a.x), y = world.surfY(sc, x, t, env), f = a.dir;
+      rect(g, x - 7, y - 1, 15, 2, '#7a8284'); rect(g, x - 5, y - 2, 10, 1, '#8a9294'); px(g, x - 3, y - 1, '#6a7274'); px(g, x + 2, y - 1, '#6a7274');
+      rect(g, x + 8 * f - (f < 0 ? 2 : 0), y - 2, 3, 2, '#8a9294'); px(g, x + 10 * f, y - 2, '#5a6264');
+      if (Math.sin(t * 2) > 0.8) { px(g, x + 10 * f, y - 4, '#ffffff'); px(g, x + 9 * f, y - 5, '#e8f4ff'); }
+    };
+    return a;
+  }
+  TH.everglades = {
+    sky: ['#58a2dc', '#78b4e2', '#9ac8e6', '#c2dcde', '#ece6c8'],
+    water: ['#5e7c4c', '#48623c', '#344a2e', '#22321e'], tint: '#4a6a3a', surf: '#e8f2d0',
+    bed: '#5a5236', bed2: '#4a442c', soil: '#4a4430', soil2: '#3c3826', bankTop: '#7a8a4a', bankTop2: '#6a7a40',
+    weeds: ['#4a7a3a', '#6a8a3a'], clouds: 5, cloudPal: ['#ffffff', '#e2e6e0'],
+    amb: { dragonflies: 3, butterflies: 2, fireflies: 18, schools: 2, crayfish: 1, jumpers: true, striders: 3, lily: true },
+    paintBg(g, L, rnd) {
+      hills(g, 131, L.waterY - 14, 6, '#5a7a4a', L.waterY, null, 0.03);
+      // трав'яне море — пилчаста осока до обрію
+      for (let x = 100; x < W; x++) { const h = 3 + Math.round(U.hash(x, 1, 71) * 4 + U.fbm(x * 0.05, 3, 2) * 3); for (let k = 0; k < h; k++) px(g, x, L.waterY - 1 - k, k === h - 1 ? '#d8c870' : (x + k) % 3 ? '#a8a050' : '#8a904a'); }
+      // острівці-«гамаки» з деревами
+      for (const x0 of [150, 270]) for (let k = 0; k < 4; k++) tree(g, x0 + k * 8 + Math.round(rnd() * 4), L.waterY - 5, 6 + rnd() * 3, { trunk: '#4a3a2a', dark: '#2a4a2a', mid: '#3a5a34', light: '#4a7040' }, rnd);
+      palm(g, 296, L.waterY - 3, 26, -0.3, rnd);
+      cypress(g, 198, L.waterY - 2, 34, rnd); cypress(g, 222, L.waterY - 2, 42, rnd); cypress(g, 246, L.waterY - 2, 30, rnd);
+      mangrove(g, 134, L.waterY, rnd);
+    },
+    lights(L) { return [{ x: 22, y: L.feetY - 22, r: 7, c: '#ffd86a' }]; },
+    paintFg(g, L, rnd) {
+      deck(g, L, { plank: '#9a8a72', post: '#6a5a46', rail: '#7a6a54' });
+      const d = L.feetY;
+      // знак «Обережно, алігатори!»
+      const sx = 30;
+      rect(g, sx, d - 22, 1, 22, '#6a5a46');
+      for (let k = 0; k < 6; k++) { rect(g, sx - k, d - 32 + k, k * 2 + 1, 1, '#f0c820'); rect(g, sx - k, d - 21 - k, k * 2 + 1, 1, '#f0c820'); }
+      rect(g, sx - 6, d - 27, 13, 1, '#f0c820'); for (let k = 0; k <= 6; k++) { px(g, sx - k, d - 32 + k, '#2a2a2a'); px(g, sx + k, d - 32 + k, '#2a2a2a'); px(g, sx - k, d - 21 - k, '#2a2a2a'); px(g, sx + k, d - 21 - k, '#2a2a2a'); }
+      rect(g, sx - 4, d - 27, 8, 1, '#2a2a2a'); px(g, sx + 4, d - 28, '#2a2a2a'); px(g, sx - 3, d - 26, '#2a2a2a'); px(g, sx + 1, d - 26, '#2a2a2a');
+      // ліхтар на стовпі
+      rect(g, 20, d - 26, 1, 17, '#3a3a3a'); rect(g, 19, d - 28, 3, 3, '#ffd86a'); rect(g, 18, d - 29, 5, 1, '#2a2a2a');
+      // пальмочки сереноа
+      for (const x of [6, 58]) for (let k = -4; k <= 4; k++) for (let j = 0; j < 6; j++) px(g, x + Math.round(k * j * 0.35), d - 2 - j + Math.round(Math.abs(k) * j * 0.08), (k + j) % 2 ? '#4a8a4a' : '#3a7a3a');
+    },
+    actors() {
+      return [airboat(), flamingos([[164, '#f088a0', 0], [176, '#f4a0b4', 2], [262, '#e8789a', 4]]), flock(5, { body: '#f0a0b8', wing: '#e8708a', neck: '#f4c0cc', beak: '#c8a080', legs: '#e8708a', y: 24 }),
+        manatee(), gator(210, { col: '#2e3628', eye: '#d8c040' }), gator(286, { col: '#343c2c', eye: '#d8c040', len: 18 })];
+    }
+  };
+
+  /* ================= ПІВДЕННА АМЕРИКА: Галапагоси ================= */
+  function iguana(g, x, y, f, c) { // морська ігуана гріється на камені
+    rect(g, x - 5, y - 2, 10, 2, c); for (let k = -4; k <= 3; k++) if (k % 2 === 0) px(g, x + k, y - 3, U.shade(c, 0.25));
+    rect(g, x + 5 * f - (f < 0 ? 2 : 0), y - 3, 3, 2, U.shade(c, 0.1)); px(g, x + 6 * f, y - 3, '#e8483b');
+    for (let k = 1; k <= 6; k++) px(g, x - (5 + k) * f, y - 1 + (k > 3 ? 1 : 0), c);
+    px(g, x - 3, y, c); px(g, x + 3, y, c);
+  }
+  function seaLions() { // морські леви: один лежить на камені, інший виринає й гавкає
+    const a = { layers: ['bg', 'surface'], t: 4, x: 230, up: 0 };
+    a.update = (sc, dt) => { a.t -= dt; if (a.up > 0) { a.up -= dt; if (a.up <= 0) G.fx.ripple(a.x, sc.L.waterY); } else if (a.t <= 0) { a.x = U.rand(sc.L.anchorX + 40, W - 30); a.up = U.rand(3, 6); a.t = U.rand(10, 18); G.fx.splash(a.x, sc.L.waterY, 3); } };
+    a.draw = (g, sc, t, env, layer) => {
+      if (layer === 'bg') {
+        const x = 300, y = sc.L.waterY - 7, lift = Math.sin(t * 0.4) > 0.6 ? 1 : 0;
+        rect(g, x - 8, y, 14, 3, '#8a6a4a'); rect(g, x - 6, y - 1, 10, 1, '#9a7a58'); rect(g, x + 5, y - 3 - lift, 4, 3, '#8a6a4a'); px(g, x + 8, y - 2 - lift, '#1a1a1a'); px(g, x - 9, y + 2, '#6a4a32');
+        return;
+      }
+      if (a.up <= 0) return;
+      const x = Math.round(a.x), y = world.surfY(sc, x, t, env) - 5, bark = Math.sin(t * 6) > 0.7;
+      rect(g, x - 1, y, 4, 5, '#5a4a3a'); rect(g, x, y - 2, 4, 3, '#6a5442'); px(g, x + 4, y - 1, '#6a5442'); px(g, x + 2, y - 2, '#121212'); px(g, x + 1, y - 1, '#8a7a6a');
+      if (bark) { px(g, x + 5, y - 2, '#ffffff'); px(g, x + 6, y - 3, '#ffffff'); }
+    };
+    return a;
+  }
+  function boobyDive() { // блакитнонога олуша пірнає «стрілою» за рибою
+    const a = { layer: 'front', t: 5, k: -1, x: 220 };
+    a.update = (sc, dt) => {
+      a.t -= dt;
+      if (a.k < 0 && a.t <= 0) { a.k = 0; a.x = U.rand(sc.L.anchorX + 50, W - 30); }
+      if (a.k >= 0) { a.k += dt / 1.6; if (a.k >= 0.62 && !a.hit) { a.hit = true; G.fx.splash(a.x, sc.L.waterY, 7); } if (a.k >= 1) { a.k = -1; a.hit = false; a.t = U.rand(7, 14); } }
+    };
+    a.draw = (g, sc, t, env) => {
+      if (a.k < 0) return;
+      const x = Math.round(a.x), wy = sc.L.waterY;
+      if (a.k < 0.35) { // кружляє вгорі
+        const y = 30 + Math.round(Math.sin(a.k * 20) * 2), f = Math.sin(t * 8) > 0;
+        rect(g, x - 1, y, 3, 1, '#f4f0e8'); for (let k = 1; k <= 4; k++) { px(g, x - 1 - k, y - (f ? 1 : 0), '#6a5a4a'); px(g, x + 1 + k, y - (f ? 1 : 0), '#6a5a4a'); }
+      } else if (a.k < 0.62) { // пірнає зі складеними крилами
+        const y = Math.round(U.lerp(30, wy - 2, (a.k - 0.35) / 0.27));
+        rect(g, x, y - 5, 1, 5, '#f4f0e8'); px(g, x - 1, y - 4, '#6a5a4a'); px(g, x + 1, y - 4, '#6a5a4a'); px(g, x, y, '#4a6a8a'); px(g, x, y - 6, '#3aa0e8'); px(g, x + 1, y - 6, '#3aa0e8');
+      } else if (a.k > 0.8) { // виринає з рибкою
+        const y = world.surfY(sc, x, t, env) - 3;
+        rect(g, x - 2, y, 5, 2, '#f4f0e8'); rect(g, x + 2, y - 2, 2, 2, '#8a7a6a'); px(g, x + 4, y - 1, '#5a6a7a'); px(g, x + 5, y - 1, '#c8d4dc');
+      }
+    };
+    return a;
+  }
+  TH.galapagos = {
+    sky: ['#3a9ae8', '#5ab0ee', '#80c6f2', '#acdcf4', '#e0f4f4'],
+    water: ['#3ab8cc', '#2496b8', '#1a6e9c', '#104c78'], tint: '#1e8ab0', surf: '#ffffff',
+    bed: '#e8dcc0', bed2: '#d8c8a8', soil: '#2e2a2c', soil2: '#3a3438', bankTop: '#3a3436', bankTop2: '#2a2628',
+    weeds: ['#3a9a6a', '#c86a4a', '#e8b04a'], clouds: 3, cloudPal: ['#ffffff', '#e0eef4'],
+    amb: { gulls: 1, waves: 1.2, schools: 3, crabs: 2, turtle: true, jellies: 1, sparkles: true },
+    paintBg(g, L, rnd) {
+      // щитовий вулкан Ісабели з хмаринкою на вершині
+      for (let x = 100; x < W; x++) { const d = (x - 228) / 110, h = Math.round(Math.max(0, 1 - d * d) * 40 + U.fbm(x * 0.06, 13, 2) * 4); rect(g, x, L.waterY - h, 1, h, x > 232 ? '#6a7a72' : '#7a8a80'); if (h > 4 && U.hash(x, 3, 5) < 0.3) px(g, x, L.waterY - h, '#9aa69a'); }
+      for (let x = 206; x < 250; x++) { const k = Math.sin(((x - 206) / 44) * Math.PI); for (let y = 0; y < k * 4; y++) px(g, x, L.waterY - 43 - y, y > k * 2.8 ? '#ffffff' : '#eef4f6'); }
+      // Скеля-Вершина (острів Бартоломе) і темні лавові скелі
+      for (let x = 268; x < 292; x++) { const d = Math.abs(x - 280); const h = Math.round(d < 3 ? 34 - d * 2 : Math.max(4, 26 - d * 2.2)); rect(g, x, L.waterY - h, 1, h, x > 281 ? '#4a4246' : '#5e5458'); }
+      for (let x = 100; x < 186; x++) { const edge = Math.min(x - 100, 186 - x), h = Math.round(Math.min(edge * 0.6, 3 + U.fbm(x * 0.12, 17, 3) * 12)); for (let y = 0; y < h; y++) px(g, x, L.waterY - 1 - y, y === h - 1 ? '#4e4648' : U.hash(x, y, 4) < 0.15 ? '#3e383a' : '#2a2628'); }
+      // скеля для морського лева
+      for (let x = 286; x < 316; x++) { const h = Math.round(Math.max(0, 6 - Math.abs(x - 300) * 0.35) + U.fbm(x * 0.3, 2, 2) * 2); for (let y = 0; y < h; y++) px(g, x, L.waterY - 1 - y, y === h - 1 ? '#4e4648' : '#2e2a2c'); }
+      // кактуси-опунції
+      for (const x of [118, 150, 166]) { rect(g, x, L.waterY - 22, 3, 14, '#8a6a4a'); for (const [dx, dy] of [[-4, -26], [3, -28], [-1, -31], [5, -22], [-5, -20]]) { rect(g, x + dx, L.waterY + dy, 4, 3, '#4a8a4a'); px(g, x + dx + 1, L.waterY + dy, '#6aa85a'); } }
+      iguana(g, 132, L.waterY - 11, 1, '#3a3a3e'); iguana(g, 158, L.waterY - 13, -1, '#4a3e3a');
+      rect(g, 100, L.waterY - 1, W - 100, 1, '#f4f0e0');
+    },
+    lights() { return []; },
+    paintFg(g, L, rnd, terr) {
+      // чорна лава біля героя з вкрапленнями й крабами «Саллі Лайтфут»
+      for (let x = 0; x < L.shoreX + 6; x++) { const ty = Math.round(terr[x]); if (ty >= L.waterY + 2) continue; if (rnd() < 0.3) disc(g, x, ty + 1, 1 + rnd() * 1.5, U.pick(['#2a2628', '#3e383a', '#4a4446'])); }
+      for (const [x, y] of [[8, L.feetY - 10], [22, L.feetY - 6]]) { disc(g, x, y + 4, 6, '#2e2a2c'); disc(g, x - 1, y + 3, 4, '#3e383a'); px(g, x - 3, y, '#5a5456'); }
+      for (const x of [L.heroX - 26, L.shoreX - 6]) { const y = Math.round(terr[x]) - 1; rect(g, x - 1, y - 1, 4, 2, '#e8402a'); px(g, x, y - 2, '#ffd23f'); px(g, x + 1, y - 2, '#3a8ae8'); px(g, x - 2, y, '#e8402a'); px(g, x + 3, y, '#e8402a'); }
+      // блакитнонога олуша й ігуана поруч із героєм
+      const bx = 14, by = L.feetY - 14;
+      rect(g, bx - 2, by, 5, 5, '#a89880'); rect(g, bx - 1, by + 1, 4, 4, '#f4f0e8'); rect(g, bx + 1, by - 3, 3, 3, '#f4f0e8'); px(g, bx + 3, by - 2, '#121212'); rect(g, bx + 4, by - 2, 3, 1, '#6a8a9a');
+      rect(g, bx - 1, by + 5, 1, 2, '#3aa0e8'); rect(g, bx + 2, by + 5, 1, 2, '#3aa0e8'); rect(g, bx - 2, by + 7, 3, 1, '#3aa0e8'); rect(g, bx + 1, by + 7, 3, 1, '#3aa0e8');
+      iguana(g, L.heroX - 34, L.feetY, 1, '#3a3a3e');
+    },
+    actors() { return [soarer(170, 22, 54, { body: '#1e1e24', pouch: '#e8302a', span: 8, speed: 0.18, tail: true }), seaLions(), boobyDive()]; }
+  };
+
+  /* ================= АФРИКА: мис Доброї Надії ================= */
+  function tableCloth() { // «скатертина» — хмара, що стікає зі Столової гори
+    const a = { layer: 'bg' };
+    a.draw = (g, sc, t) => {
+      const y0 = sc.L.waterY - 50;
+      for (let x = 150; x < 250; x++) {
+        const k = (x - 150) / 100, wob = Math.sin(x * 0.3 + t * 1.2) * 1 + Math.sin(x * 0.11 - t * 0.6) * 1.5;
+        const hgt = Math.round(3 + Math.sin(k * Math.PI) * 2 + wob);
+        for (let y = 0; y < hgt; y++) { g.globalAlpha = 0.9; px(g, x, y0 - 1 + y, y === 0 ? '#ffffff' : '#eef2f6'); }
+        const drip = Math.round(3 + Math.max(0, Math.sin(x * 0.17 + t * 0.8)) * 7);
+        if (x > 236 || x < 160) for (let y = 0; y < drip; y++) if (U.bayer(x, y) < 1 - y / drip) { g.globalAlpha = 0.65; px(g, x, y0 + hgt + y, '#f4f6f8'); }
+      }
+      g.globalAlpha = 1;
+    };
+    return a;
+  }
+  function penguins(list) { // африканські пінгвіни: чалапають по камінню й пірнають
+    const a = { layers: ['bg', 'surface'], list: list.map(([x, swim, y]) => ({ x, x0: x, swim, y: y || 7, dir: 1, t: Math.random() * 3 })) };
+    a.update = (sc, dt) => { for (const p of a.list) { p.t += dt; if (p.swim) { p.x += p.dir * 5 * dt; if (p.x > W - 14 || p.x < sc.L.anchorX + 40) p.dir = -p.dir; } else if (Math.sin(p.t * 0.5) > 0.3) { p.x += p.dir * 2 * dt; if (Math.abs(p.x - p.x0) > 6) p.dir = -p.dir; } } };
+    a.draw = (g, sc, t, env, layer) => {
+      for (const p of a.list) {
+        const x = Math.round(p.x), f = p.dir;
+        if (p.swim && layer === 'surface') { const y = world.surfY(sc, x, t, env) - 2; rect(g, x - 2, y, 5, 2, '#1e1e24'); px(g, x + 3 * f, y, '#f4f4f0'); px(g, x + 3 * f, y - 1, '#1e1e24'); px(g, x + 4 * f, y - 1, '#2a2a2a'); }
+        if (!p.swim && layer === 'bg') {
+          const y = sc.L.waterY - p.y, step = Math.sin(p.t * 8) > 0 ? 1 : 0;
+          rect(g, x - 1, y - 6, 4, 6, '#1e1e24'); rect(g, x - (f > 0 ? 0 : -1), y - 5, 2, 5, '#f4f4f0'); px(g, x + (f > 0 ? 1 : 0), y - 5, '#1e1e24');
+          px(g, x + 2 * f + (f > 0 ? 1 : 0), y - 5, '#2a2a2a'); px(g, x + (f > 0 ? 1 : 0), y - 6, '#f0a0a0');
+          px(g, x, y + step, '#2a2a2a'); px(g, x + 2, y + 1 - step, '#2a2a2a');
+        }
+      }
+    };
+    return a;
+  }
+  function whiteShark() { // велика біла акула вистрибує з води (раз у кілька хвилин) або показує плавець
+    const a = { layer: 'surface', t: 12, k: -1, x: 240, dir: 1, fin: 0 };
+    a.update = (sc, dt) => {
+      a.t -= dt;
+      if (a.fin > 0) { a.fin -= dt; a.x += a.dir * 8 * dt; if (a.x < sc.L.anchorX + 30 || a.x > W - 10) a.dir = -a.dir; }
+      if (a.k < 0 && a.t <= 0) {
+        a.x = U.rand(sc.L.anchorX + 70, W - 60); a.dir = U.chance(0.5) ? 1 : -1;
+        if (U.chance(0.4)) { a.k = 0; G.fx.splash(a.x, sc.L.waterY, 12); } else a.fin = U.rand(4, 7);
+        a.t = U.rand(18, 34);
+      }
+      if (a.k >= 0) { a.k += dt / 1.2; if (a.k >= 1) { G.fx.splash(a.x + a.dir * 24, sc.L.waterY, 14); G.fx.shake(1.5, 0.2); a.k = -1; } }
+    };
+    a.draw = (g, sc, t, env) => {
+      if (a.fin > 0) {
+        const x = Math.round(a.x), y = world.surfY(sc, x, t, env);
+        for (let i = 0; i < 7; i++) rect(g, x + Math.round(i * 0.35) * -a.dir, y - i, Math.max(1, 4 - Math.round(i * 0.5)), 1, '#4a5660');
+        if (Math.sin(t * 9) > 0) px(g, x - 3 * a.dir, y, '#ffffff');
+        return;
+      }
+      if (a.k < 0) return;
+      const k = a.k, f = a.dir, cx = a.x + f * 24 * k, cy = sc.L.waterY - Math.sin(k * Math.PI) * 22, tilt = (0.5 - k) * 1.8;
+      for (let i = -14; i <= 14; i++) {
+        const u = (i + 14) / 28, half = Math.round(Math.sin(u * Math.PI) * 4.5 + (u > 0.55 ? 0.8 : 0)), xx = Math.round(cx + i * f), yy = Math.round(cy - i * tilt * 0.6);
+        for (let j = -half; j <= half; j++) px(g, xx, yy + j, j > 0 ? '#f4f4f2' : j === -half ? '#3a464e' : '#5a6670');
+      }
+      const tx = Math.round(cx - 15 * f), ty = Math.round(cy + 15 * tilt * 0.6); for (let k2 = 0; k2 < 6; k2++) { px(g, tx - Math.round(k2 * 0.6) * f, ty - k2, '#4a5660'); px(g, tx - Math.round(k2 * 0.5) * f, ty + k2 * 0.7, '#4a5660'); }
+      const fx = Math.round(cx), fy = Math.round(cy - 5); for (let k2 = 0; k2 < 5; k2++) px(g, fx - Math.round(k2 * 0.4) * f, fy - k2, '#4a5660');
+      const hx = Math.round(cx + 13 * f), hy = Math.round(cy - 13 * tilt * 0.6);
+      rect(g, hx - (f < 0 ? 2 : 0), hy, 3, 2, '#c8484a'); px(g, hx, hy, '#ffffff'); px(g, hx + f, hy + 1, '#ffffff'); px(g, hx - 3 * f, hy - 2, '#121212');
+      if (Math.random() < 0.5) G.fx.add({ k: 'drop', x: cx - 10 * f, y: cy + 3, vx: -f * U.rand(5, 20), vy: U.rand(-10, 5), g: 160, life: 0.6, c: '#ffffff' });
+    };
+    return a;
+  }
+  function lighthouseBeam(x, y) { // маяк на мисі: промінь крутиться вночі
+    return {
+      layer: 'glow',
+      draw(g, sc, t, env) {
+        const n = env.night; if (n < 0.25) return;
+        const ang = t * 1.1, c = Math.cos(ang);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.22 * n * Math.abs(c);
+        for (let i = 0; i < 80; i++) rect(g, x + c * i * 2, y + Math.sin(ang) * i * 0.2, 2, 2 + i * 0.05, '#fff6a0');
+        g.globalAlpha = n; disc(g, x, y, 2, '#fff6c0');
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      }
+    };
+  }
+  TH.cape = {
+    sky: ['#4a92d8', '#6aa6e0', '#8ebce6', '#b6d2e8', '#e2ecf0'],
+    water: ['#3a8c98', '#2a6c80', '#1e5066', '#14364a'], tint: '#246a7e', surf: '#f4fcff',
+    bed: '#c8bca0', bed2: '#b4a88a', soil: '#5a5a5e', soil2: '#4a4a4e', bankTop: '#7a7a7a', bankTop2: '#6a6a6a',
+    weeds: ['#6a5a2a', '#8a6a2a'], clouds: 4, cloudPal: ['#ffffff', '#dce4ec'],
+    amb: { gulls: 3, waves: 1.6, schools: 2, crabs: 1, jellies: 1, dolphins: true },
+    paintBg(g, L, rnd) {
+      // Столова гора з плоскою вершиною, Голова Лева й Пік Диявола
+      for (let x = 100; x < 290; x++) {
+        let top;
+        if (x < 132) top = L.waterY - 4 - (x - 100) * 0.9; // Пік Диявола
+        else if (x < 146) top = L.waterY - 33 - (x - 132) * 1.3;
+        else if (x < 242) top = L.waterY - 51 + U.fbm(x * 0.2, 3, 2) * 1.2;
+        else if (x < 262) top = L.waterY - 51 + (x - 242) * 1.6;
+        else top = L.waterY - 19 + (x - 262) * 0.4;
+        top = Math.round(top);
+        for (let y = top; y < L.waterY; y++) {
+          const k = (y - top) / (L.waterY - top);
+          let c = k < 0.45 ? ((x >> 1) % 3 ? '#7a8496' : '#6e788a') : k < 0.7 ? '#5e7a6a' : '#4e6a5a'; // скелі → фінбош
+          if (k < 0.45 && (x % 5 === 0)) c = '#626c7e';
+          px(g, x, y, c);
+        }
+      }
+      for (let x = 262; x < 300; x++) { const d = Math.abs(x - 280), top = Math.round(L.waterY - 10 - Math.max(0, 22 - d * 1.4)); rect(g, x, top, 1, L.waterY - top, x > 281 ? '#5a6476' : '#6a7486'); }
+      // будиночки Кейптауна біля підніжжя
+      for (let x = 124; x < 250; x += 5 + Math.round(rnd() * 3)) { const c = U.pick(['#f4f0e6', '#e8d8b8', '#f0c8a0', '#c8dce8']); rect(g, x, L.waterY - 6, 4, 4, c); px(g, x + 1, L.waterY - 5, '#5a6a8a'); rect(g, x - 1, L.waterY - 7, 6, 1, '#b85a3a'); }
+      // маяк на скелі
+      const lx = 306, ly = L.waterY - 2;
+      for (let x = 294; x < W; x++) { const top = Math.round(ly - 12 - (x - 294) * 0.5); rect(g, x, top, 1, ly - top + 2, '#4a4a4e'); }
+      rect(g, lx - 2, ly - 34, 5, 14, '#f4f4f0'); for (let y = ly - 32; y < ly - 20; y += 4) rect(g, lx - 2, y, 5, 2, '#e8402a');
+      rect(g, lx - 3, ly - 37, 7, 3, '#3a3a3e'); rect(g, lx - 1, ly - 36, 3, 2, '#ffe680'); px(g, lx, ly - 39, '#3a3a3e');
+      // гранітні валуни Боулдерс-Біч, де живуть пінгвіни
+      for (const [x, r] of [[146, 5], [156, 6], [164, 4]]) { disc(g, x, L.waterY - 2, r, '#8a8480'); disc(g, x - 1, L.waterY - 3, r - 1.5, '#a8a29c'); px(g, x - 2, L.waterY - r, '#c8c2bc'); }
+      rect(g, 100, L.waterY - 1, W - 100, 1, '#f4ecd8');
+    },
+    lights(L) { return [{ x: 306, y: L.waterY - 37, r: 7, c: '#fff0a0' }, { x: L.heroX - 26, y: L.feetY - 16, r: 6, c: '#ffd86a' }]; },
+    paintFg(g, L, rnd) {
+      // кам'яний хвилеріз із блоків
+      const d = L.feetY, x1 = L.shoreX;
+      for (let x = 0; x < x1; x++) for (let y = d; y < H; y++) {
+        const bx = Math.floor((x + ((y - d) >> 3) * 5) / 11), by = (y - d) >> 3;
+        const edge = (x + ((y - d) >> 3) * 5) % 11 === 0 || (y - d) % 8 === 0;
+        px(g, x, y, edge ? '#4a4a4e' : U.hash(bx, by, 7) < 0.5 ? '#8a8a8e' : '#7a7a7e');
+      }
+      for (let x = 0; x < x1; x++) px(g, x, d, '#a8a8aa');
+      for (let y = d; y < H; y++) for (let k = 0; k < 2; k++) px(g, x1 - k, y, U.hash(x1, y, 3) < 0.5 ? '#3e5a3a' : '#2e4a32'); // мушлі й водорості біля води
+      // кнехт із канатом, рятувальний круг, пастка для лангустів
+      rect(g, 12, d - 6, 5, 6, '#3a3a3e'); rect(g, 11, d - 7, 7, 2, '#4a4a4e'); for (let k = 0; k < 8; k++) px(g, 17 + k, d - 4 + Math.round(Math.sin(k * 0.6)), '#c8a870');
+      rect(g, 33, d - 18, 3, 18, '#6a5a3a'); px(g, 34, d - 15, '#3a2e1e');
+      disc(g, 34, d - 9, 4.5, '#e8402a'); disc(g, 34, d - 9, 2.2, '#6a5a3a'); for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) rect(g, 34 + dx - (dx ? 0 : 1), d - 9 + dy - (dy ? 0 : 1), dx ? 1 : 3, dy ? 1 : 3, '#ffffff'); rect(g, 33, d - 9, 3, 1, '#8a8a8e');
+      const tx = L.heroX - 30; rect(g, tx, d - 7, 12, 7, '#6a5a3a'); for (let x = tx; x < tx + 12; x += 2) rect(g, x, d - 7, 1, 7, '#3a2e1e'); for (let y = d - 6; y < d; y += 2) rect(g, tx, y, 12, 1, '#3a2e1e');
+      rect(g, L.heroX - 26, d - 14, 1, 7, '#3a3a3a'); rect(g, L.heroX - 27, d - 17, 3, 3, '#ffd86a');
+    },
+    actors(sc) { return [tableCloth(), penguins([[150, false, 6], [157, false, 6], [306, false, 13], [200, true]]), whiteShark(), lighthouseBeam(306, sc.L.waterY - 37), kelp([[146, 46, 0], [168, 52, 1.3], [196, 40, 2.1], [244, 58, 0.6], [276, 44, 2.8], [300, 50, 1.9]], ['#6a5a24', '#8a7a34', '#9a8a3a', '#c8a84a'])]; }
+  };
+
+  /* ================= АВСТРАЛІЯ: Какаду ================= */
+  function rockArt(g, x, y) { // наскельні малюнки в «рентгенівському» стилі: риба-баррамунді й кенгуру
+    const w = '#e8cdb0', r = '#b0502a';
+    rect(g, x, y, 10, 4, w); px(g, x - 1, y + 1, w); px(g, x - 1, y + 2, w); px(g, x - 2, y, w); px(g, x - 2, y + 3, w); px(g, x + 10, y + 1, w); px(g, x + 10, y + 2, w);
+    for (let k = 1; k < 9; k += 2) px(g, x + k, y + 1, r), px(g, x + k, y + 2, r); px(g, x + 8, y + 1, '#2a1a10');
+    const kx = x + 18, ky = y - 2;
+    rect(g, kx, ky, 5, 6, w); rect(g, kx + 4, ky - 3, 2, 3, w); px(g, kx + 5, ky - 4, w); px(g, kx + 6, ky - 2, w); rect(g, kx - 4, ky + 5, 5, 1, w); rect(g, kx + 2, ky + 6, 1, 2, w); rect(g, kx + 3, ky + 7, 3, 1, w);
+    for (let k = 1; k < 5; k++) px(g, kx + k, ky + 2, r);
+  }
+  function termiteMound(g, x, base, h) {
+    for (let i = 0; i < h; i++) { const k = i / h, w = Math.round(4 * (1 - k * 0.7) + Math.sin(i * 0.9) * 0.8); rect(g, x - w, base - i, w * 2 + 1, 1, i % 3 ? '#c86a3a' : '#a85a30'); }
+    for (const [dx, hh] of [[-3, h * 0.6], [3, h * 0.75]]) for (let i = 0; i < hh; i++) px(g, x + dx, base - i, '#b86034');
+  }
+  function paperbark(g, x, base, h, rnd) { // паперове дерево: білий кострубатий стовбур
+    for (let i = 0; i < h; i++) { const xx = x + Math.round(Math.sin(i * 0.15) * 1.5); rect(g, xx, base - i, 2, 1, i % 5 === 0 ? '#c8c0b0' : '#f0ece4'); }
+    tree(g, x + Math.round(Math.sin(h * 0.15) * 1.5), base - h + 6, 8 + rnd() * 3, { trunk: '#e8e4da', dark: '#4a6a4a', mid: '#6a8a5a', light: '#8aa46a', hi: '#a8b87a' }, rnd);
+  }
+  function archerfish() { // бризкун збиває комаху струменем води з гілки
+    const a = { layer: 'front', t: 4, k: -1, x: 200 };
+    a.update = (sc, dt) => { a.t -= dt; if (a.k < 0 && a.t <= 0) { a.k = 0; a.x = U.rand(170, 260); } if (a.k >= 0) { a.k += dt / 1.3; if (a.k >= 1) { a.k = -1; a.t = U.rand(6, 12); G.fx.ripple(a.x + 18, sc.L.waterY); } } };
+    a.draw = (g, sc, t) => {
+      const x = Math.round(a.x), wy = sc.L.waterY, bugY = wy - 26;
+      // гілка над водою з комахою
+      for (let k = 0; k < 30; k++) px(g, x + 6 + k, bugY - 2 + Math.round(k * 0.1), '#5a4a3a');
+      for (let k = 0; k < 8; k++) px(g, x + 14 + k * 2, bugY - 3 - (k % 2), '#4a7a3a');
+      if (a.k < 0) { px(g, x + 18, bugY - 3, '#2a2a2a'); px(g, x + 19, bugY - 4, '#c8e0ff'); return; }
+      if (a.k < 0.4) { // струмінь
+        const n = Math.round((a.k / 0.4) * 12);
+        for (let i = 0; i < n; i++) { const tt = i / 12; px(g, Math.round(x + tt * 18), Math.round(wy - 2 - tt * (wy - 2 - bugY) - Math.sin(tt * Math.PI) * 4), '#e8f8ff'); }
+        px(g, x + 18, bugY - 3, '#2a2a2a');
+        rect(g, x - 2, wy - 1, 3, 1, '#d8d0a0'); px(g, x, wy - 2, '#2a2a2a');
+      } else { // комаха падає у воду
+        const k = (a.k - 0.4) / 0.6, y = Math.round(bugY - 3 + k * (wy - bugY + 2));
+        px(g, x + 18, Math.min(y, wy - 1), '#2a2a2a'); if (k < 0.5) { px(g, x + 17, bugY - 1, '#e8f8ff'); px(g, x + 19, bugY, '#e8f8ff'); }
+      }
+    };
+    return a;
+  }
+  function flyingFoxes() { // летючі лисиці вилітають у сутінках
+    const a = { layer: 'sky', list: [] };
+    for (let i = 0; i < 7; i++) a.list.push({ x: Math.random() * W, y: 18 + Math.random() * 36, v: U.rand(10, 18), ph: Math.random() * 6 });
+    a.update = (sc, dt) => { for (const b of a.list) { b.x += b.v * dt; b.ph += dt * 7; if (b.x > W + 8) { b.x = -8; b.y = 18 + Math.random() * 36; } } };
+    a.draw = (g, sc, t, env) => {
+      const dusk = Math.max(0, 1 - Math.abs(env.night - 0.5) * 2.2); if (dusk < 0.1) return;
+      g.globalAlpha = Math.min(1, dusk * 1.4);
+      for (const b of a.list) { const x = Math.round(b.x), y = Math.round(b.y + Math.sin(b.ph * 0.4) * 2), f = Math.sin(b.ph) > 0 ? 1 : -1; rect(g, x - 1, y, 3, 1, '#2a1e1e'); for (let k = 1; k <= 3; k++) { px(g, x - 1 - k, y - f * (k > 1 ? 1 : 0), '#2a1e1e'); px(g, x + 1 + k, y - f * (k > 1 ? 1 : 0), '#2a1e1e'); } }
+      g.globalAlpha = 1;
+    };
+    return a;
+  }
+  TH.kakadu = {
+    sky: ['#3a8ee0', '#5aa4e6', '#84bce8', '#b6d4e2', '#f0e2c8'],
+    water: ['#6a8a62', '#4e6c4c', '#38503a', '#243628'], tint: '#4e6e4a', surf: '#eef4d8',
+    bed: '#8a6a4a', bed2: '#7a5a3e', soil: '#a85a34', soil2: '#944e2c', bankTop: '#c8a060', bankTop2: '#b88a4a',
+    weeds: ['#4a7a3a', '#6a8a3a'], clouds: 3, cloudPal: ['#ffffff', '#f0e4dc'],
+    amb: { dragonflies: 3, butterflies: 2, fireflies: 10, schools: 2, jumpers: true, crayfish: 1, lily: true, striders: 2 },
+    paintBg(g, L, rnd) {
+      // червоний пісковиковий уступ Арнем-Ленду з шарами
+      for (let x = 96; x < W; x++) {
+        const top = Math.round(L.waterY - 44 + U.fbm(x * 0.04, 21, 3) * 16 + (x < 140 ? (140 - x) * 0.5 : 0));
+        for (let y = top; y < L.waterY; y++) {
+          const layer = Math.floor((y + U.fbm(x * 0.1, 4, 2) * 3) / 4) % 3;
+          let c = layer === 0 ? '#c8602e' : layer === 1 ? '#b0502a' : '#d8783a';
+          if (U.hash(x >> 2, y, 9) < 0.08) c = '#8a3a20'; // тріщини
+          if (y - top < 2) c = '#e8904a';
+          px(g, x, y, c);
+        }
+      }
+      rockArt(g, 180, L.waterY - 32); rockArt(g, 252, L.waterY - 26);
+      // підніжжя: савана, пандануси, термітники й паперові дерева
+      hills(g, 141, L.waterY - 10, 6, '#8a8a4a', L.waterY, '#a8a05a', 0.03);
+      for (const [x, h] of [[128, 16], [214, 20], [296, 14]]) termiteMound(g, x, L.waterY - 3, h);
+      for (const [x, h] of [[146, 30], [168, 24], [236, 34], [278, 26]]) paperbark(g, x, L.waterY - 2, h, rnd);
+      for (const x of [196, 312]) palm(g, x, L.waterY - 2, 18, 0.2, rnd);
+      rect(g, 96, L.waterY - 2, W - 96, 2, '#7a7a3a');
+    },
+    lights(L) { return [{ x: L.heroX - 30, y: L.feetY - 4, r: 10, c: '#ff8a3a', torch: false }]; },
+    paintFg(g, L, rnd, terr) {
+      for (let x = 0; x < L.shoreX + 4; x++) { const ty = Math.round(terr[x]); if (ty >= L.waterY) continue; if (rnd() < 0.5) { const h = 1 + Math.floor(rnd() * 4); for (let k = 1; k <= h; k++) px(g, x, ty - k, k === h ? '#d8c060' : '#a8a04a'); } }
+      // табличка «Небезпечно: крокодили» і багаття
+      const sx = 24, d = L.feetY;
+      rect(g, sx, d - 20, 1, 20, '#6a4a2a'); rect(g, sx - 7, d - 28, 15, 9, '#f0c820'); rect(g, sx - 7, d - 28, 15, 1, '#2a2a2a'); rect(g, sx - 7, d - 20, 15, 1, '#2a2a2a');
+      rect(g, sx - 5, d - 25, 10, 2, '#2a2a2a'); px(g, sx + 5, d - 26, '#2a2a2a'); px(g, sx - 3, d - 23, '#2a2a2a'); px(g, sx + 2, d - 23, '#2a2a2a'); rect(g, sx - 6, d - 22, 13, 1, '#e8402a');
+      const fx = L.heroX - 30; for (let k = 0; k < 7; k++) px(g, fx - 3 + k, d - 1 - (k % 2), '#4a3020'); rect(g, fx - 2, d - 2, 5, 1, '#6a4a2a');
+      for (const x of [6, 44]) termiteMound(g, x, d + 1, 22 + Math.round(rnd() * 6));
+      for (let x = L.shoreX - 12; x < L.shoreX + 10; x += 3) reed(g, x, Math.round(terr[x]) - 1, 10 + Math.floor(rnd() * 8), '#5a7a2a', '#a89a4a');
+    },
+    actors() {
+      return [gator(240, { col: '#4a4e2e', eye: '#e8c040', len: 26, lunge: true, v: 2 }), archerfish(), flyingFoxes(),
+        flock(9, { body: '#2a2a2a', wing: '#f4f4f0', tip: '#2a2a2a', neck: '#2a2a2a', beak: '#c8a080', y: 26, v: 14 }),
+        soarer(220, 28, 50, { body: '#2a2a2e', head: '#f4f4f0', span: 7, speed: 0.15 }),
+        { layer: 'glow', draw(g, sc, t, env) { if (env.night < 0.3) return; const x = sc.L.heroX - 30, y = sc.L.feetY - 3; for (let k = 0; k < 4; k++) { const fl = Math.sin(t * 13 + k * 2) > 0 ? 1 : 0; px(g, x - 1 + k, y - fl - (k === 1 || k === 2 ? 2 : 0), k % 2 ? '#ffd23f' : '#ff7a1a'); } } }];
+    }
+  };
+})();
+
+</script>
+<script>
 /* Ефекти: бризки, кола на воді, бульбашки, конфеті, іскри, сердечка, тексти, трясіння */
 (function () {
   'use strict';
@@ -5121,6 +6683,8 @@ window.GAME_CONFIG = {
     for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2, s = U.rand(40, 70); fx.add({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 40, drag: 0.96, life: U.rand(0.8, 1.4), c, k: 'spark2' }); }
     G.audio.play('pop');
   };
+  // чорнильна хмара восьминога чи кальмара: темні клуби, що повільно розпливаються
+  fx.ink = (x, y, n = 16) => { for (let i = 0; i < n; i++) fx.add({ x: x + U.rand(-3, 3), y: y + U.rand(-2, 2), vx: U.rand(-16, 16), vy: U.rand(-10, 8), g: 0, drag: 0.93, life: U.rand(1.2, 2.2), max: 2.2, c: U.pick(['#1a1424', '#24182e', '#120e18']), k: 'ink' }); };
   fx.puff = (x, y) => fx.add({ x, y, vx: U.rand(4, 8), vy: U.rand(-6, -3), g: 0, life: 1.1, c: '#ffffff', k: 'puff' });
 
   // Плаваючий текст (у координатах гри, малюється у високій роздільності)
@@ -5181,6 +6745,7 @@ window.GAME_CONFIG = {
           g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x - 1, y + 1, 3, 1); g.fillRect(x, y + 2, 1, 1);
           break;
         case 'bubble': g.fillStyle = U.rgba(p.c, 0.8); g.fillRect(x, y, 1, 1); break;
+        case 'ink': { const r = Math.min(4, 1 + Math.round((p.max - p.life) * 2.2)); g.fillStyle = U.rgba(p.c, Math.min(0.6, p.life * 0.45)); g.fillRect(x - (r >> 1), y - (r >> 1), r, r); break; }
         case 'puff': g.fillStyle = U.rgba(p.c, Math.min(0.7, p.life)); g.fillRect(x, y, 2, 2); g.fillRect(x + 1, y - 1, 2, 2); break;
         default: g.fillStyle = p.c; g.fillRect(x, y, 1, 1);
       }
@@ -5664,10 +7229,21 @@ window.GAME_CONFIG = {
 
   /* ---------- підсічка й боротьба ---------- */
   // Стиль боротьби залежить від виду: хижаки мотають головою, донні тікають на дно
+  // Акули мотають головою, крокодили роблять «смертельний оберт», черепахи й краби чіпляються за каміння,
+  // восьминоги пускають чорнило, електричний вугор б'є струмом.
+  const CLING = { turtle: 'ЧІПЛЯЄТЬСЯ ЗА КАМІННЯ!', ceph: 'ПРИСМОКТАВСЯ ДО КАМЕНЯ!', crust: 'ВЧЕПИВСЯ КЛЕШНЯМИ!', ray: 'ПРИСМОКТАВСЯ ДО ДНА!' };
   function fightStyle(sp) {
     if (sp.junk) return { shaker: 0, diver: 0 };
     const lure = sp.baits.some((b) => G.BAITS[b] && G.BAITS[b].type === 'lure');
-    return { shaker: lure ? 0.7 : 0.2, diver: sp.depth[0] >= 0.5 ? 0.8 : 0.15 };
+    const st = { shaker: lure ? 0.7 : 0.2, diver: sp.depth[0] >= 0.5 ? 0.8 : 0.15 };
+    const grp = G.sprites.groupOf ? G.sprites.groupOf(sp) : null;
+    if (grp === 'shark') { st.shaker = 0.9; st.diver = 0.3; }
+    else if (grp === 'croc') { st.shaker = 0.25; st.diver = 0.35; st.roll = 0.9; }
+    else if (grp === 'amphib') { st.diver = 0.9; st.cling = 'ЗАЛІЗЛА ПІД КОРЧ!'; }
+    else if (grp === 'turtle' || grp === 'crust' || grp === 'ceph' || (grp === 'ray' && !sp.shape.manta)) { st.diver = 0.95; st.shaker = 0.15; st.cling = CLING[grp]; }
+    if (grp === 'ceph') st.ink = true;
+    if (sp.zap) { st.zap = true; st.shaker = Math.max(st.shaker, 0.6); }
+    return st;
   }
   function call(text, c, t) { if (game.F) game.F.call = { text, c: c || '#ffffff', t: t || 1.3 }; }
 
@@ -5701,6 +7277,8 @@ window.GAME_CONFIG = {
     for (const o of game.fishes) if (U.dist(o.x, o.y, f.x, f.y) < 40 && o.state !== 'wander') { o.state = 'flee'; o.fleeT = 2; o.vx = o.spd; o.ty = o.y; }
   }
 
+  game.hookFish = hook; // для тестів і туторіалів
+
   function nextMode(f) {
     const [ax, ay] = anchor();
     if (f.junk) { f.mode = 'rest'; f.modeT = 1; return; }
@@ -5710,7 +7288,7 @@ window.GAME_CONFIG = {
       return;
     }
     const st = f.style;
-    const opts = { run: 1, shake: f.St > 0.2 ? st.shaker : 0, dive: f.St > 0.25 ? st.diver : 0, jump: f.sp.jumper && !isIce() && f.St > 0.25 ? (f.boss ? 0.55 : 0.45) : 0 };
+    const opts = { run: 1, shake: f.St > 0.2 ? st.shaker : 0, dive: f.St > 0.25 ? st.diver : 0, jump: f.sp.jumper && !isIce() && f.St > 0.25 ? (f.boss ? 0.55 : 0.45) : 0, roll: st.roll && f.St > 0.2 ? st.roll : 0 };
     const m = U.weighted(Object.keys(opts), (k) => opts[k]);
     f.mode = m;
     f.theta = Math.atan2(f.y - ay, f.x - ax) + U.rand(-0.9, 0.9);
@@ -5718,9 +7296,15 @@ window.GAME_CONFIG = {
       f.jump = { phase: 'rise', t: 0 };
       f.modeT = 5;
       call('СТРИБОК! ВІДПУСТИ', '#ff6a5a', 1.1);
+    } else if (m === 'roll') {
+      f.modeT = U.rand(1.2, 2.0);
+      call('СМЕРТЕЛЬНИЙ ОБЕРТ! ТРИМАЙ НАТЯГ', '#ff6a5a', 1.4);
+      G.fx.shake(2, 0.4); G.vib([60, 40, 60, 40, 60]);
+      G.fx.splash(f.x, game.L.waterY, 6);
     } else if (m === 'shake') {
       f.modeT = U.rand(0.9, 1.6);
-      call('МОТАЄ ГОЛОВОЮ — ТРИМАЙ РІВНО', '#ffd23f');
+      if (st.zap) { call('ЕЛЕКТРИЧНИЙ РОЗРЯД!', '#ffe14d', 1.3); G.fx.flash = Math.max(G.fx.flash || 0, 0.5); G.vib([30, 30, 30, 30, 30]); for (let i = 0; i < 8; i++) G.fx.sparkle(f.x + U.rand(-10, 10), f.y + U.rand(-6, 6), '#fff6a0'); }
+      else call(G.sprites.groupOf && G.sprites.groupOf(f.sp) === 'shark' ? 'АКУЛА МОТАЄ ГОЛОВОЮ!' : 'МОТАЄ ГОЛОВОЮ — ТРИМАЙ РІВНО', '#ffd23f');
     } else if (m === 'dive') {
       f.modeT = U.rand(1.4, 2.4);
       f.theta = Math.PI / 2 + U.rand(-0.5, 0.5) * (f.x > ax ? 1 : -1);
@@ -5728,7 +7312,8 @@ window.GAME_CONFIG = {
     } else {
       f.modeT = U.rand(0.8, 2.0) * (0.5 + 0.5 * f.St);
       f.runK = U.rand(0.85, 1.3);
-      if (f.runK > 1.12 || f.boss) call('РИВОК!', '#ff8a7a', 0.9);
+      if (st.ink && f.St > 0.2 && U.chance(0.6)) { G.fx.ink(f.x, f.y, 22); call('ЧОРНИЛЬНА ХМАРА!', '#c8a0ff', 1); f.runK *= 1.15; }
+      else if (f.runK > 1.12 || f.boss) call('РИВОК!', '#ff8a7a', 0.9);
       if (f.boss) G.fx.shake(1.5, 0.3);
     }
   }
@@ -5750,6 +7335,7 @@ window.GAME_CONFIG = {
     else if (f.mode === 'shake') pull = sp.str * f.size * 0.55 * tired;
     else if (f.mode === 'dive') pull = sp.str * f.size * 0.8 * tired;
     else if (f.mode === 'jump') pull = sp.str * f.size * 0.5;
+    else if (f.mode === 'roll') pull = sp.str * f.size * 0.85 * tired;
     else pull = sp.str * f.size * 0.2 * tired;
     if (Fs.snag) pull = Math.max(pull, sp.str * 0.7);
     // вудка не розрахована на таку вагу — риба тягне сильніше
@@ -5760,6 +7346,7 @@ window.GAME_CONFIG = {
     // куди «хоче» стрілка
     let target = hold ? 0.2 + 0.6 * ratio : 0.04 + 0.14 * ratio;
     if (f.mode === 'shake') target += (hold ? 0.17 : 0.08) * Math.sin(f.t * 24);
+    if (f.mode === 'roll') target += (hold ? 0.14 : 0.1) * Math.sin(f.t * 14);
     if (airborne && hold) target += 0.8;
     // стрілка з інерцією (пружина з демпфером)
     Fs.Tv += ((target - Fs.T) * 60 - Fs.Tv * 10) * dt;
@@ -5790,6 +7377,7 @@ window.GAME_CONFIG = {
       if (f.mode === 'run') { vx = Math.cos(f.theta) * pull * 15; vy = Math.sin(f.theta) * pull * 15; }
       else if (f.mode === 'dive') { vx = Math.cos(f.theta) * pull * 6; vy = pull * 14; }
       else if (f.mode === 'shake') { vx = Math.sin(f.t * 20) * 6; vy = Math.cos(f.t * 17) * 3; }
+      else if (f.mode === 'roll') { vx = Math.sin(f.t * 7) * 3; vy = Math.cos(f.t * 9) * 2; if (Math.random() < dt * 10) G.fx.bubble(f.x + U.rand(-6, 6), f.y - 3); if (f.y < game.L.waterY + 8 && Math.random() < dt * 6) G.fx.splash(f.x, game.L.waterY, 3); }
       else { vx = Math.cos(f.t * 1.3) * 3; vy = Math.sin(f.t * 1.7) * 2; }
       if (hold) {
         vx *= 0.3; vy *= 0.3;
@@ -5827,12 +7415,13 @@ window.GAME_CONFIG = {
     } else Fs.line = Math.min(1, Fs.line + dt * 0.1);
     // гачок тримається гірше, коли волосінь провисла
     if (zone === 'slack' && !airborne) {
-      Fs.hookH -= (dt * (f.mode === 'shake' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18) * game.diff().hook) / ((sp.slack || 3.2) / 3.2);
+      Fs.hookH -= (dt * (f.mode === 'shake' || f.mode === 'roll' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18) * game.diff().hook) / ((sp.slack || 3.2) / 3.2);
       if (Fs.hookH <= 0) return lose('slack');
     } else Fs.hookH = Math.min(1, Fs.hookH + dt * 0.3);
     // риба заплуталась у траві на дні
-    if (!Fs.snag && f.mode === 'dive' && bottomAt(f.x) - f.y < 5 && Math.random() < dt * 1.6) {
-      Fs.snag = { p: 0, t: 0 };
+    if (!Fs.snag && f.mode === 'dive' && bottomAt(f.x) - f.y < 5 + (f.style.cling ? 4 : 0) && Math.random() < dt * (f.style.cling ? 3 : 1.6)) {
+      Fs.snag = { p: 0, t: 0, text: f.style.cling || null };
+      if (f.style.cling) call(f.style.cling, '#ffd23f', 1.4);
       G.audio.play('warn');
     }
     if (Fs.snag) {
@@ -5911,7 +7500,7 @@ window.GAME_CONFIG = {
     game.idleT = 0;
     if (game.streak >= 3) G.fx.text('Серію перервано', game.L.heroX, game.L.feetY - 64, { c: '#ff8a7a', size: 1 });
     game.streak = 0;
-    const msgs = { break: 'Волосінь порвалась!', slack: 'Риба зірвалась з гачка!', line: 'Риба забрала всю волосінь!', snag: 'Риба заплуталась у траві!', net: 'Риба вислизнула з підсаку!' };
+    const msgs = { break: 'Волосінь порвалась!', slack: 'Риба зірвалась з гачка!', line: 'Риба забрала всю волосінь!', snag: f && f.style && f.style.cling ? 'Не відірвати — сховалась під каміння!' : 'Риба заплуталась у траві!', net: 'Риба вислизнула з підсаку!' };
     const tips = { break: 'Червона зона рве волосінь — відпускай вчасно', slack: 'Слабкий натяг — гачок вилітає. Тримай стрілку в зеленому', line: 'Підтягуй рибу, коли вона відпочиває', snag: 'Коли риба тікає на дно — тримай натяг!', net: 'Тисни, коли біла риска в зеленому' };
     let tip = tips[why];
     const over = f && !f.junk ? f.w / game.rod().maxKg : 0;
@@ -6167,7 +7756,7 @@ window.GAME_CONFIG = {
 
   /* ---------- прикормка ---------- */
   // Солодка — для мирної риби (рослинні й природні наживки), чам — для морських хижаків
-  const SEA_THEMES = ['sea', 'fjord', 'ocean', 'lagoon'];
+  const SEA_THEMES = ['sea', 'fjord', 'ocean', 'lagoon', 'galapagos', 'cape'];
   function gbMatch(sp, kind) {
     const cats = G.GROUNDBAIT[kind].for;
     return sp.fav.concat(sp.baits.slice(0, 2)).some((b) => G.BAITS[b] && cats.includes(G.BAITS[b].cat));
@@ -6667,13 +8256,36 @@ window.GAME_CONFIG = {
     return [tip[0] + Math.sin(game.t * 3) * 1.2, tip[1] + 4];
   };
 
+  // Анімація плавання: кадри з хвилею по тілу (швидше, коли риба поспішає) і плавний розворот
+  const SWIM_RATE = { wander: 5, approach: 7, hover: 3, nibble: 4, bite: 10, flee: 13, hooked: 14 };
+  function frameOf(f, rate) {
+    if (f.aph == null) f.aph = Math.random() * 4;
+    return Math.floor((game.t + f.aph) * rate);
+  }
+  function drawSwimmer(g, f, rate, dy) {
+    const lowQ = G.Q && G.Q.low;
+    if (f.drawFace == null) f.drawFace = f.face;
+    if (f.face !== f.drawFace && f.turnAt == null) { f.turnAt = game.t; f.turnFrom = f.drawFace; }
+    let face = f.face, sx = 1;
+    if (f.turnAt != null) {
+      const k = (game.t - f.turnAt) / 0.22;
+      if (k >= 1 || lowQ) { f.turnAt = null; f.drawFace = f.face; }
+      else { face = k < 0.5 ? f.turnFrom : f.face; sx = Math.max(0.15, Math.abs(1 - 2 * k)); }
+    }
+    const spr = lowQ ? G.sprites.fish(f.sp, f.L, face < 0) : G.sprites.fishFrame(f.sp, f.L, face < 0, frameOf(f, rate));
+    const cx = Math.round(f.x), cy = Math.round(f.y + (dy || 0));
+    if (sx === 1) g.drawImage(spr, cx - Math.round(spr.width / 2), cy - Math.round(spr.height / 2));
+    else {
+      const w = Math.max(1, Math.round(spr.width * sx));
+      g.drawImage(spr, 0, 0, spr.width, spr.height, cx - Math.round(w / 2), cy - Math.round(spr.height / 2), w, spr.height);
+    }
+  }
   game.drawFishes = (g) => {
     const L = game.L, env = game.env;
     for (const f of game.fishes) {
       if (f.hidden || f.junk) continue;
-      const spr = G.sprites.fish(f.sp, f.L, f.face < 0);
       g.globalAlpha = f.alpha * G.world.fishVis(game.sc, f.x, env);
-      g.drawImage(spr, Math.round(f.x - spr.width / 2), Math.round(f.y - spr.height / 2));
+      drawSwimmer(g, f, SWIM_RATE[f.state] || 5, 0);
       g.globalAlpha = 1;
     }
     const h = game.hooked;
@@ -6691,16 +8303,24 @@ window.GAME_CONFIG = {
       g.globalAlpha = 1;
       return;
     }
-    const spr = G.sprites.fish(h.sp, h.L, h.face < 0);
     const cx = Math.round(h.x), cy = Math.round(h.y);
+    const rate = h.mode === 'rest' ? 6 : h.mode === 'jump' ? 16 : SWIM_RATE.hooked;
     g.save();
     if (above) {
+      const spr = G.sprites.fishFrame(h.sp, h.L, h.face < 0, frameOf(h, rate));
       g.translate(cx, cy);
       g.rotate(h.jump && h.jump.phase === 'air' ? (h.jump.t / h.jump.dur - 0.5) * 1.2 * (h.face < 0 ? -1 : 1) : 0);
       g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
+    } else if (h.mode === 'roll') {
+      // смертельний оберт: тіло крутиться навколо своєї осі — видно то спину, то черево
+      const spr = G.sprites.fishFrame(h.sp, h.L, h.face < 0, frameOf(h, 8));
+      const c = Math.cos(game.t * 14), sy = Math.sign(c || 1) * Math.max(0.2, Math.abs(c));
+      g.translate(cx, cy);
+      g.scale(1, sy);
+      g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
     } else {
-      const wig = Math.sin(game.t * 18) > 0 ? 1 : 0;
-      g.drawImage(spr, cx - Math.round(spr.width / 2), cy - Math.round(spr.height / 2) + wig);
+      const wig = h.mode === 'shake' ? (Math.sin(game.t * 18) > 0 ? 1 : 0) : 0;
+      drawSwimmer(g, h, rate, wig);
     }
     g.restore();
   }
@@ -6714,7 +8334,7 @@ window.GAME_CONFIG = {
       g.drawImage(spr, Math.round(p[0] - spr.width / 2), Math.round(p[1]));
       return;
     }
-    const spr = G.sprites.fish(f.sp, Math.min(f.L, 36), false);
+    const spr = G.Q && G.Q.low ? G.sprites.fish(f.sp, Math.min(f.L, 36), false) : G.sprites.fishFrame(f.sp, Math.min(f.L, 36), false, Math.floor(game.t * 7));
     g.save();
     g.translate(Math.round(p[0]), Math.round(p[1]));
     g.rotate(-Math.PI / 2 + Math.sin(game.t * 4) * 0.08);
@@ -8126,7 +9746,7 @@ window.GAME_CONFIG = {
           <div class="hud-right">
             <button class="ibtn" data-act="pause" title="Пауза (Esc або P)" aria-label="Пауза">${img(ico('pause'))}</button>
             <button class="ibtn" data-open="map" title="Мапа" aria-label="Мапа">${img(ico('map'))}</button>
-            <button class="ibtn" data-open="album" title="Альбом риб" aria-label="Альбом риб">${img(ico('book'))}</button>
+            <button class="ibtn" data-open="album" title="Альбом улову" aria-label="Альбом улову">${img(ico('book'))}</button>
             <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
             <button class="ibtn" data-open="inv" title="Інвентар і кейси" aria-label="Інвентар і кейси">${img(ico('case_wood'))}<i class="dot" id="invDot" hidden></i></button>
             <button class="ibtn" data-open="tasks" title="Завдання" aria-label="Завдання">${img(ico('list'))}<i class="dot" id="taskDot" hidden></i></button>
@@ -8321,7 +9941,7 @@ window.GAME_CONFIG = {
     shop: { title: 'Магазин', tabs: [['baits', 'Наживки'], ['rods', 'Вудки'], ['gb', 'Прикормка'], ['ups', 'Покращення'], ['cases', 'Кейси']] },
     gear: { title: 'Спорядження', tabs: [['baits', 'Наживка'], ['rods', 'Вудка']] },
     map: { title: 'Карта світу', tabs: [['ua', 'Україна'], ['world', 'Світ'], ['passport', 'Паспорт рибалки']] },
-    album: { title: 'Альбом риб', tabs: null },
+    album: { title: 'Альбом улову', tabs: null },
     inv: { title: 'Інвентар', tabs: [['cases', 'Кейси'], ['wardrobe', 'Гардероб'], ['boosts', 'Бусти']] },
     tasks: { title: 'Завдання', tabs: [['orders', 'Замовлення'], ['ach', 'Досягнення']] },
     net: { title: 'Змагання', tabs: null },
@@ -8501,7 +10121,9 @@ window.GAME_CONFIG = {
         <span class="nm">${rec ? esc(sp.name) : '???'}</span></button>`;
     }).join('');
     const sp = G.FISH[ui.albumSel], rec = s.album[ui.albumSel];
-    const stars = `<div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span class="off">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>`;
+    const grp = G.sprites.groupOf(sp);
+    const stars = `<div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span class="off">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>` +
+      (grp ? `<div class="gtag g-${grp}">${esc(G.sprites.GROUPS[grp])}</div>` : '');
     const habits = [];
     if (sp.act) habits.push('Активна ' + G.ACT[sp.act].name);
     if (sp.wx) habits.push('Любить: ' + Object.keys(sp.wx).map((k) => G.WEATHER[k].name.toLowerCase()).join(', '));
@@ -8518,7 +10140,9 @@ window.GAME_CONFIG = {
         <div class="baitrow">${sp.baits.slice(0, 8).map((b) => `<img class="pix" src="${ui.baitIcon(b)}" title="${esc(G.BAITS[b].name)}" alt="${esc(G.BAITS[b].name)}">`).join('')}</div>`;
     } else {
       const fb = G.BAITS[sp.fav[0] || sp.baits[0]].name.toLowerCase();
-      const hint = sp.golden ? 'Мешкає в Кораловій лагуні. Клює зрідка — будь уважним.' : sp.boss ? 'Бос! Коронована тінь з’являється рідко. Найкраще бере: ' + fb + '.' + (sp.giant ? ' Важить понад пів тонни — потрібна вудка «Титан».' : '') : 'Підказка: найкраще бере ' + fb + '.';
+      const need = G.game.rodFor ? G.game.rodFor(sp.w[1] * 0.75) : null;
+      const big = sp.w[1] >= 100 && need ? ' Важить до ' + U.fmtW(sp.w[1]) + ' — знадобиться вудка «' + need.name + '».' : '';
+      const hint = sp.golden ? 'Мешкає в Кораловій лагуні. Клює зрідка — будь уважним.' : sp.boss ? 'Бос! Коронована тінь з’являється рідко. Найкраще бере: ' + fb + '.' + big : 'Підказка: найкраще бере ' + fb + '.' + big;
       detail = `<div class="big">${img(G.sprites.fishURL(sp, 44, false))}</div><h3>???</h3>${stars}<p>${esc(hint)}</p>${habits.length ? `<p class="habit">${esc(habits.join(' · '))}</p>` : ''}${extra}`;
     }
     return `<div class="album"><div class="fgrid">${cells}</div><div class="fdetail">${detail}<div class="complete">Колекція: ${got} з ${total}</div></div></div>`;
@@ -8909,6 +10533,8 @@ window.GAME_CONFIG = {
       if (sp.boss) badges += `<span class="badge boss">${sp.golden ? 'ЛЕГЕНДА' : 'БОС'}</span>`;
       if (rec.w >= 1000) badges += '<span class="badge boss">ПОНАД ТОННУ!</span>';
       if (sp.redbook) badges += '<span class="badge red">ЧЕРВОНА КНИГА</span>';
+      const grp = G.sprites.groupOf(sp);
+      if (grp) badges += `<span class="badge grp g-${grp}">${esc(G.sprites.GROUPS[grp].toUpperCase())}</span>`;
       if (G.game.frenzy()) badges += '<span class="badge">ЖОР ×2</span>';
       if (rec.streak >= 3) badges += `<span class="badge streak">СЕРІЯ ×${rec.streak}</span>`;
     }
@@ -9364,7 +10990,7 @@ window.GAME_CONFIG = {
     }
     // заплуталась у траві
     if (Fs.snag) {
-      text('У ТРАВІ! ТРИМАЙ, ЩОБ ВИРВАТИ', W / 2, 92, 1, '#ffd23f');
+      text(Fs.snag.text ? Fs.snag.text + ' ТРИМАЙ!' : 'У ТРАВІ! ТРИМАЙ, ЩОБ ВИРВАТИ', W / 2, 92, 1, '#ffd23f');
       bar(W / 2 - 30, 99, 60, Fs.snag.p, '#63d471');
     }
     // підсак
