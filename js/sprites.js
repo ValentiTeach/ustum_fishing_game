@@ -694,6 +694,7 @@
     twister: [['..........', '.oo.......', 'oSSo......', 'oSSoooo...', '.ooGGGGo..', '...oGGGGo.', '....ooGGo.', '......oGo.', '.....oGo..', '......o...']],
     spoon: [['....oo....', '...oWo....', '..oSSSo...', '.oSWSSSo..', '.oSWSSSo..', '.oSSSSso..', '..oSsso...', '...oRo....', '..oRoRo...', '...o.o....']],
     wobbler: [['..........', '.oooooo...', 'oYYYYYYoo.', 'oYoYYGGGGo', 'oYYYGGGGgo', '.ooooooo..', '..o..o....', '..o..o....', '.oo.oo....', '..........']],
+    guide: [['..oooo....', '.oWWWWo...', 'oWBBBBWo..', 'oWBWBBWo..', 'oWBBBBWo..', 'oWBBBBWo..', '.oWWWWo...', '..ooooyo..', '......oyo.', '.......oo.']],
     fullscreen: [['oooo..oooo', 'oWWo..oWWo', 'oWo....oWo', 'oo......oo', '..........', '..........', 'oo......oo', 'oWo....oWo', 'oWWo..oWWo', 'oooo..oooo']],
     // погода
     w_sun: [['....y.....', '.y..y..y..', '..oYYYo...', '.oYWYYYo..', 'yoYYYYYoy.', '.oYYYYyo..', '..oYYyo...', '.y..y..y..', '....y.....', '..........'], { y: '#ffe680' }],

@@ -676,6 +676,8 @@
     kryl: { name: 'Криль', type: 'bait', cat: 'sea', price: 220, pack: 15, lvl: 12, col: ['#ff8a6a', '#ffd0b0'], desc: 'Крихітні рожеві рачки. Ними харчуються манти, черепахи й навіть найбільша риба світу — китова акула.' }
   };
   for (const id in G.BAITS) G.BAITS[id].id = id;
+  // Улюблена наживка (fav) — клює в стільки разів частіше
+  G.FAV_BITE = 2.2;
   G.BAIT_LIST = Object.keys(G.BAITS);
   // Які риби найкраще беруть цю наживку (для магазину й підказок)
   G.baitFans = (bid) => G.FISH_LIST.filter((id) => G.FISH[id].fav.includes(bid));

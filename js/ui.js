@@ -33,6 +33,7 @@
             <button class="ibtn" data-act="pause" title="Пауза (Esc або P)" aria-label="Пауза">${img(ico('pause'))}</button>
             <button class="ibtn" data-open="map" title="Мапа" aria-label="Мапа">${img(ico('map'))}</button>
             <button class="ibtn" data-open="album" title="Альбом улову" aria-label="Альбом улову">${img(ico('book'))}</button>
+            <button class="ibtn" data-open="guide" title="Довідник риб: хто на що клює" aria-label="Довідник риб">${img(ico('guide'))}</button>
             <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
             <button class="ibtn" data-open="inv" title="Інвентар і кейси" aria-label="Інвентар і кейси">${img(ico('case_wood'))}<i class="dot" id="invDot" hidden></i></button>
             <button class="ibtn" data-open="tasks" title="Завдання" aria-label="Завдання">${img(ico('list'))}<i class="dot" id="taskDot" hidden></i></button>
@@ -93,6 +94,7 @@
     stage.addEventListener('input', (e) => {
       const el = e.target;
       if (el.tagName === 'INPUT' && el.type !== 'range') el.dataset.dirty = '1';
+      if (el.id === 'guideQ') { ui.guide.q = el.value; ui.guideFilter(); return; }
       if (!el.dataset || !el.dataset.set) return;
       const s = SV().settings, v = U.clamp(+el.value / 100, 0, 1);
       s[el.dataset.set] = v;
@@ -228,6 +230,7 @@
     gear: { title: 'Спорядження', tabs: [['baits', 'Наживка'], ['rods', 'Вудка']] },
     map: { title: 'Карта світу', tabs: [['ua', 'Україна'], ['world', 'Світ'], ['passport', 'Паспорт рибалки']] },
     album: { title: 'Альбом улову', tabs: null },
+    guide: { title: 'Довідник риб', tabs: [['fish', 'Риби'], ['baits', 'Наживки'], ['rules', 'Як клює']] },
     inv: { title: 'Інвентар', tabs: [['cases', 'Кейси'], ['wardrobe', 'Гардероб'], ['boosts', 'Бусти']] },
     tasks: { title: 'Завдання', tabs: [['orders', 'Замовлення'], ['ach', 'Досягнення']] },
     net: { title: 'Змагання', tabs: null },
@@ -389,7 +392,7 @@
     const fav = G.BAIT_LIST.filter((id) => all.some((fid) => G.FISH[fid].fav.includes(id)));
     return `<p class="help">У «${esc(loc.name)}» клює на: <b>${esc(comp.map((id) => G.BAITS[id].name).join(', '))}</b>.<br>Найкраще: <b>${esc(fav.map((id) => G.BAITS[id].name).join(', '))}</b>.</p>
       <div class="list">${G.BAIT_LIST.map((id) => baitCard(id, 'gear')).join('')}</div>
-      ${G.game.match ? '' : `<p class="mt"><button class="btn" data-act="toShop">${img(ico('bag'))}До магазину</button></p>`}`;
+      <p class="mt">${G.game.match ? '' : `<button class="btn" data-act="toShop">${img(ico('bag'))}До магазину</button> `}<button class="btn alt" data-act="guideHere">${img(ico('guide'))}Хто тут на що клює</button></p>`;
   };
 
   ui.r_map = () => G.mapView.screen(ui.tab);
@@ -431,7 +434,124 @@
       const hint = sp.golden ? 'Мешкає в Кораловій лагуні. Клює зрідка — будь уважним.' : sp.boss ? 'Бос! Коронована тінь з’являється рідко. Найкраще бере: ' + fb + '.' + big : 'Підказка: найкраще бере ' + fb + '.' + big;
       detail = `<div class="big">${img(G.sprites.fishURL(sp, 44, false))}</div><h3>???</h3>${stars}<p>${esc(hint)}</p>${habits.length ? `<p class="habit">${esc(habits.join(' · '))}</p>` : ''}${extra}`;
     }
-    return `<div class="album"><div class="fgrid">${cells}</div><div class="fdetail">${detail}<div class="complete">Колекція: ${got} з ${total}</div></div></div>`;
+    const toGuide = rec ? `<button class="btn alt" data-act="guideOpen" data-id="${sp.id}">${img(ico('guide'))}На що клює</button>` : '';
+    return `<div class="album"><div class="fgrid">${cells}</div><div class="fdetail">${detail}${toGuide}<div class="complete">Колекція: ${got} з ${total}</div></div></div>`;
+  };
+
+  /* ---------- довідник риб: на які наживки клює, звички, де живе ---------- */
+  ui.guide = { sel: null, place: 'here', kind: 'all', bait: null, q: '' };
+  const isLure = (b) => G.BAITS[b].type === 'lure';
+  const favFirst = (sp, list) => list.filter((b) => sp.fav.includes(b)).concat(list.filter((b) => !sp.fav.includes(b)));
+  const fishWhere = (id) => G.LOC_LIST.filter((l) => G.LOCS[l].fish.includes(id) || G.LOCS[l].boss === id);
+  const depthText = (d) => (d[0] >= 0.6 ? 'біля дна' : d[1] <= 0.5 ? 'біля поверхні' : d[0] <= 0.2 && d[1] >= 0.85 ? 'від поверхні до дна' : 'у товщі води');
+  const kindsN = (n) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'вид' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'види' : 'видів');
+  const multK = (k) => '×' + String(k).replace('.', ',');
+  const guideList = () => {
+    const g = ui.guide, loc = G.game.loc;
+    return G.FISH_LIST.filter((id) => {
+      const sp = G.FISH[id], lures = sp.baits.filter(isLure).length;
+      if (g.bait && !sp.baits.includes(g.bait)) return false;
+      if (g.place === 'here' && !(loc.fish.includes(id) || loc.boss === id)) return false;
+      if (g.place !== 'here' && g.place !== 'all' && !fishWhere(id).some((l) => G.LOCS[l].region === g.place)) return false;
+      if (g.kind === 'lure' && !lures) return false;
+      if (g.kind === 'bait' && lures) return false;
+      return true;
+    });
+  };
+  const guideMatch = (name) => !ui.guide.q.trim() || name.toLowerCase().includes(ui.guide.q.trim().toLowerCase());
+  // пошук за назвою: ховаємо зайві клітинки, не перемальовуючи вікно (щоб не губився фокус)
+  ui.guideFilter = () => {
+    let shown = 0;
+    document.querySelectorAll('#mBody .gcell').forEach((c) => { const ok = guideMatch(c.dataset.name); c.hidden = !ok; shown += ok; });
+    const e = $('#guideEmpty');
+    if (e) e.hidden = shown > 0;
+  };
+  function guideBaitList(sp, list, title, none) {
+    const rows = favFirst(sp, list).map((b) => `<li class="${sp.fav.includes(b) ? 'fav' : ''}">${img(ui.baitIcon(b))}<span>${esc(G.BAITS[b].name)}${sp.fav.includes(b) ? ' ★' : ''}</span></li>`).join('');
+    return `<div class="gb-h">${esc(title)}</div>` + (rows ? `<ul class="gbl">${rows}</ul>` : `<p class="gnone">${esc(none)}</p>`);
+  }
+  function guideDetail(sp) {
+    const s = SV(), rec = s.album[sp.id];
+    const grp = G.sprites.groupOf(sp);
+    const nat = sp.baits.filter((b) => !isLure(b)), art = sp.baits.filter(isLure);
+    const bonus = G.ROD_LIST.map((r) => G.RODS[r]).filter((r) => r.bonus).flatMap((r) => Object.keys(r.bonus).filter((b) => sp.baits.includes(b)).map((b) => `«${r.name}»: ${G.BAITS[b].name.toLowerCase()} ${multK(r.bonus[b])}`));
+    const rod = G.game.rodFor(sp.w[1] * 0.75);
+    const where = fishWhere(sp.id).map((l) => G.LOCS[l].name + ' (' + G.LOCS[l].place + ')');
+    const kv = [['Вага', U.fmtW(sp.w[0]) + ' – ' + U.fmtW(sp.w[1])], ['Тримається', depthText(sp.depth)]];
+    if (sp.act) kv.push(['Активна', G.ACT[sp.act].name]);
+    if (sp.wx) kv.push(['Любить', Object.keys(sp.wx).map((k) => G.WEATHER[k].name.toLowerCase()).join(', ')]);
+    if (rod) kv.push(['Вудка', '«' + rod.name + '» або міцніша']);
+    const tip = !art.length ? 'Тільки природна наживка: блешні й воблери ця риба ігнорує.'
+      : !nat.length ? 'Хижак, що бере тільки штучні приманки. Веди приманку — тримай кнопку!'
+      : 'Бере і природні наживки, і штучні приманки.';
+    return `<div class="big">${img(G.sprites.fishURL(sp, 44, true))}</div><h3>${esc(sp.name)}</h3>
+      <div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span class="off">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>
+      ${grp ? `<div class="gtag g-${grp}">${esc(G.sprites.GROUPS[grp])}</div>` : ''}
+      <p class="gstat ${rec ? 'got' : ''}">${rec ? 'У колекції: впіймано ' + rec.n + ' · рекорд ' + esc(U.fmtW(rec.best)) : 'Ще не впіймано'}</p>
+      <h4 class="sub">Клює тільки на</h4>
+      ${guideBaitList(sp, nat, 'Природні наживки', 'Природну наживку не бере')}
+      ${guideBaitList(sp, art, 'Штучні приманки', 'На штучні приманки не клює')}
+      <p class="habit">${esc(tip)}</p>
+      ${sp.fav.length ? `<p class="gfav">★ улюблена: клює в ${String(G.FAV_BITE).replace('.', ',')} раза частіше</p>` : ''}
+      ${bonus.map((t) => `<p class="gfav">${esc(t)}</p>`).join('')}
+      <h4 class="sub">Звички</h4>
+      <dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      ${where.length ? `<p class="habit">Де: ${esc(where.join('; '))}</p>` : ''}
+      ${sp.redbook ? '<p class="redbook">Червона книга України — тільки відпустити</p>' : sp.protect ? '<p class="redbook">Вид під охороною — тільки відпустити</p>' : ''}
+      ${sp.fact ? `<p>${esc(G.tpl(sp.fact))}</p>` : ''}`;
+  }
+  function guideBaitCard(id) {
+    const b = G.BAITS[id], fans = G.FISH_LIST.filter((f) => G.FISH[f].baits.includes(id));
+    const favs = G.baitFans(id).map((f) => G.FISH[f].name);
+    const kind = isLure(id) ? 'Штучна: не з’їдається, губиться при обриві. Працює в русі' : id === 'worm' ? 'Природна: копаєш сам, завжди є' : 'Природна: риба з’їдає її під час клювання';
+    return `<div class="card bait">
+      <div class="ic">${img(ui.baitIcon(id))}</div>
+      <div class="ct"><div class="nm">${esc(b.name)}</div><div class="ds">${esc(b.desc)}</div><div class="ds">${esc(kind)}</div>
+        ${favs.length ? `<div class="ds fav">★ Улюблена для: ${esc(favs.slice(0, 6).join(', '))}${favs.length > 6 ? ' і ще ' + (favs.length - 6) : ''}</div>` : ''}</div>
+      <div class="row"><span class="ds">Клює <b>${kindsN(fans.length)}</b> · з рівня ${b.lvl}</span><button class="btn alt" data-act="guideBait" data-id="${id}">Хто клює</button></div>
+    </div>`;
+  }
+  ui.r_guide = () => {
+    const g = ui.guide, s = SV();
+    if (ui.tab === 'baits') {
+      const sec = (lure) => G.BAIT_LIST.filter((id) => isLure(id) === lure).map(guideBaitCard).join('');
+      return `<p class="help">Кожна риба клює <b>тільки на свої наживки</b>. Натисни «Хто клює», щоб побачити всіх риб, яким підходить наживка.</p>
+        <h4 class="sub">Природні наживки</h4><div class="list">${sec(false)}</div>
+        <h4 class="sub">Штучні приманки</h4><div class="list">${sec(true)}</div>`;
+    }
+    if (ui.tab === 'rules') {
+      const fl = G.RODS.flyrod.bonus.mushka, tr = G.RODS.troll.bonus.troll;
+      const rules = [
+        ['guide', 'Тільки свої наживки', 'Кожна риба клює лише на певні наживки. Якщо наживка не підходить — риба пропливе повз. Коли в цьому місці твою наживку не бере ніхто, гра підкаже: «Тут не клює».'],
+        ['worm', 'Природні наживки', 'Черв’як, опариш, живець, креветка, кальмар… Риба з’їдає наживку під час клювання — одна штука на кожне клювання. Природна наживка може лежати нерухомо: запах поволі розходиться, тож що довше вона лежить, то з більшої відстані підпливає риба.'],
+        ['spoon', 'Штучні приманки', 'Блешні, твістер, воблер, мушка, поппер… Не з’їдаються, але губляться, коли риба обриває волосінь чи приманка чіпляється. Працюють тільки в русі: тримай кнопку, щоб вести приманку, — тоді хижак помітить її здалеку. Нерухома приманка рибу майже не цікавить.'],
+        ['star', 'Улюблена наживка ★', `Улюблена наживка — клює в ${String(G.FAV_BITE).replace('.', ',')} раза частіше. 15 риб на улюблену наживку — досягнення «Знавець наживок».`],
+        ['reel', 'Вудка допомагає', `«${G.RODS.flyrod.name}»: мушка ${multK(fl)}. «${G.RODS.troll.name}»: тролінговий «октопус» ${multK(tr)}.`],
+        ['gb_sweet', 'Прикормка', `«${G.GROUNDBAIT.sweet.name}» збирає мирну рибу, що любить природні й рослинні наживки. «${G.GROUNDBAIT.chum.name}» — морських хижаків і тих, хто бере штучні приманки.`],
+        ['flag', 'Змагання на рівних', 'У змаганнях «на рівних» усі мають однакову вудку й будь-яку наживку, а улюблена наживка не дає переваги.']
+      ];
+      return `<div class="rules">${rules.map(([ic, t, d]) => `<div class="rule">${img(ico(ic))}<div><div class="nm">${esc(t)}</div><div class="ds">${esc(d)}</div></div></div>`).join('')}</div>
+        <p class="mt"><button class="btn" data-act="guideTab" data-id="fish">${img(ico('guide'))}До списку риб</button></p>`;
+    }
+    const list = guideList();
+    if (!g.sel || !list.includes(g.sel)) g.sel = list[0] || null;
+    const places = [['here', 'Тут'], ['all', 'Усі']].concat(G.REGION_LIST.map((r) => [r, G.REGIONS[r].name]));
+    const kinds = [['all', 'Будь-яка наживка'], ['lure', 'Бере штучні'], ['bait', 'Лише природні']];
+    const seg = (act, opts, cur) => `<div class="seg">${opts.map(([k, n]) => `<button class="tab" data-act="${act}" data-id="${k}" aria-selected="${cur === k}">${esc(n)}</button>`).join('')}</div>`;
+    const cells = list.map((id) => {
+      const sp = G.FISH[id], rec = s.album[id], bs = favFirst(sp, sp.baits).slice(0, 4);
+      return `<button class="fcell gcell" data-act="guideSel" data-id="${id}" data-name="${esc(sp.name.toLowerCase())}" aria-pressed="${g.sel === id}" ${guideMatch(sp.name) ? '' : 'hidden'}>
+        <span class="fimg">${img(G.sprites.fishURL(sp, sp.boss ? 30 : 24, true))}</span>
+        <span class="rar" style="background:${G.RARITY[sp.r].color}"></span>
+        <span class="nm">${esc(sp.name)}</span>
+        <span class="gbaits">${bs.map((b) => img(ui.baitIcon(b))).join('')}</span>
+        ${rec ? '<span class="got" title="Уже в колекції">★</span>' : ''}</button>`;
+    }).join('');
+    const baitChip = g.bait ? `<div class="gchip">${img(ui.baitIcon(g.bait))}<span>Клює на «${esc(G.BAITS[g.bait].name)}»: ${kindsN(list.length)}</span><button class="btn alt" data-act="guideBaitOff">Скинути</button></div>` : '';
+    return `<div class="guidewrap"><div class="gfilters"><input id="guideQ" type="search" maxlength="24" autocomplete="off" placeholder="Пошук риби" aria-label="Пошук риби за назвою" value="${esc(g.q)}">${seg('guideKind', kinds, g.kind)}</div>
+      ${seg('guidePlace', places, g.place)}${baitChip}
+      <div class="album guide"><div class="fgrid">${cells}<p class="help" id="guideEmpty" ${list.some((id) => guideMatch(G.FISH[id].name)) ? 'hidden' : ''}>Нікого не знайдено. Зміни фільтр.</p></div>
+      <div class="fdetail">${g.sel ? guideDetail(G.FISH[g.sel]) : '<p>Обери рибу зліва.</p>'}</div></div></div>`;
   };
 
   /* ---------- інвентар: кейси, гардероб, бусти ---------- */
@@ -729,6 +849,14 @@
         break;
       case 'mapSel': ui.mapSel = id; G.audio.play('click'); ui.render(); break;
       case 'albumSel': ui.albumSel = id; G.audio.play('click'); ui.render(); break;
+      case 'guideSel': ui.guide.sel = id; G.audio.play('click'); ui.render(); break;
+      case 'guidePlace': ui.guide.place = id; G.audio.play('click'); ui.render(); break;
+      case 'guideKind': ui.guide.kind = id; G.audio.play('click'); ui.render(); break;
+      case 'guideTab': ui.tab = id; G.audio.play('click'); ui.render(); break;
+      case 'guideBait': Object.assign(ui.guide, { bait: id, place: 'all', kind: 'all', q: '', sel: null }); ui.tab = 'fish'; G.audio.play('click'); ui.render(); $('#mBody').scrollTop = 0; break;
+      case 'guideBaitOff': ui.guide.bait = null; G.audio.play('click'); ui.render(); break;
+      case 'guideOpen': Object.assign(ui.guide, { sel: id, place: 'all', kind: 'all', bait: null, q: '' }); ui.open('guide', 'fish'); break;
+      case 'guideHere': Object.assign(ui.guide, { sel: null, place: 'here', kind: 'all', bait: null, q: '' }); ui.open('guide', 'fish'); break;
       case 'toShop': ui.open('shop', 'baits'); break;
       case 'openCase': if (s.cases[id] > 0) ui.openCase(id); else no(); break;
       case 'equipCos': { const [slot, cid] = id.split(':'); if (s.cos.owned[slot] && s.cos.owned[slot].includes(cid)) { s.cos.equip[slot] = cid; ok(); } break; }

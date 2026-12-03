@@ -41,7 +41,7 @@
   game.baitK = (sp) => {
     const b = SV().bait;
     if (fair()) return 1;
-    return (sp.fav.includes(b) ? 2.2 : 1) * ((game.rod().bonus && game.rod().bonus[b]) || 1);
+    return (sp.fav.includes(b) ? G.FAV_BITE : 1) * ((game.rod().bonus && game.rod().bonus[b]) || 1);
   };
   // Скільки витримує вудка: важча риба тягне сильніше, понад удвічі — рве снасть
   game.overload = (f) => (f && !f.junk ? f.w / game.rod().maxKg : 0);
