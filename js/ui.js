@@ -32,7 +32,7 @@
           <div class="hud-right">
             <button class="ibtn" data-act="pause" title="Пауза (Esc або P)" aria-label="Пауза">${img(ico('pause'))}</button>
             <button class="ibtn" data-open="map" title="Мапа" aria-label="Мапа">${img(ico('map'))}</button>
-            <button class="ibtn" data-open="album" title="Альбом риб" aria-label="Альбом риб">${img(ico('book'))}</button>
+            <button class="ibtn" data-open="album" title="Альбом улову" aria-label="Альбом улову">${img(ico('book'))}</button>
             <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
             <button class="ibtn" data-open="inv" title="Інвентар і кейси" aria-label="Інвентар і кейси">${img(ico('case_wood'))}<i class="dot" id="invDot" hidden></i></button>
             <button class="ibtn" data-open="tasks" title="Завдання" aria-label="Завдання">${img(ico('list'))}<i class="dot" id="taskDot" hidden></i></button>
@@ -227,7 +227,7 @@
     shop: { title: 'Магазин', tabs: [['baits', 'Наживки'], ['rods', 'Вудки'], ['gb', 'Прикормка'], ['ups', 'Покращення'], ['cases', 'Кейси']] },
     gear: { title: 'Спорядження', tabs: [['baits', 'Наживка'], ['rods', 'Вудка']] },
     map: { title: 'Карта світу', tabs: [['ua', 'Україна'], ['world', 'Світ'], ['passport', 'Паспорт рибалки']] },
-    album: { title: 'Альбом риб', tabs: null },
+    album: { title: 'Альбом улову', tabs: null },
     inv: { title: 'Інвентар', tabs: [['cases', 'Кейси'], ['wardrobe', 'Гардероб'], ['boosts', 'Бусти']] },
     tasks: { title: 'Завдання', tabs: [['orders', 'Замовлення'], ['ach', 'Досягнення']] },
     net: { title: 'Змагання', tabs: null },
@@ -407,7 +407,9 @@
         <span class="nm">${rec ? esc(sp.name) : '???'}</span></button>`;
     }).join('');
     const sp = G.FISH[ui.albumSel], rec = s.album[ui.albumSel];
-    const stars = `<div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span class="off">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>`;
+    const grp = G.sprites.groupOf(sp);
+    const stars = `<div class="stars" style="color:${G.RARITY[sp.r].color}">${'★'.repeat(sp.r)}<span class="off">${'★'.repeat(5 - sp.r)}</span> ${esc(G.RARITY[sp.r].name)}</div>` +
+      (grp ? `<div class="gtag g-${grp}">${esc(G.sprites.GROUPS[grp])}</div>` : '');
     const habits = [];
     if (sp.act) habits.push('Активна ' + G.ACT[sp.act].name);
     if (sp.wx) habits.push('Любить: ' + Object.keys(sp.wx).map((k) => G.WEATHER[k].name.toLowerCase()).join(', '));
@@ -424,7 +426,9 @@
         <div class="baitrow">${sp.baits.slice(0, 8).map((b) => `<img class="pix" src="${ui.baitIcon(b)}" title="${esc(G.BAITS[b].name)}" alt="${esc(G.BAITS[b].name)}">`).join('')}</div>`;
     } else {
       const fb = G.BAITS[sp.fav[0] || sp.baits[0]].name.toLowerCase();
-      const hint = sp.golden ? 'Мешкає в Кораловій лагуні. Клює зрідка — будь уважним.' : sp.boss ? 'Бос! Коронована тінь з’являється рідко. Найкраще бере: ' + fb + '.' + (sp.giant ? ' Важить понад пів тонни — потрібна вудка «Титан».' : '') : 'Підказка: найкраще бере ' + fb + '.';
+      const need = G.game.rodFor ? G.game.rodFor(sp.w[1] * 0.75) : null;
+      const big = sp.w[1] >= 100 && need ? ' Важить до ' + U.fmtW(sp.w[1]) + ' — знадобиться вудка «' + need.name + '».' : '';
+      const hint = sp.golden ? 'Мешкає в Кораловій лагуні. Клює зрідка — будь уважним.' : sp.boss ? 'Бос! Коронована тінь з’являється рідко. Найкраще бере: ' + fb + '.' + big : 'Підказка: найкраще бере ' + fb + '.' + big;
       detail = `<div class="big">${img(G.sprites.fishURL(sp, 44, false))}</div><h3>???</h3>${stars}<p>${esc(hint)}</p>${habits.length ? `<p class="habit">${esc(habits.join(' · '))}</p>` : ''}${extra}`;
     }
     return `<div class="album"><div class="fgrid">${cells}</div><div class="fdetail">${detail}<div class="complete">Колекція: ${got} з ${total}</div></div></div>`;
@@ -815,6 +819,8 @@
       if (sp.boss) badges += `<span class="badge boss">${sp.golden ? 'ЛЕГЕНДА' : 'БОС'}</span>`;
       if (rec.w >= 1000) badges += '<span class="badge boss">ПОНАД ТОННУ!</span>';
       if (sp.redbook) badges += '<span class="badge red">ЧЕРВОНА КНИГА</span>';
+      const grp = G.sprites.groupOf(sp);
+      if (grp) badges += `<span class="badge grp g-${grp}">${esc(G.sprites.GROUPS[grp].toUpperCase())}</span>`;
       if (G.game.frenzy()) badges += '<span class="badge">ЖОР ×2</span>';
       if (rec.streak >= 3) badges += `<span class="badge streak">СЕРІЯ ×${rec.streak}</span>`;
     }

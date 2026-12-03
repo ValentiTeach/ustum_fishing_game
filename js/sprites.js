@@ -225,9 +225,75 @@
     return sc;
   };
 
+  /*
+   * Анімація плавання. Кожен кадр — той самий спрайт, «вигнутий» хвилею, що біжить від голови до хвоста:
+   * у риби коливається хвостова половина, у вугра й крокодила — усе тіло, у ската — «крила».
+   * Художники нових істот (js/creatures.js) малюють кадри самі: черепаха гребе ластами, восьминіг ворушить щупальцями.
+   *   S.PAINTERS[kind] = { paint(sp, L, frame), anim: 'custom' | 'tail' | 'body' | 'none' }
+   */
+  S.PAINTERS = {};
+  S.FRAMES = 4;
+  const ANIM_OF = { normal: 'tail', shark: 'tail', sturgeon: 'tail', eel: 'body', flat: 'flat', ray: 'wing', puffer: 'fin' };
+  function bendFrame(src, style, fr) {
+    const w = src.width, h = src.height;
+    if (style === 'none') return src;
+    const ph = (fr / S.FRAMES) * Math.PI * 2;
+    let A, env, lam;
+    if (style === 'body') { A = Math.max(1, Math.round(h * 0.12)); lam = Math.max(10, w * 0.55); env = (x) => 0.45 + 0.55 * (1 - x / w); }
+    else if (style === 'flat') { A = 1; lam = Math.max(12, w * 0.9); env = (x) => 0.6 + 0.4 * (1 - x / w); }
+    else if (style === 'wing') { A = 1; lam = Math.max(8, w * 0.7); env = () => 1; }
+    else if (style === 'fin') { A = 1; lam = 999; env = (x) => (x < w * 0.3 ? 1 : 0); }
+    else { const hinge = w * 0.58; A = Math.max(1, Math.round(h * 0.09)); lam = Math.max(12, w * 0.8); env = (x) => Math.pow(U.clamp((hinge - x) / hinge, 0, 1), 1.3); }
+    const [c, g] = U.canvas(w, h + A * 2);
+    for (let x = 0; x < w; x++) {
+      const dy = Math.round(A * env(x) * Math.sin(ph + (x / lam) * Math.PI * 2));
+      g.drawImage(src, x, 0, 1, h, x, A + dy, 1, h);
+    }
+    return c;
+  }
+  // Кадр анімації: fr — будь-яке ціле число (береться за модулем), flip — дзеркально (голова ліворуч)
+  S.fishFrame = (sp, L, flip, fr) => {
+    if (sp.junk) return S.fish(sp, L, flip);
+    L = Math.round(L);
+    fr = ((fr % S.FRAMES) + S.FRAMES) % S.FRAMES;
+    const key = 'a|' + sp.id + '|' + L + '|' + (flip ? 1 : 0) + '|' + fr;
+    let c = fishCache.get(key);
+    if (c) return c;
+    if (flip) {
+      const src = S.fishFrame(sp, L, false, fr);
+      const [fc, fg] = U.canvas(src.width, src.height);
+      fg.translate(src.width, 0); fg.scale(-1, 1); fg.drawImage(src, 0, 0);
+      c = fc;
+    } else {
+      const kind = (sp.shape && sp.shape.kind) || 'normal', P = S.PAINTERS[kind];
+      if (P && P.anim === 'custom') c = P.paint(sp, L, fr);
+      else if (P) c = bendFrame(P.paint(sp, L, fr), P.anim || 'tail', fr);
+      else c = bendFrame(S.fish(sp, L, false), sp.shape.anim || ANIM_OF[kind] || 'tail', fr);
+    }
+    // кеш кадрів не росте безмежно: найстаріші кадри викидаємо (Map пам'ятає порядок додавання)
+    if (fishCache.size > 2400) { let n = 600; for (const k of fishCache.keys()) { if (k[0] === 'a') fishCache.delete(k); if (--n <= 0) break; } }
+    fishCache.set(key, c);
+    return c;
+  };
+  // Група істоти для альбому й фото: акули, черепахи, крокодили, молюски, раки
+  S.GROUPS = { shark: 'Акула', ray: 'Скат', turtle: 'Черепаха', croc: 'Крокодил', amphib: 'Земноводне', ceph: 'Головоногий молюск', crust: 'Ракоподібне' };
+  S.groupOf = (sp) => {
+    if (!sp || sp.junk || !sp.shape) return null;
+    if (sp.group) return sp.group;
+    const k = sp.shape.kind;
+    if (k === 'shark') return 'shark';
+    if (k === 'ray') return 'ray';
+    if (k === 'turtle') return 'turtle';
+    if (k === 'croc') return sp.shape.sub === 'salamander' ? 'amphib' : 'croc';
+    if (k === 'octopus' || k === 'squid') return 'ceph';
+    if (k === 'crab' || k === 'lobster') return 'crust';
+    return null;
+  };
+
   const MULTI = ['#ff4d6d', '#ffd23f', '#3ad1ff', '#63d471', '#b07aff', '#ff9a3a'];
   const RAINBOW = ['#ff4d4d', '#ffa33a', '#ffe14d', '#59d66b', '#4db8ff', '#9a6bff'];
 
+  S.finish = (buf, cw, ch, outline) => finish(buf, cw, ch, outline);
   function finish(buf, cw, ch, outline) {
     const out = buf.slice();
     for (let y = 0; y < ch; y++) {
@@ -246,11 +312,12 @@
     const kind = sh.kind || 'normal';
     if (kind === 'ray') return paintRay(sp, L);
     if (kind === 'puffer') return paintPuffer(sp, L);
+    if (S.PAINTERS[kind]) return S.PAINTERS[kind].paint(sp, L, 0);
     L = Math.max(7, L);
     const H = Math.max(3, Math.round(L * sh.h));
     const dorsal = sh.dorsal != null ? sh.dorsal : 0.22;
     const wingUp = sh.wings ? Math.ceil(L * 0.28) : 0;
-    const finTop = Math.max(Math.ceil(H * Math.max(dorsal, kind === 'shark' ? 0.75 : 0)) + (sh.crown ? 5 : 2), wingUp - Math.floor(H / 2) + 2);
+    const finTop = Math.max(Math.ceil(H * Math.max(dorsal, kind === 'shark' ? 0.75 : 0)) + (sh.crown ? 5 : 2), wingUp - Math.floor(H / 2) + 2, sh.hammer ? Math.ceil(H * 0.95) + 2 : 0);
     const sturg = kind === 'sturgeon';
     const finBot = Math.ceil(H * Math.max(0.4, sh.anal || 0)) + 2;
     const pad = 2;
@@ -258,7 +325,7 @@
     const tailLen = Math.max(2, Math.round(L * tailFrac));
     const tailExtra = Math.max(0, Math.round((H / 2) * ((sh.tailSpread || 0.95) - 1)));
     // спис марліна, «хобот», гачкувата щелепа виходять за довжину тіла
-    const ext = (sh.bill ? Math.round(L * sh.bill) : 0) + (sh.trunk ? 3 : 0) + (sh.hookJaw ? 1 : 0);
+    const ext = (sh.bill ? Math.round(L * sh.bill) : 0) + (sh.saw ? Math.round(L * sh.saw) : 0) + (sh.trunk ? 3 : 0) + (sh.hookJaw ? 1 : 0) + (sh.hammer ? 2 : 0);
     const cw = L + pad * 2 + ext;
     const ch = H + finTop + finBot + pad * 2 + tailExtra * 2;
     const buf = new Array(cw * ch).fill(null);
@@ -361,6 +428,10 @@
         let c;
         if (kind === 'flat') {
           c = dith && Math.abs(v) > 0.7 ? back : side;
+        } else if (sh.sharpBelly) {
+          // чітка межа «спина — черево», як у великої білої акули
+          const edge = 0.12 + Math.sin(u * 9) * 0.08;
+          c = v < -0.45 ? back : v < edge ? side : belly;
         } else if (v < -0.42) c = back;
         else if (v < -0.22) c = dith ? back : side;
         else if (v < 0.3) c = side;
@@ -375,11 +446,19 @@
           const fr = ph - Math.floor(ph);
           if (fr < st.w && v < (st.to != null ? st.to : 0.3) && u > 0.1 && u < 0.86) c = st.edge && (fr < 0.25 / st.n * 0.6 || fr > st.w - 0.25 / st.n * 0.6) ? st.edge : st.color;
         }
+        if (sh.patches) { // великі плями, як у коропів кої: блоки з кроком cs
+          const cs = Math.max(2, Math.round(L / 9));
+          for (const pt of sh.patches) if (v < (pt.to != null ? pt.to : 0.6) && U.hash(Math.floor((x + pt.s) / cs), Math.floor((y + pt.s) / Math.max(2, cs - 1)), 113 + pt.s) < pt.th) c = pt.c;
+        }
         if (sh.spots) {
           const sp2 = sh.spots;
           if (v < (sp2.to != null ? sp2.to : 0.45) && U.hash(x, y, 7) < sp2.d && u < 0.9) {
             c = sp2.color === 'multi' ? MULTI[Math.floor(U.hash(x, y, 99) * MULTI.length)] : sp2.color;
           }
+        }
+        if (sh.grid && v < 0.35 && u > 0.08 && u < 0.92) { // китова акула: білі цятки й смужки «шахівницею»
+          const gx = Math.round(u * bodyLen), gy = Math.round(v * half);
+          if (gx % 4 === 0 && (gy & 1) === 0) c = sh.grid; else if (u < 0.6 && gx % 4 === 2 && Math.abs(gy) % 4 === 1) c = sh.grid;
         }
         if (sh.headColor && u > 0.8 && v < 0.55) c = dith && u < 0.83 ? c : sh.headColor;
         if (sh.rearColor && u < 0.42 && v > -0.75 && U.hash(x, y, 41) < (0.42 - u) / 0.3) c = sh.rearColor;
@@ -392,6 +471,8 @@
         }
         if (v < -0.8) c = U.shade(c, 0.14);
         else if (v > 0.82) c = U.shade(c, -0.14);
+        // відблиск уздовж спини: тіло виглядає об'ємним
+        else if (L >= 16 && kind !== 'flat' && Math.abs(v + 0.6) < 0.09 && u > 0.2 && u < 0.86 && ((x + y) & 1)) c = U.shade(c, sh.sheen != null ? sh.sheen : 0.2);
         // зябра
         if (kind === 'shark') {
           for (const gu of [0.7, 0.74, 0.78]) if (Math.abs(u - gu) < 0.5 / bodyLen && Math.abs(v) < 0.5) c = U.shade(c, -0.3);
@@ -466,6 +547,27 @@
       for (let k = 1; k <= bl; k++) { set(nose + k, by, k < bl - 1 ? U.shade(back, -0.1) : U.shade(back, 0.2)); if (k < bl * 0.4) set(nose + k, by + 1, U.shade(back, 0.15)); }
       set(nose + 1, my + 1, U.shade(back, -0.4));
     }
+    // --- молот: голова-«крило» з очима на кінцях
+    if (sh.hammer) {
+      const hx0 = nose - Math.max(3, Math.round(bodyLen * 0.09)), hh2 = Math.round(H * 0.9), lo2 = Math.round(H * 0.5);
+      for (let k = hx0; k <= nose + 1; k++) {
+        const tk = (k - hx0) / Math.max(1, nose + 1 - hx0), top = Math.round(cy - hh2 * (0.55 + 0.45 * Math.min(1, tk * 1.6))), bot = Math.round(cy + lo2 * (0.7 + 0.3 * tk));
+        for (let y = top; y <= bot; y++) {
+          const vv = (y - cy) / hh2;
+          set(k, y, y === top ? U.shade(back, 0.18) : vv < -0.25 ? back : vv < 0.15 ? side : belly);
+        }
+      }
+      set(nose, cy - hh2 + 1, '#121212'); set(nose - 1, cy - hh2 + 1, '#121212'); set(nose, cy - hh2 + 2, '#f4f4f0');
+      set(nose, cy + lo2 - 1, U.shade(side, -0.35));
+    }
+    // --- пила риби-пилоноса: довгий ріст із зубцями
+    if (sh.saw) {
+      const sl = Math.round(L * sh.saw), sy = Math.round(cy + halfAt[bodyLen - 1] * 0.1);
+      for (let k = 1; k <= sl; k++) {
+        set(nose + k, sy, U.shade(back, 0.15)); set(nose + k, sy + 1, U.shade(belly, -0.1));
+        if (k % 3 === 0 && k < sl) { set(nose + k, sy - 1, '#f4f0e0'); set(nose + k, sy + 2, '#f4f0e0'); }
+      }
+    }
     // --- «хобот» риби-слона
     if (sh.trunk) { const tc = U.shade(back, 0.1); set(nose + 1, my, tc); set(nose + 2, my + 1, tc); set(nose + 3, my + 2, tc); set(nose + 3, my + 3, U.shade(tc, -0.2)); }
     // --- гачкувата щелепа лосося на нересті
@@ -538,7 +640,7 @@
     L = Math.max(12, L);
     const bw = Math.round(L * 0.62), bh = Math.round(L * 0.52);
     const tail = L - bw;
-    const cw = L + 4, ch = bh + 4;
+    const cw = L + 4 + (sh.manta ? Math.round(bh * 0.1) + 1 : 0), ch = bh + 4;
     const buf = new Array(cw * ch).fill(null);
     const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < cw && y < ch) buf[y * cw + x] = c; };
     const x0 = 2 + tail, cy = 2 + Math.floor(bh / 2);
@@ -548,10 +650,19 @@
       for (let y = Math.round(cy - half); y <= Math.round(cy + half); y++) {
         const v = (y - cy) / half;
         let c = Math.abs(v) > 0.75 ? sh.back : sh.side;
-        if (U.hash(x0 + i, y, 9) < sh.spots.d && Math.abs(v) < 0.8) c = sh.spots.color;
+        if (sh.ringSpots) { // скат-моторо: помаранчеві «очка» в темній облямівці
+          const gx = (x0 + i) % 6, gy = (y + ((x0 + i) / 6 | 0) * 3) % 6;
+          if (Math.abs(v) < 0.8 && u > 0.08 && u < 0.92) { if (gx === 2 && gy === 2) c = sh.ringSpots[0]; else if (Math.abs(gx - 2) + Math.abs(gy - 2) === 1) c = sh.ringSpots[1]; }
+        } else if (U.hash(x0 + i, y, 9) < sh.spots.d && Math.abs(v) < 0.8) c = sh.spots.color;
+        if (sh.manta && Math.abs(v) > 0.22 && Math.abs(v) < 0.62 && Math.abs(u - 0.62 - (Math.abs(v) - 0.4) * 0.35) < 0.07) c = U.mix ? U.mix(sh.back, sh.belly, 0.55) : sh.belly; // світлі «плечові» плями манти
         if (v < -0.8) c = U.shade(c, 0.1);
+        else if (Math.abs(v + 0.45) < 0.1 && ((i + y) & 1)) c = U.shade(c, 0.12);
         set(x0 + i, y, c);
       }
+    }
+    if (sh.manta) { // головні плавці-«роги» манти
+      const hx = x0 + bw - 1;
+      for (let k = 0; k < Math.max(2, Math.round(bh * 0.18)); k++) { set(hx + 1 + (k >> 1), cy - 2 - k, sh.back); set(hx + 1 + (k >> 1), cy + 2 + k, sh.back); }
     }
     for (let i = 0; i < tail; i++) set(2 + i, cy, i % 3 ? sh.fin : U.shade(sh.fin, -0.2));
     set(2 + Math.round(tail * 0.6), cy - 1, '#e8e0d0');
@@ -624,6 +735,9 @@
     bt_trophy: [['.......ooo', '........oo', '.ooooooooo', 'oBBBBBBBWo', 'oSSSSSSSKo', 'oSSSSSSSSo', '.ooooooooo', '.oo.....o.', 'oSo....oo.', '.o.....o..']],
     bt_ikra: [['..oo......', '.oQOo.oo..', '.oOOooQOo.', '..oo.oOOo.', '...oo.oo..', '..oQOo.oo.', '..oOOooQOo', '...oo.oOOo', '.......oo.', '..........'], { O: '#ff6a2a', Q: '#ffc04a' }],
     bt_troll: [['...oooo...', '..oBBBBo..', '..oBWBBo..', '..oBBBBo..', '..oppppo..', '.oppppppo.', '.opopopop.', 'opo.p.opo.', 'p.p.p.p.p.', '..........']],
+    bt_krab: [['..........', '.oo....oo.', 'oRo....oRo', 'oRRo..oRRo', '.ooooooooo', 'oRRRRRRRRo', 'oRWKRRKWRo', '.oRRRRRRo.', 'o.o.oo.o.o', '..........'], { R: '#e8603a' }],
+    bt_myaso: [['..........', '...oooo...', '..oRRRRo..', '.oRRWRRRo.', 'oRRRRRrRRo', 'oRrRRRRRWo', 'oRRRRrRRWo', '.oRRRRRWo.', '..ooooooo.', '..........'], { R: '#c83a3a', r: '#8a1a1a', W: '#f4e0d0' }],
+    bt_kryl: [['..........', '.o.o......', '..o.o.....', '.oPPPPo...', 'oPWKPPPPo.', '.oPPPPPPPo', '..o.o.oPPo', '.......oPo', '........o.', '..........'], { P: '#ff8a6a' }],
     bt_frukty: [['....g.....', '...ogo....', '..oRRRo...', '.oRWRRRo..', '.oRRRRro..', '..orrro.oo', '...ooo.oYo', '......oYyo', '.......oo.', '..........']],
     gb_sweet: [['..........', '...oooo...', '..oYyYYo..', '.oyYYyYyo.', '.oYyYYYYo.', '.oYYyYyYo.', '..oyYYyo..', '...oooo...', '.y.....y..', '....y.....']],
     gb_chum: [['..........', '..oooooo..', '.orRrRrRo.', '.oSSSSSSo.', '.oSWSSSSo.', '..oSSSSo..', '..oSSSSo..', '..oSSSSo..', '...oooo...', '..........']],

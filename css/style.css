@@ -237,6 +237,10 @@ img.mini { width: calc(var(--s) * 7); height: calc(var(--s) * 7); vertical-align
 .badges { display: flex; gap: calc(var(--s) * 1.5); flex-wrap: wrap; min-height: calc(var(--s) * 7); }
 .badge { font-size: var(--fs); padding: calc(var(--s) * 0.8) calc(var(--s) * 1.8); color: var(--ink); background: var(--sun); animation: wobble 1.2s ease-in-out infinite; }
 .badge.new { background: var(--leaf); }
+.badge.grp, .gtag { background: #3ab0d8; color: #fff; }
+.gtag { display: inline-block; align-self: flex-start; font-size: var(--fs); padding: calc(var(--s) * 0.5) calc(var(--s) * 1.6); margin: calc(var(--s) * 0.6) 0; }
+.g-shark { background: #4a6a8a; } .g-croc { background: #5a7a32; } .g-turtle { background: #2a8a6a; } .g-ray { background: #6a5a8a; }
+.g-ceph { background: #a8487a; } .g-crust { background: #c8582a; } .g-amphib { background: #7a5a3a; }
 .badge.rec, .badge.streak { background: var(--berry); color: #fff; }
 .badge.boss { background: #d38bff; }
 .badge.case { background: #9ae6ff; }

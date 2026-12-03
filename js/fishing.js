@@ -472,10 +472,21 @@
 
   /* ---------- підсічка й боротьба ---------- */
   // Стиль боротьби залежить від виду: хижаки мотають головою, донні тікають на дно
+  // Акули мотають головою, крокодили роблять «смертельний оберт», черепахи й краби чіпляються за каміння,
+  // восьминоги пускають чорнило, електричний вугор б'є струмом.
+  const CLING = { turtle: 'ЧІПЛЯЄТЬСЯ ЗА КАМІННЯ!', ceph: 'ПРИСМОКТАВСЯ ДО КАМЕНЯ!', crust: 'ВЧЕПИВСЯ КЛЕШНЯМИ!', ray: 'ПРИСМОКТАВСЯ ДО ДНА!' };
   function fightStyle(sp) {
     if (sp.junk) return { shaker: 0, diver: 0 };
     const lure = sp.baits.some((b) => G.BAITS[b] && G.BAITS[b].type === 'lure');
-    return { shaker: lure ? 0.7 : 0.2, diver: sp.depth[0] >= 0.5 ? 0.8 : 0.15 };
+    const st = { shaker: lure ? 0.7 : 0.2, diver: sp.depth[0] >= 0.5 ? 0.8 : 0.15 };
+    const grp = G.sprites.groupOf ? G.sprites.groupOf(sp) : null;
+    if (grp === 'shark') { st.shaker = 0.9; st.diver = 0.3; }
+    else if (grp === 'croc') { st.shaker = 0.25; st.diver = 0.35; st.roll = 0.9; }
+    else if (grp === 'amphib') { st.diver = 0.9; st.cling = 'ЗАЛІЗЛА ПІД КОРЧ!'; }
+    else if (grp === 'turtle' || grp === 'crust' || grp === 'ceph' || (grp === 'ray' && !sp.shape.manta)) { st.diver = 0.95; st.shaker = 0.15; st.cling = CLING[grp]; }
+    if (grp === 'ceph') st.ink = true;
+    if (sp.zap) { st.zap = true; st.shaker = Math.max(st.shaker, 0.6); }
+    return st;
   }
   function call(text, c, t) { if (game.F) game.F.call = { text, c: c || '#ffffff', t: t || 1.3 }; }
 
@@ -509,6 +520,8 @@
     for (const o of game.fishes) if (U.dist(o.x, o.y, f.x, f.y) < 40 && o.state !== 'wander') { o.state = 'flee'; o.fleeT = 2; o.vx = o.spd; o.ty = o.y; }
   }
 
+  game.hookFish = hook; // для тестів і туторіалів
+
   function nextMode(f) {
     const [ax, ay] = anchor();
     if (f.junk) { f.mode = 'rest'; f.modeT = 1; return; }
@@ -518,7 +531,7 @@
       return;
     }
     const st = f.style;
-    const opts = { run: 1, shake: f.St > 0.2 ? st.shaker : 0, dive: f.St > 0.25 ? st.diver : 0, jump: f.sp.jumper && !isIce() && f.St > 0.25 ? (f.boss ? 0.55 : 0.45) : 0 };
+    const opts = { run: 1, shake: f.St > 0.2 ? st.shaker : 0, dive: f.St > 0.25 ? st.diver : 0, jump: f.sp.jumper && !isIce() && f.St > 0.25 ? (f.boss ? 0.55 : 0.45) : 0, roll: st.roll && f.St > 0.2 ? st.roll : 0 };
     const m = U.weighted(Object.keys(opts), (k) => opts[k]);
     f.mode = m;
     f.theta = Math.atan2(f.y - ay, f.x - ax) + U.rand(-0.9, 0.9);
@@ -526,9 +539,15 @@
       f.jump = { phase: 'rise', t: 0 };
       f.modeT = 5;
       call('СТРИБОК! ВІДПУСТИ', '#ff6a5a', 1.1);
+    } else if (m === 'roll') {
+      f.modeT = U.rand(1.2, 2.0);
+      call('СМЕРТЕЛЬНИЙ ОБЕРТ! ТРИМАЙ НАТЯГ', '#ff6a5a', 1.4);
+      G.fx.shake(2, 0.4); G.vib([60, 40, 60, 40, 60]);
+      G.fx.splash(f.x, game.L.waterY, 6);
     } else if (m === 'shake') {
       f.modeT = U.rand(0.9, 1.6);
-      call('МОТАЄ ГОЛОВОЮ — ТРИМАЙ РІВНО', '#ffd23f');
+      if (st.zap) { call('ЕЛЕКТРИЧНИЙ РОЗРЯД!', '#ffe14d', 1.3); G.fx.flash = Math.max(G.fx.flash || 0, 0.5); G.vib([30, 30, 30, 30, 30]); for (let i = 0; i < 8; i++) G.fx.sparkle(f.x + U.rand(-10, 10), f.y + U.rand(-6, 6), '#fff6a0'); }
+      else call(G.sprites.groupOf && G.sprites.groupOf(f.sp) === 'shark' ? 'АКУЛА МОТАЄ ГОЛОВОЮ!' : 'МОТАЄ ГОЛОВОЮ — ТРИМАЙ РІВНО', '#ffd23f');
     } else if (m === 'dive') {
       f.modeT = U.rand(1.4, 2.4);
       f.theta = Math.PI / 2 + U.rand(-0.5, 0.5) * (f.x > ax ? 1 : -1);
@@ -536,7 +555,8 @@
     } else {
       f.modeT = U.rand(0.8, 2.0) * (0.5 + 0.5 * f.St);
       f.runK = U.rand(0.85, 1.3);
-      if (f.runK > 1.12 || f.boss) call('РИВОК!', '#ff8a7a', 0.9);
+      if (st.ink && f.St > 0.2 && U.chance(0.6)) { G.fx.ink(f.x, f.y, 22); call('ЧОРНИЛЬНА ХМАРА!', '#c8a0ff', 1); f.runK *= 1.15; }
+      else if (f.runK > 1.12 || f.boss) call('РИВОК!', '#ff8a7a', 0.9);
       if (f.boss) G.fx.shake(1.5, 0.3);
     }
   }
@@ -558,6 +578,7 @@
     else if (f.mode === 'shake') pull = sp.str * f.size * 0.55 * tired;
     else if (f.mode === 'dive') pull = sp.str * f.size * 0.8 * tired;
     else if (f.mode === 'jump') pull = sp.str * f.size * 0.5;
+    else if (f.mode === 'roll') pull = sp.str * f.size * 0.85 * tired;
     else pull = sp.str * f.size * 0.2 * tired;
     if (Fs.snag) pull = Math.max(pull, sp.str * 0.7);
     // вудка не розрахована на таку вагу — риба тягне сильніше
@@ -568,6 +589,7 @@
     // куди «хоче» стрілка
     let target = hold ? 0.2 + 0.6 * ratio : 0.04 + 0.14 * ratio;
     if (f.mode === 'shake') target += (hold ? 0.17 : 0.08) * Math.sin(f.t * 24);
+    if (f.mode === 'roll') target += (hold ? 0.14 : 0.1) * Math.sin(f.t * 14);
     if (airborne && hold) target += 0.8;
     // стрілка з інерцією (пружина з демпфером)
     Fs.Tv += ((target - Fs.T) * 60 - Fs.Tv * 10) * dt;
@@ -598,6 +620,7 @@
       if (f.mode === 'run') { vx = Math.cos(f.theta) * pull * 15; vy = Math.sin(f.theta) * pull * 15; }
       else if (f.mode === 'dive') { vx = Math.cos(f.theta) * pull * 6; vy = pull * 14; }
       else if (f.mode === 'shake') { vx = Math.sin(f.t * 20) * 6; vy = Math.cos(f.t * 17) * 3; }
+      else if (f.mode === 'roll') { vx = Math.sin(f.t * 7) * 3; vy = Math.cos(f.t * 9) * 2; if (Math.random() < dt * 10) G.fx.bubble(f.x + U.rand(-6, 6), f.y - 3); if (f.y < game.L.waterY + 8 && Math.random() < dt * 6) G.fx.splash(f.x, game.L.waterY, 3); }
       else { vx = Math.cos(f.t * 1.3) * 3; vy = Math.sin(f.t * 1.7) * 2; }
       if (hold) {
         vx *= 0.3; vy *= 0.3;
@@ -635,12 +658,13 @@
     } else Fs.line = Math.min(1, Fs.line + dt * 0.1);
     // гачок тримається гірше, коли волосінь провисла
     if (zone === 'slack' && !airborne) {
-      Fs.hookH -= (dt * (f.mode === 'shake' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18) * game.diff().hook) / ((sp.slack || 3.2) / 3.2);
+      Fs.hookH -= (dt * (f.mode === 'shake' || f.mode === 'roll' ? 0.85 : f.mode === 'rest' ? 0.28 : 0.18) * game.diff().hook) / ((sp.slack || 3.2) / 3.2);
       if (Fs.hookH <= 0) return lose('slack');
     } else Fs.hookH = Math.min(1, Fs.hookH + dt * 0.3);
     // риба заплуталась у траві на дні
-    if (!Fs.snag && f.mode === 'dive' && bottomAt(f.x) - f.y < 5 && Math.random() < dt * 1.6) {
-      Fs.snag = { p: 0, t: 0 };
+    if (!Fs.snag && f.mode === 'dive' && bottomAt(f.x) - f.y < 5 + (f.style.cling ? 4 : 0) && Math.random() < dt * (f.style.cling ? 3 : 1.6)) {
+      Fs.snag = { p: 0, t: 0, text: f.style.cling || null };
+      if (f.style.cling) call(f.style.cling, '#ffd23f', 1.4);
       G.audio.play('warn');
     }
     if (Fs.snag) {
@@ -719,7 +743,7 @@
     game.idleT = 0;
     if (game.streak >= 3) G.fx.text('Серію перервано', game.L.heroX, game.L.feetY - 64, { c: '#ff8a7a', size: 1 });
     game.streak = 0;
-    const msgs = { break: 'Волосінь порвалась!', slack: 'Риба зірвалась з гачка!', line: 'Риба забрала всю волосінь!', snag: 'Риба заплуталась у траві!', net: 'Риба вислизнула з підсаку!' };
+    const msgs = { break: 'Волосінь порвалась!', slack: 'Риба зірвалась з гачка!', line: 'Риба забрала всю волосінь!', snag: f && f.style && f.style.cling ? 'Не відірвати — сховалась під каміння!' : 'Риба заплуталась у траві!', net: 'Риба вислизнула з підсаку!' };
     const tips = { break: 'Червона зона рве волосінь — відпускай вчасно', slack: 'Слабкий натяг — гачок вилітає. Тримай стрілку в зеленому', line: 'Підтягуй рибу, коли вона відпочиває', snag: 'Коли риба тікає на дно — тримай натяг!', net: 'Тисни, коли біла риска в зеленому' };
     let tip = tips[why];
     const over = f && !f.junk ? f.w / game.rod().maxKg : 0;
@@ -975,7 +999,7 @@
 
   /* ---------- прикормка ---------- */
   // Солодка — для мирної риби (рослинні й природні наживки), чам — для морських хижаків
-  const SEA_THEMES = ['sea', 'fjord', 'ocean', 'lagoon'];
+  const SEA_THEMES = ['sea', 'fjord', 'ocean', 'lagoon', 'galapagos', 'cape'];
   function gbMatch(sp, kind) {
     const cats = G.GROUNDBAIT[kind].for;
     return sp.fav.concat(sp.baits.slice(0, 2)).some((b) => G.BAITS[b] && cats.includes(G.BAITS[b].cat));
@@ -1475,13 +1499,36 @@
     return [tip[0] + Math.sin(game.t * 3) * 1.2, tip[1] + 4];
   };
 
+  // Анімація плавання: кадри з хвилею по тілу (швидше, коли риба поспішає) і плавний розворот
+  const SWIM_RATE = { wander: 5, approach: 7, hover: 3, nibble: 4, bite: 10, flee: 13, hooked: 14 };
+  function frameOf(f, rate) {
+    if (f.aph == null) f.aph = Math.random() * 4;
+    return Math.floor((game.t + f.aph) * rate);
+  }
+  function drawSwimmer(g, f, rate, dy) {
+    const lowQ = G.Q && G.Q.low;
+    if (f.drawFace == null) f.drawFace = f.face;
+    if (f.face !== f.drawFace && f.turnAt == null) { f.turnAt = game.t; f.turnFrom = f.drawFace; }
+    let face = f.face, sx = 1;
+    if (f.turnAt != null) {
+      const k = (game.t - f.turnAt) / 0.22;
+      if (k >= 1 || lowQ) { f.turnAt = null; f.drawFace = f.face; }
+      else { face = k < 0.5 ? f.turnFrom : f.face; sx = Math.max(0.15, Math.abs(1 - 2 * k)); }
+    }
+    const spr = lowQ ? G.sprites.fish(f.sp, f.L, face < 0) : G.sprites.fishFrame(f.sp, f.L, face < 0, frameOf(f, rate));
+    const cx = Math.round(f.x), cy = Math.round(f.y + (dy || 0));
+    if (sx === 1) g.drawImage(spr, cx - Math.round(spr.width / 2), cy - Math.round(spr.height / 2));
+    else {
+      const w = Math.max(1, Math.round(spr.width * sx));
+      g.drawImage(spr, 0, 0, spr.width, spr.height, cx - Math.round(w / 2), cy - Math.round(spr.height / 2), w, spr.height);
+    }
+  }
   game.drawFishes = (g) => {
     const L = game.L, env = game.env;
     for (const f of game.fishes) {
       if (f.hidden || f.junk) continue;
-      const spr = G.sprites.fish(f.sp, f.L, f.face < 0);
       g.globalAlpha = f.alpha * G.world.fishVis(game.sc, f.x, env);
-      g.drawImage(spr, Math.round(f.x - spr.width / 2), Math.round(f.y - spr.height / 2));
+      drawSwimmer(g, f, SWIM_RATE[f.state] || 5, 0);
       g.globalAlpha = 1;
     }
     const h = game.hooked;
@@ -1499,16 +1546,24 @@
       g.globalAlpha = 1;
       return;
     }
-    const spr = G.sprites.fish(h.sp, h.L, h.face < 0);
     const cx = Math.round(h.x), cy = Math.round(h.y);
+    const rate = h.mode === 'rest' ? 6 : h.mode === 'jump' ? 16 : SWIM_RATE.hooked;
     g.save();
     if (above) {
+      const spr = G.sprites.fishFrame(h.sp, h.L, h.face < 0, frameOf(h, rate));
       g.translate(cx, cy);
       g.rotate(h.jump && h.jump.phase === 'air' ? (h.jump.t / h.jump.dur - 0.5) * 1.2 * (h.face < 0 ? -1 : 1) : 0);
       g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
+    } else if (h.mode === 'roll') {
+      // смертельний оберт: тіло крутиться навколо своєї осі — видно то спину, то черево
+      const spr = G.sprites.fishFrame(h.sp, h.L, h.face < 0, frameOf(h, 8));
+      const c = Math.cos(game.t * 14), sy = Math.sign(c || 1) * Math.max(0.2, Math.abs(c));
+      g.translate(cx, cy);
+      g.scale(1, sy);
+      g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
     } else {
-      const wig = Math.sin(game.t * 18) > 0 ? 1 : 0;
-      g.drawImage(spr, cx - Math.round(spr.width / 2), cy - Math.round(spr.height / 2) + wig);
+      const wig = h.mode === 'shake' ? (Math.sin(game.t * 18) > 0 ? 1 : 0) : 0;
+      drawSwimmer(g, h, rate, wig);
     }
     g.restore();
   }
@@ -1522,7 +1577,7 @@
       g.drawImage(spr, Math.round(p[0] - spr.width / 2), Math.round(p[1]));
       return;
     }
-    const spr = G.sprites.fish(f.sp, Math.min(f.L, 36), false);
+    const spr = G.Q && G.Q.low ? G.sprites.fish(f.sp, Math.min(f.L, 36), false) : G.sprites.fishFrame(f.sp, Math.min(f.L, 36), false, Math.floor(game.t * 7));
     g.save();
     g.translate(Math.round(p[0]), Math.round(p[1]));
     g.rotate(-Math.PI / 2 + Math.sin(game.t * 4) * 0.08);

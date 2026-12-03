@@ -851,6 +851,21 @@
       g.restore();
     }
     const lowQ = G.Q && G.Q.low;
+    // каустика: сонячні «сітки» світла, що грають під самою поверхнею
+    if (!lowQ && day > 0.3 && L.kind !== 'ice') {
+      const a0 = 0.16 * day * (1 - env.k * 0.7);
+      g.fillStyle = '#ffffff';
+      for (let y = L.waterY + 2; y < L.waterY + 18; y++) {
+        const dk = 1 - (y - L.waterY) / 18;
+        g.globalAlpha = a0 * dk;
+        const sy = Math.sin(y * 0.5 + t * 0.9) * 1.5;
+        for (let x = sc.waterStart; x < W; x++) {
+          const v = Math.sin(x * 0.23 + t * 1.5 + sy) + Math.sin(x * 0.11 - t * 1.05 + y * 0.31);
+          if (v > 1.5) g.fillRect(x, y, 1, 1);
+        }
+      }
+      g.globalAlpha = 1;
+    }
     for (const w of sc.weeds) {
       const i = lowQ ? 0 : Math.floor((((t * 1.3 + w.p) / (Math.PI * 2)) % 1) * 8 + 8) % 8;
       g.drawImage(w.fr[i], w.x - 6, w.base - w.h);
@@ -957,6 +972,20 @@
   // Підводне життя: мальки, раки, краби, медузи
   world.drawUnderLife = (g, sc, t, env) => {
     const amb = sc.amb, vis = (x) => world.fishVis(sc, x, env);
+    // завислі в товщі води частинки й планктон (повільно дрейфують, мерехтять)
+    if (!(G.Q && G.Q.low) && sc.L.kind !== 'ice') {
+      if (!sc.motes) { sc.motes = []; for (let i = 0; i < 28; i++) sc.motes.push({ x: sc.L.fishMinX + Math.random() * (W - sc.L.fishMinX), y: sc.L.waterY + 4 + Math.random() * sc.L.depth, p: Math.random() * 6 }); }
+      const night = env.night > 0.4, sea = sc.th.amb.sparkles || sc.th.amb.waves;
+      g.fillStyle = night && sea ? '#7af0ff' : '#e8f4f0';
+      for (const m of sc.motes) {
+        const x = m.x + Math.sin(t * 0.3 + m.p) * 6 + ((t * (1.5 + env.wind * 4) + m.p * 30) % 40) - 20, y = m.y + Math.sin(t * 0.5 + m.p * 2) * 3;
+        const bot = sc.terr[U.clamp(Math.round(x), 0, W - 1)];
+        if (y > bot - 2 || x < sc.L.fishMinX) continue;
+        g.globalAlpha = (0.18 + 0.2 * (0.5 + 0.5 * Math.sin(t * 2 + m.p * 5))) * (night && sea ? 1.6 : 1);
+        g.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      g.globalAlpha = 1;
+    }
     for (const s of amb.schools || []) {
       for (const m of s.m) {
         const x = Math.round(s.x + m.dx + Math.sin(t * 2 + m.p) * 1.5), y = Math.round(s.y + m.dy + Math.cos(t * 1.7 + m.p));
