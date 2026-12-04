@@ -34,6 +34,24 @@ const RATE = 20; // повідомлень за секунду (з запасо�
 const GRACE = 30000; // скільки чекаємо гравця, що загубив зв'язок
 const START_DELAY = 5000; // відлік перед стартом матчу
 const REACT = ['hi', 'wow', 'gg', 'lol', 'bite', 'catchup'];
+/*
+ * Режим інтернет-сервера (Render, Koyeb, VPS):
+ *   PUBLIC=1       — сервер в інтернеті: список кімнат не показуємо незнайомцям (вхід за кодом чи посиланням);
+ *                    IP гравця беремо із заголовка X-Forwarded-For від проксі хостингу.
+ *   PUBLIC_ROOMS=1 — все ж показувати список відкритих кімнат усім.
+ *   TRUST_PROXY=1  — довіряти X-Forwarded-For без режиму PUBLIC.
+ */
+const PUBLIC = process.env.PUBLIC === '1' || !!process.env.RENDER || !!process.env.KOYEB_APP_NAME;
+const TRUST_PROXY = PUBLIC || process.env.TRUST_PROXY === '1';
+const SHOW_ROOMS = !PUBLIC || process.env.PUBLIC_ROOMS === '1';
+// справжня адреса гравця: за проксі хостингу remoteAddress — це сам проксі, спільний для всіх
+function clientIp(req) {
+  if (TRUST_PROXY) {
+    const xf = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (xf) return xf.replace(/^::ffff:/, '');
+  }
+  return (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+}
 
 /* ---------- дані гри для перевірки результатів ---------- */
 const sandbox = { window: { G: { U: {} } } };
@@ -59,9 +77,9 @@ const server = http.createServer((req, res) => {
   const json = (obj) => { res.writeHead(200, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(JSON.stringify(obj)); };
   if (url.pathname === '/api/health') return json({ ok: true, game: 'ustym-fishing', rooms: rooms.size, now: Date.now() });
   // адреси, за якими сервер видно в локальній мережі (для QR-запрошення)
-  if (url.pathname === '/api/info') return json({ urls: lanUrls(), port: PORT });
+  if (url.pathname === '/api/info') return json({ urls: PUBLIC ? [] : lanUrls(), port: PORT });
   // відкриті кімнати в цій мережі: код, хост, кількість гравців, чи йде матч
-  if (url.pathname === '/api/rooms') return json({ rooms: roomList() });
+  if (url.pathname === '/api/rooms') return json({ rooms: SHOW_ROOMS ? roomList() : [] });
   let rel;
   try { rel = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400, SEC_HEADERS); return res.end(); }
   if (rel.endsWith('/')) rel += 'index.html';
@@ -119,7 +137,7 @@ function roomList() {
 }
 
 server.on('upgrade', (req, sock) => {
-  const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  const ip = clientIp(req);
   const fail = (code) => { sock.end('HTTP/1.1 ' + code + '\r\n\r\n'); };
   if (req.url.split('?')[0] !== '/ws') return fail('404 Not Found');
   const key = req.headers['sec-websocket-key'];
@@ -324,6 +342,10 @@ setInterval(() => {
 }, 2000).unref();
 
 function banner() {
+  if (PUBLIC) {
+    console.log('Ustym\'s Fishing: інтернет-сервер запущено на порту ' + PORT + (SHOW_ROOMS ? ' (список кімнат відкритий)' : ' (вхід у кімнати за кодом або посиланням)'));
+    return;
+  }
   const urls = lanUrls();
   const line = '─'.repeat(52);
   console.log('\n' + line);
