@@ -1078,7 +1078,7 @@
         const hy = L.waterY - 4;
         const mx = Math.round(18 + mk * 284), my = Math.round(hy - Math.sin(Math.PI * mk) * (hy - 18));
         g.globalAlpha = U.clamp(n * 1.2, 0, 1) * clear;
-        const ms = moonSprite();
+        const ms = moonSprite(G.game.moonPhase ? G.game.moonPhase() : 4);
         // місяць видно лише над лінією горизонту: обрізаємо по колонках
         for (let x = 0; x < 13; x++) {
           const xx = mx - 6 + x;
@@ -1156,17 +1156,23 @@
     if (G.fx.flash > 0) { g.fillStyle = 'rgba(235,240,255,' + (G.fx.flash * 0.55).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
   };
 
-  let moonSpr = null;
-  function moonSprite() {
-    if (moonSpr) return moonSpr;
+  // Місяць із фазою: 0 — молодик, 4 — повня. Неосвітлена частина ледь видна («попелясте світло»)
+  const moonSpr = [];
+  function moonSprite(phase) {
+    phase = ((phase | 0) % 8 + 8) % 8;
+    if (moonSpr[phase]) return moonSpr[phase];
     const [c, g] = U.canvas(13, 13);
+    const k = Math.cos((phase / 8) * Math.PI * 2);
     for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
       if (x * x + y * y > 38) continue;
+      const r = Math.sqrt(Math.max(0, 38 - y * y));
+      const lit = phase === 4 || (phase !== 0 && (phase < 4 ? x + 0.5 > k * r : x - 0.5 < -k * r));
       let col = '#f4eed0';
       if ((x + 2) * (x + 2) + (y + 1) * (y + 1) < 3 || (x - 2) * (x - 2) + (y - 2) * (y - 2) < 2) col = '#d8d0b0';
+      if (!lit) col = '#3a4066';
       px(g, x + 6, y + 6, col);
     }
-    return (moonSpr = c);
+    return (moonSpr[phase] = c);
   }
   const masks = {};
   function lightMask(r) {

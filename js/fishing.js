@@ -65,6 +65,28 @@
     hard: { name: 'Складно', window: 0.75, wear: 1.45, hook: 1.4, net: 0.75, pull: 1.15 }
   };
   game.DIFF = DIFF;
+  /*
+   * Фрикціон котушки. T — натяг, за якого шпуля починає прокручуватись; reelK — наскільки «бере» котушка.
+   * Слабкий: волосінь майже не рветься, але риба довго ходить і може змотати всю шпулю.
+   * Тугий: котушка тягне сильно, але ривки йдуть прямо на волосінь — як було раніше.
+   */
+  const DRAG = {
+    loose: { name: 'Слабкий', T: 0.6, reelK: 0.8 },
+    medium: { name: 'Середній', T: 0.8, reelK: 1 },
+    tight: { name: 'Тугий', T: 9, reelK: 1.12 }
+  };
+  game.DRAG = DRAG;
+  game.drag = () => DRAG[game.match ? 'medium' : SV().settings.drag] || DRAG.medium;
+  game.cycleDrag = () => {
+    if (game.match) return false;
+    const ks = Object.keys(DRAG), s = SV().settings;
+    s.drag = ks[(ks.indexOf(s.drag) + 1) % ks.length] || 'medium';
+    G.save.write();
+    const L = game.L;
+    if (L) G.fx.text('Фрикціон: ' + DRAG[s.drag].name.toLowerCase(), L.heroX + 6, L.feetY - 62, { c: '#9ae6ff', size: 1, life: 1.4 });
+    G.audio.play('drag');
+    return true;
+  };
   game.diff = () => DIFF[game.match ? 'normal' : SV().settings.difficulty] || DIFF.normal;
   game.heroOpts = () => {
     const eq = SV().cos.equip;
@@ -98,10 +120,12 @@
   game.reweather = () => { if (game.loc && game.state !== 'title') initWeather(game.loc); };
   function initWeather(loc) {
     const r = game.rng;
+    game.baro = null;
     const type = r() < 0.55 ? 'clear' : rollWeather(loc);
     if (!game.match && SV().settings.weather === 'clear') { game.wx = { type: 'clear', k: 0, t: 9999, next: 'clear', wind: 0, windT: 0 }; return; }
     game.wx = { type, k: type === 'clear' ? 0 : 1, t: 50 + r() * 50, next: rollWeather(loc, type), wind: windFor(type), windT: 0 };
     game.wx.windT = game.wx.wind;
+    game.baro = { p: baroTarget(), v: 0 };
   }
   function updateWeather(dt) {
     const wx = game.wx;
@@ -116,6 +140,7 @@
       if (wx.type !== 'clear') G.fx.banner(G.WEATHER[wx.type].name, { sub: weatherTip(wx.type), c: '#cfe8ff', life: 2.2 });
     }
     wx.wind += (wx.windT * (wx.type === 'wind' || wx.type === 'storm' ? wx.k : 1) - wx.wind) * Math.min(1, dt * 0.5);
+    updateBaro(dt);
     G.audio.amb('rain', ((G.WEATHER[wx.type].rain || 0) / 11) * wx.k * (isIce() ? 0 : 1));
     G.audio.amb('wind', Math.abs(wx.wind) * 0.9);
   }
@@ -125,14 +150,59 @@
       fog: 'Далеку рибу погано видно', snow: 'Зимові риби оживають', wind: 'Вітер зносить приманку'
     }[type] || '';
   }
-  // Множник клювання від часу доби й погоди
+  /* ---------- місяць і атмосферний тиск ---------- */
+  // Фаза місяця змінюється щодоби (8 фаз). У повню нічна риба й хижаки жеруть активніше, у молодик — млявіше.
+  const MOON = [
+    { name: 'Молодик', k: 0.85 }, { name: 'Молодий місяць', k: 0.95 }, { name: 'Перша чверть', k: 1.05 }, { name: 'Прибуваючий місяць', k: 1.12 },
+    { name: 'Повня', k: 1.25 }, { name: 'Спадаючий місяць', k: 1.12 }, { name: 'Остання чверть', k: 1 }, { name: 'Старий місяць', k: 0.92 }
+  ];
+  game.MOON = MOON;
+  game.moonPhase = () => (game.match ? 4 : (SV().day || 0) % 8);
+  game.moon = () => MOON[game.moonPhase()];
+  function moonK(sp) {
+    if (game.match) return 1;
+    const ph = game.phase(), k = game.moon().k - 1;
+    if (ph === 'night') return 1 + k * (sp.act === 'night' ? 1 : 0.5);
+    if (ph === 'dawn' || ph === 'dusk') return 1 + k * 0.3;
+    return 1;
+  }
+  // Тиск (мм рт. ст.): ясно — високий, гроза — низький. Перед негодою він падає заздалегідь.
+  const BARO = { clear: 763, cloudy: 755, fog: 758, wind: 752, snow: 750, rain: 747, storm: 739 };
+  function baroTarget() {
+    const wx = game.wx;
+    let p = U.lerp(758, BARO[wx.type] || 758, wx.type === 'clear' ? 1 : wx.k);
+    // за ~25 с до зміни погоди барометр уже «відчуває» її
+    if (wx.t < 25 && wx.next !== wx.type) p = U.lerp(p, BARO[wx.next] || 758, 1 - Math.max(0, wx.t) / 25);
+    return p;
+  }
+  function updateBaro(dt) {
+    const b = game.baro || (game.baro = { p: baroTarget(), v: 0 });
+    const p0 = b.p;
+    b.p += (baroTarget() - b.p) * Math.min(1, dt * 0.08);
+    b.v += ((b.p - p0) / Math.max(dt, 1e-3) - b.v) * Math.min(1, dt * 1.5);
+  }
+  game.baroTrend = () => { const v = game.baro ? game.baro.v : 0; return v < -0.07 ? -1 : v > 0.07 ? 1 : 0; };
+  // Падає тиск — риба жадібно жере перед негодою; різко росте — «прибита», клює мляво
+  function baroK() {
+    const tr = game.baroTrend();
+    if (tr < 0) return 1.2;
+    if (tr > 0) return 0.85;
+    return game.baro && game.baro.p < 748 ? 0.95 : 1;
+  }
+  game.baroK = baroK;
+  game.baroText = () => {
+    const tr = game.baroTrend();
+    return tr < 0 ? 'тиск падає — клює жадібно' : tr > 0 ? 'тиск росте — риба млява' : 'тиск стабільний';
+  };
+
+  // Множник клювання від часу доби, погоди, місяця й тиску
   game.activity = (sp) => {
     const ph = game.phase();
     let m = sp.act ? G.ACT[sp.act][ph] : 1;
     const wx = game.wx, Wd = G.WEATHER[wx.type];
     m *= U.lerp(1, Wd.bite, wx.k);
     if (sp.wx && sp.wx[wx.type]) m *= U.lerp(1, sp.wx[wx.type], wx.k);
-    return m;
+    return m * moonK(sp) * baroK();
   };
 
   /* ---------- вхід у локацію ---------- */
@@ -164,6 +234,28 @@
     if (!opts.quiet) G.fx.banner(loc.name, { sub: G.tpl(loc.desc), life: 2.6, c: '#ffffff' });
     ensureContracts();
     checkAch();
+  };
+
+  /*
+   * Рестарт рибалки: скидає будь-який «завислий» стан (снасть, боротьба, міні-гра, фото)
+   * і заново заходить у поточну локацію — свіжа риба й погода. Прогрес не чіпає.
+   */
+  game.restart = () => {
+    if (game.match) return false;
+    if (G.mini && G.mini.active) G.mini.abort();
+    game.biter = null;
+    game.lure = null;
+    game.hooked = game.F = game.show = game.wantPhoto = game.cast = null;
+    game.gbBall = game.gbCloud = null;
+    game.needRelease = false;
+    game.lockInput = false;
+    game.hideRod = false;
+    game.tension = game.bend = 0;
+    game.paused = false;
+    G.input.reset();
+    game.enter((game.loc && game.loc.id) || SV().loc || 'river', { quiet: true });
+    G.fx.banner('Рестарт', { sub: 'Снасті перемотано, риба на місці. Прогрес збережено', c: '#9ae6ff', life: 2.2 });
+    return true;
   };
 
   /* ---------- риби у воді ---------- */
@@ -257,13 +349,15 @@
     return l.mode === 'float' ? [l.x, l.hy] : [l.x, l.y];
   };
   const lureMoving = () => game.lure && game.t - game.lure.movedAt < 0.9;
+  // на голий гачок чи приманку в корчах риба не йде
+  const lureLive = () => game.lure && !game.lure.bare && !game.lure.snag;
 
   function updateFish(f, dt) {
     const L = game.L;
     f.t += dt;
     if (f.alpha < 1) f.alpha = Math.min(1, f.alpha + dt * 0.8);
     if (f.cd > 0) f.cd -= dt;
-    const lp = game.state === 'wait' ? lurePoint() : null;
+    const lp = game.state === 'wait' && lureLive() ? lurePoint() : null;
     const bait = game.bait();
     switch (f.state) {
       case 'wander': {
@@ -294,13 +388,16 @@
           if (d < R) {
             const rf = [0, 1, 0.8, 0.55, 0.45, 0.6][f.sp.r];
             const p = 0.9 * rf * (game.frenzy() ? 2 : 1) * game.activity(f.sp) * (game.boost('bite') ? 1.7 : 1) * bk * gk;
-            if (Math.random() < p * dt) f.state = 'approach';
+            if (Math.random() < p * dt) { f.state = 'approach'; f.apT = 0; }
           }
         }
         break;
       }
       case 'approach': {
         if (!lp || game.biter) { f.state = 'wander'; f.cd = 2; break; }
+        // не дістає до наживки (мілко, корчі, надто глибоко) — не висить вічно, а пливе геть
+        f.apT = (f.apT || 0) + dt;
+        if (f.apT > 7) { f.state = 'wander'; f.cd = 5; f.apT = 0; break; }
         const dx = lp[0] - f.x, dy = lp[1] - f.y, d = Math.hypot(dx, dy) || 1;
         const sp = f.spd * 1.4 * (game.frenzy() ? 1.4 : 1);
         f.x += (dx / d) * sp * dt;
@@ -329,11 +426,14 @@
         if (f.nt <= 0) {
           if (f.nibbles > 0) {
             f.nibbles--;
-            f.nt = U.rand(0.5, 1.1);
-            game.lure.dip = 0.25;
+            const bs = f.bs || biteStyle(f.sp);
+            f.nt = bs === 'tremble' ? U.rand(0.25, 0.55) : U.rand(0.5, 1.1);
+            // підйомна поклівка: поплавок трохи підскакує вгору; дрібнота — дрібно смикає
+            game.lure.dip = bs === 'lift' ? -1.5 : bs === 'tremble' ? 0.8 : 0.25;
             game.lure.dipK = 1.5;
             G.audio.play('nibble');
             if (game.lure.mode === 'float') G.fx.ripple(game.lure.x, game.L.waterY, 0.6);
+            if (stealBait(f, bs)) break;
           } else bite(f);
         }
         break;
@@ -371,8 +471,51 @@
     }
     f.state = 'nibble';
     game.biter = f;
-    f.nibbles = f.boss ? U.randi(1, 3) : U.randi(0, f.sp.r >= 3 ? 3 : 2);
+    f.bs = biteStyle(f.sp);
+    f.nibbles = f.boss ? U.randi(1, 3) : f.bs === 'stab' ? 0 : f.bs === 'tremble' ? U.randi(2, 5) : U.randi(0, f.sp.r >= 3 ? 3 : 2);
     f.nt = U.rand(0.4, 1.0);
+  }
+
+  /*
+   * Характер поклівки — як у справжніх риб:
+   *  sink    — класика: поплавок тоне;
+   *  lift    — підйом: донна риба піднімає насадку, поплавок спливає й лягає на бік (лящ, карась, линь, короп);
+   *  slide   — поплавок повільно веде вбік і топить (окунь, судак, сом — хижаки на живу наживку);
+   *  stab    — різко, без попередження, топить (щука, форель, швидкі риби) — підсікати миттєво;
+   *  tremble — дрібне тремтіння: дрібнота смикає й об'їдає наживку (йорж, верховка, бичок).
+   */
+  const BITE_TXT = { sink: 'Поплавок пірнув!', lift: 'Поплавок ліг — підсікай!', slide: 'Поплавок повело вбік!', stab: 'Різко втопило!', tremble: 'Смикає й топить!' };
+  function biteStyle(sp) {
+    if (!sp || sp.junk) return 'sink';
+    if (sp.biteStyle) return sp.biteStyle;
+    if (sp._bs) return sp._bs;
+    const grp = G.sprites.groupOf ? G.sprites.groupOf(sp) : null;
+    const pred = sp.baits.some((b) => G.BAITS[b] && G.BAITS[b].type === 'lure');
+    let bs;
+    if (sp.boss) bs = 'sink';
+    else if (grp === 'crust' || grp === 'turtle') bs = 'slide';
+    else if (sp.w[1] <= 0.5) bs = 'tremble';
+    else if (pred) bs = sp.speed >= 1.25 ? 'stab' : 'slide';
+    else if (sp.depth[0] >= 0.4) bs = 'lift';
+    else bs = sp.speed >= 1.3 ? 'stab' : 'sink';
+    return (sp._bs = bs);
+  }
+  game.biteStyle = biteStyle;
+  // Об'їдена наживка: дрібнота й обережна риба можуть зняти її з гачка під час «підтоплювань»
+  const HARD_BAIT = ['corn', 'boili', 'perlovka'];
+  function stealBait(f, bs) {
+    const l = game.lure, b = game.bait();
+    if (!l || b.type !== 'bait' || game.match || f.boss) return false;
+    const p = ({ tremble: 0.2, lift: 0.07, sink: 0.06, slide: 0.05, stab: 0 }[bs] || 0) * (HARD_BAIT.includes(b.id) ? 0.35 : 1);
+    if (Math.random() >= p) return false;
+    l.bare = true;
+    l.bareT = 0;
+    l.dip = 0;
+    useBait('eaten');
+    game.biter = null;
+    f.state = 'wander';
+    f.cd = 6;
+    return true;
   }
   function strike(f) {
     game.biter = f;
@@ -383,13 +526,18 @@
     game.biter = f;
     f.state = 'bite';
     const st = game.stats();
-    f.window = (f.junk ? 1.4 : 1.0) * st.sens * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1) * game.diff().window;
+    f.bs = f.bs || biteStyle(f.sp);
+    const bsK = { sink: 1, lift: 1.25, slide: 1.2, stab: 0.75, tremble: 0.9 }[f.bs] || 1;
+    f.window = f.window0 = (f.junk ? 1.4 : 1.0) * st.sens * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1) * game.diff().window * (game.lure && game.lure.mode === 'float' ? bsK : 1);
     G.vib(60);
     G.audio.play('bite');
     if (game.lure) {
       game.lure.dip = 9;
       game.lure.dipK = 0;
-      if (game.lure.mode === 'float') G.fx.splash(game.lure.x, game.L.waterY, 5);
+      if (game.lure.mode === 'float') {
+        G.fx.splash(game.lure.x, game.L.waterY, f.bs === 'stab' ? 8 : f.bs === 'lift' ? 2 : 5);
+        if (!f.junk && SV().settings.hints) G.fx.text(BITE_TXT[f.bs] || BITE_TXT.sink, game.lure.x, game.L.waterY - 14, { c: '#ffe680', size: 1, life: 1.1, vy: -6 });
+      }
     }
     G.fx.shake(1, 0.12);
   }
@@ -459,7 +607,32 @@
     game.noCompatHint = false;
     G.fx.splash(x, isIce() ? L.feetY + 2 : L.waterY, isIce() ? 4 : 8);
     G.audio.play('plop');
-    if (G.mini.active && G.mini.active.id === 'cast') { G.mini.onLand(x); endCast(); }
+    if (G.mini.active && G.mini.active.id === 'cast') { G.mini.onLand(x); endCast(); return; }
+    spookByCast(x, game.cast.p, bait);
+  }
+  /*
+   * Сплеск лякає рибу: що сильніший закид і важча приманка — то ширше коло, де риба тікає.
+   * Найполохливіші — ті, що стоять біля поверхні. У лунці приманка опускається тихо.
+   */
+  function spookByCast(x, p, bait) {
+    if (game.match || isIce()) return;
+    const L = game.L;
+    const R = 10 + 16 * p + (bait.type === 'lure' ? 6 : 0) + (game.wx.type === 'storm' || game.wx.type === 'wind' ? -6 : 0);
+    let n = 0;
+    for (const f of game.fishes) {
+      if (f.boss || f.junk || f.state !== 'wander' || f.alpha < 1) continue;
+      const shallow = 1 - U.clamp((f.y - L.waterY) / 40, 0, 1); // біля поверхні — помітніше
+      const shy = (f.sp.depth[1] <= 0.6 ? 1.3 : 1) * (0.6 + 0.6 * shallow);
+      if (Math.abs(f.x - x) < R * shy && Math.random() < 0.85) {
+        f.state = 'flee';
+        f.fleeT = U.rand(1.2, 2);
+        f.vx = Math.sign(f.x - x || 1) * f.spd;
+        f.ty = depthY(f, f.x);
+        f.cd = 5;
+        n++;
+      }
+    }
+    if (n >= 2 && SV().settings.hints) say('Сплеск сполохав рибу — закидай м’якше');
   }
   function endCast() {
     if (game.biter) { game.biter.state = 'wander'; game.biter.cd = 3; if (game.biter.junk) game.biter.dead = true; }
@@ -504,15 +677,24 @@
     f.size = f.junk ? 0.5 : 0.65 + 0.5 * U.clamp((f.w - f.sp.w[0]) / (f.sp.w[1] - f.sp.w[0] + 1e-6), 0, 1);
     const lp = lurePoint();
     if (lp) { f.x = lp[0]; f.y = lp[1]; }
+    // якість підсічки: швидка реакція — гачок сидить міцно; запізнився — ледве зачепився за губу
+    let hookH = 1, hsText = auto ? 'ХАП!' : 'ПІДСІЧКА!', hsCol = '#ffd23f';
+    if (!auto && !f.junk && f.window0 > 0) {
+      const late = 1 - U.clamp(f.window / f.window0, 0, 1);
+      if (late < 0.5) { hsText = 'ЧІТКА ПІДСІЧКА!'; hsCol = '#63d471'; }
+      else if (late > 0.8) { hookH = 0.6; hsText = 'ПІЗНЯ ПІДСІЧКА'; hsCol = '#ffa35a'; }
+      else hookH = 0.85;
+    }
     // стан боротьби: стрілка натягу з інерцією, міцність волосіні, надійність гачка
-    game.F = { T: 0.35, Tv: 0, line: 1, hookH: 1, snag: null, net: null, netCD: 1, call: null, tired: false, misses: 0, warnT: 0 };
+    game.F = { T: 0.35, Tv: 0, line: 1, hookH, snag: null, net: null, netCD: 1, call: null, tired: false, misses: 0, warnT: 0, slip: false, slipT: 0, gulp: 0 };
     game.tension = 0.35;
     game.fightT = 0;
     game.lure = null;
     G.audio.play('hook');
     G.vib([40, 40, 80]);
     G.fx.shake(f.boss ? 3 : 1.5, 0.25);
-    G.fx.text(auto ? 'ХАП!' : 'ПІДСІЧКА!', game.L.heroX + 12, game.L.feetY - 54, { c: '#ffd23f', size: 2 });
+    G.fx.text(hsText, game.L.heroX + 12, game.L.feetY - 54, { c: hsCol, size: 2 });
+    if (hookH < 0.7) call('ГАЧОК ЛЕДВЕ ТРИМАЄТЬСЯ — НЕ ДАВАЙ СЛАБИНИ', '#ffa35a', 1.8);
     SV().tut.bite++;
     f.bait = SV().bait;
     if (!f.junk && game.bait().type === 'bait') useBait('eaten');
@@ -588,12 +770,25 @@
     const airborne = f.mode === 'jump' && f.jump.phase === 'air';
     // куди «хоче» стрілка
     let target = hold ? 0.2 + 0.6 * ratio : 0.04 + 0.14 * ratio;
+    // фрикціон котушки: коли риба тягне сильніше за налаштування, шпуля прокручується —
+    // натяг не росте, але риба забирає волосінь і втомлюється повільніше
+    const dragT = game.drag().T;
+    const slip = hold && !f.junk && !Fs.snag && target > dragT;
+    if (slip) target = dragT + Math.min(0.05, (target - dragT) * 0.1);
+    if (slip !== Fs.slip) { Fs.slip = slip; if (slip && Fs.slipT <= 0) call('ФРИКЦІОН ТРІЩИТЬ — РИБА БЕРЕ ВОЛОСІНЬ', '#9ae6ff', 1); }
+    if (slip) {
+      Fs.slipT += dt;
+      game.reelTick -= dt;
+      if (game.reelTick <= 0) { G.audio.play('drag'); game.reelTick = 0.05; }
+    } else Fs.slipT = Math.max(0, Fs.slipT - dt);
     if (f.mode === 'shake') target += (hold ? 0.17 : 0.08) * Math.sin(f.t * 24);
     if (f.mode === 'roll') target += (hold ? 0.14 : 0.1) * Math.sin(f.t * 14);
     if (airborne && hold) target += 0.8;
     // стрілка з інерцією (пружина з демпфером)
     Fs.Tv += ((target - Fs.T) * 60 - Fs.Tv * 10) * dt;
     Fs.T = U.clamp(Fs.T + Fs.Tv * dt, 0, 1.3);
+    // прокручена шпуля «з'їдає» ривок: натяг не перескакує поріг фрикціону (окрім мотання головою, оберту й стрибка)
+    if (slip && f.mode !== 'shake' && f.mode !== 'roll' && !airborne && Fs.T > dragT + 0.05) { Fs.T = dragT + 0.05; Fs.Tv = Math.min(Fs.Tv, 0); }
     const T = (game.tension = Fs.T);
     const zone = G.tensionZone(T);
 
@@ -622,12 +817,29 @@
       else if (f.mode === 'shake') { vx = Math.sin(f.t * 20) * 6; vy = Math.cos(f.t * 17) * 3; }
       else if (f.mode === 'roll') { vx = Math.sin(f.t * 7) * 3; vy = Math.cos(f.t * 9) * 2; if (Math.random() < dt * 10) G.fx.bubble(f.x + U.rand(-6, 6), f.y - 3); if (f.y < game.L.waterY + 8 && Math.random() < dt * 6) G.fx.splash(f.x, game.L.waterY, 3); }
       else { vx = Math.cos(f.t * 1.3) * 3; vy = Math.sin(f.t * 1.7) * 2; }
-      if (hold) {
+      if (hold && slip) {
+        // шпуля прокручується: котушка не підмотує, риба йде, хоч і повільніше
+        vx *= 0.8; vy *= 0.8;
+      } else if (hold) {
         vx *= 0.3; vy *= 0.3;
         const zk = zone === 'slack' ? 0.6 : zone === 'good' ? 1 : 1.15;
-        const rs = st.reel * zk * (1 - U.clamp(ratio * 0.45, 0, 0.75)) * (f.junk ? 0.6 : 1);
+        const rs = st.reel * zk * game.drag().reelK * (1 - U.clamp(ratio * 0.45, 0, 0.75)) * (f.junk ? 0.6 : 1);
         vx -= (dx / D) * rs;
         vy -= (dy / D) * rs;
+      }
+      // втомлена риба спливає до поверхні й «ковтає повітря» — ознака, що пора вести до підсаку
+      if (Fs.tired && f.mode === 'rest' && !f.junk) {
+        vy -= 11;
+        const fit = fishFit(f);
+        if (f.y <= fit.top + 2) {
+          Fs.gulp -= dt;
+          if (Fs.gulp <= 0) {
+            Fs.gulp = U.rand(0.9, 1.6);
+            G.fx.ripple(f.x + f.face * f.L * 0.4, L.waterY, 1);
+            G.fx.bubble(f.x + f.face * f.L * 0.45, L.waterY + 1);
+            if (!Fs.gulped) { Fs.gulped = true; call('КОВТНУЛА ПОВІТРЯ — ВЕДИ ДО ПІДСАКУ!', '#63d471', 1.6); }
+          }
+        }
       }
       f.x += vx * dt;
       f.y += vy * dt;
@@ -636,13 +848,13 @@
       else f.y = U.clamp(f.y, L.waterY + 3, Math.max(L.waterY + 3, bottomAt(f.x) - 2));
       f.x = U.clamp(f.x, L.fishMinX, W - 2);
     }
-    if (hold) {
+    if (hold && !slip) {
       game.crank += dt * 14;
       game.reelTick -= dt;
       if (game.reelTick <= 0) { G.audio.play('reel'); game.reelTick = 0.07; }
-    }
-    // виснаження риби: найшвидше в «доброму» і «сильному» натягу
-    const drain = { slack: -0.015, good: 0.1, strong: 0.14, danger: 0.17 }[zone];
+    } else if (slip) game.crank -= dt * 9;
+    // виснаження риби: найшвидше в «доброму» і «сильному» натягу (на прокрученому фрикціоні — повільніше)
+    const drain = { slack: -0.015, good: 0.1, strong: 0.14, danger: 0.17 }[zone] * (slip ? 0.7 : 1);
     f.St = U.clamp(f.St - (drain * dt) / (sp.end || 1), 0.04, 1);
     if (f.St < 0.2 && !Fs.tired && !f.junk) { Fs.tired = true; call('ВТОМИЛАСЬ! ПІДТЯГУЙ', '#63d471'); }
     if (Math.random() < dt * 4) G.fx.bubble(f.x, f.y - 2);
@@ -1118,7 +1330,11 @@
     if (!L) return;
     // годинник і погода йдуть завжди
     const dayLen = game.match ? G.DAY_LEN : s.settings.dayLen;
-    if (dayLen > 0) s.clock = (s.clock + dt / dayLen) % 1;
+    if (dayLen > 0) {
+      const c = s.clock + dt / dayLen;
+      if (c >= 1 && !game.match) { s.day = (s.day || 0) + 1; G.fx.banner('Новий день', { sub: 'Місяць: ' + game.moon().name.toLowerCase(), c: '#cfe8ff', life: 2.2 }); }
+      s.clock = c % 1;
+    }
     if (game.wx) updateWeather(dt);
     game.env = G.world.env(s.clock, game.wx ? game.wx.type : 'clear', game.wx ? game.wx.k : 0, game.wx ? game.wx.wind : 0);
     game.blinkT -= dt;
@@ -1151,7 +1367,10 @@
         if (game.castT >= game.cast.dur) landLure();
         break;
       }
-      case 'wait': updateWait(dt); break;
+      case 'wait':
+        if (!game.lure) { endCast(); break; } // запобіжник від «зависання» без снасті
+        updateWait(dt);
+        break;
       case 'fight':
         updateFight(dt);
         if (game.state === 'fight') aimRod(-0.75 - game.tension * 0.35 + Math.sin(game.t * 30) * 0.02 * game.tension, dt * 8);
@@ -1188,7 +1407,7 @@
         break;
       }
     }
-    const bt = game.state === 'fight' ? game.tension : game.biter && game.biter.state === 'bite' ? 0.35 : game.lure && game.lure.dip > 0 && game.lure.mode !== 'float' ? 0.15 : 0;
+    const bt = game.state === 'fight' ? game.tension : game.lure && game.lure.snag ? 0.55 : game.biter && game.biter.state === 'bite' ? 0.35 : game.lure && game.lure.dip > 0 && game.lure.mode !== 'float' ? 0.15 : 0;
     game.bend += (bt - game.bend) * Math.min(1, dt * 10);
     updateHints();
   };
@@ -1200,7 +1419,12 @@
     const inp = G.input, l = game.lure, L = game.L, st = game.stats();
     game.waitT += dt;
     aimRod(isIce() ? 0.55 : -0.45 + Math.sin(game.t * 1.2) * 0.03, dt * 6);
-    if (l.dip > 0 && l.dipK > 0) { l.dipK -= dt * 6; if (l.dipK <= 0) l.dip = 0; }
+    if (l.dip !== 0 && l.dipK > 0) { l.dipK -= dt * 6; if (l.dipK <= 0) l.dip = 0; }
+    // запобіжник: «клювальник», який уже не клює (зник, утік, став звичайною рибою), не блокує снасть
+    const b0 = game.biter;
+    if (b0 && (b0.dead || (b0.state !== 'nibble' && b0.state !== 'bite') || (!b0.junk && !game.fishes.includes(b0)))) { game.biter = null; l.dip = 0; }
+    if (l.snag) return updateLureSnag(dt, l);
+    if (l.bare) l.bareT = (l.bareT || 0) + dt;
     if (inp.pressed && game.biter) {
       if (game.biter.state === 'bite') { hook(game.biter, false); return; }
       if (game.biter.state === 'nibble') spook(game.biter);
@@ -1214,17 +1438,27 @@
       game.crank += dt * 10;
     }
     const [ax] = anchor();
+    // снасть витягнуто до берега — закид завершено (порожній гачок рибалка помічає одразу)
+    const retrieved = () => {
+      if (l.bare) say('Гачок порожній — наживку об’їли!', true);
+      endCast();
+    };
     if (l.mode === 'float') {
-      // вітер зносить поплавок
-      if (!game.biter) l.x = U.clamp(l.x + game.wx.wind * 2.2 * dt, ax + 6, W - 4);
+      // вітер зносить поплавок, але не «прибиває» до берега: раніше межа ax+6 щокадру повертала
+      // поплавок назад, і підмотати його до кінця було неможливо — він застрягав біля берега
+      if (!game.biter) l.x = Math.min(W - 4, Math.max(Math.min(l.x, ax + 6), l.x + game.wx.wind * 2.2 * dt));
+      // поклівка «веде вбік»: риба тягне поплавок у відкриту воду
+      if (game.biter && game.biter.state === 'bite' && game.biter.bs === 'slide') l.x = Math.min(W - 4, l.x + 7 * dt);
       if (hold && !(game.biter && game.biter.state === 'bite')) {
         l.x -= st.reel * 0.7 * dt;
         l.movedAt = game.t;
         if (game.biter && game.biter.state === 'nibble') { game.biter.state = 'wander'; game.biter.cd = 3; game.biter = null; }
         if (game.biter && game.biter.junk) { game.biter.dead = true; game.biter = null; l.dip = 0; }
-        if (l.x <= ax + 3) { endCast(); return; }
+        if (l.x <= ax + 7) { retrieved(); return; }
       }
-      l.hy = L.waterY + Math.max(6, (bottomAt(l.x) - L.waterY) * 0.72);
+      // гачок висить на 72% глибини, але ніколи не нижче дна
+      const bot = bottomAt(l.x);
+      l.hy = Math.max(L.waterY + 2, Math.min(bot - 2, L.waterY + Math.max(6, (bot - L.waterY) * 0.72)));
     } else if (l.mode === 'spin') {
       if (hold) {
         l.x -= st.reel * 0.85 * dt;
@@ -1232,7 +1466,9 @@
         l.vy = 0;
         l.movedAt = game.t;
         if (Math.random() < dt * 6) G.fx.bubble(l.x + 2, l.y);
-        if (l.x <= ax + 3) { endCast(); return; }
+        if (l.x <= ax + 3) { retrieved(); return; }
+        // приманка, що волочиться по дну, може зачепитися за корч чи камінь
+        if (bottomAt(l.x) - l.y < 4.5 && !game.biter && !game.match && Math.random() < dt * 0.05) { startSnag(l); return; }
       } else {
         l.vy = Math.min(l.vy + 30 * dt, 14);
         l.y = Math.min(l.y + l.vy * dt, bottomAt(l.x) - 3);
@@ -1242,7 +1478,11 @@
         l.y = Math.max(L.waterY + 4, l.y - st.reel * 0.35 * dt);
         l.vy = 0;
         l.movedAt = game.t;
+        // підняв приманку до самої лунки й тримаєш — витягуєш снасть (раніше з лунки її не можна було дістати)
+        l.topT = l.y <= L.waterY + 4.5 ? (l.topT || 0) + dt : 0;
+        if (l.topT > 0.6 && !(game.biter && game.biter.state === 'bite')) { retrieved(); return; }
       } else {
+        l.topT = 0;
         l.vy = Math.min(l.vy + 60 * dt, 30);
         l.y = Math.min(l.y + l.vy * dt, l.stopY);
       }
@@ -1281,6 +1521,48 @@
     }
   }
 
+  /* ---------- зачеп: приманка застрягла в корчах ---------- */
+  // Як у житті: тягнути з силою — рвати волосінь; треба смикати короткими ривками
+  function startSnag(l) {
+    l.snag = { t: 0, holdT: 0, tries: 0 };
+    l.vy = 0;
+    game.needRelease = G.input.down;
+    G.audio.play('warn');
+    G.vib(80);
+    G.fx.text('ЗАЧЕП!', game.L.heroX + 10, game.L.feetY - 56, { c: '#ffd23f', size: 2 });
+  }
+  function updateLureSnag(dt, l) {
+    const inp = G.input, sn = l.snag;
+    sn.t += dt;
+    if (!inp.down) game.needRelease = false;
+    const hold = inp.down && !game.needRelease;
+    game.bend += (0.55 - game.bend) * Math.min(1, dt * 8);
+    if (inp.pressed && !game.needRelease) {
+      sn.tries++;
+      game.crank += 1.5;
+      G.audio.play('reel');
+      G.fx.bubble(l.x, l.y - 1);
+      G.fx.shake(0.6, 0.1);
+      if (Math.random() < 0.3 + 0.12 * sn.tries) {
+        l.snag = null;
+        l.y -= 4;
+        l.movedAt = game.t;
+        G.fx.text('Відчепив!', game.L.heroX + 10, game.L.feetY - 56, { c: '#63d471', size: 1 });
+        G.audio.play('plop');
+        return;
+      }
+    }
+    sn.holdT = hold ? sn.holdT + dt : Math.max(0, sn.holdT - dt * 2);
+    if (sn.holdT > 1.6 || sn.t > 14) {
+      // волосінь не витримала: приманка лишилась на дні
+      useBait('lost');
+      G.fx.banner('Обрив на зачепі', { sub: 'Не тягни з силою — смикай короткими натисканнями', c: '#ff8a7a', life: 2.6 });
+      G.audio.play('snap');
+      G.vib(150);
+      endCast();
+    }
+  }
+
   /* ---------- підказки ---------- */
   function updateHints() {
     const s = SV();
@@ -1291,9 +1573,11 @@
       if (s.tut.cast < 3 || game.idleT > 6) h = isIce() ? 'Натисни — опусти приманку в лунку' : 'Затисни й тримай — замах. Відпусти — закид!';
     } else if (st === 'charge') h = Math.abs(game.wx.wind) > 0.4 ? 'Відпусти! Вітер зносить приманку ' + (game.wx.wind > 0 ? 'вправо' : 'вліво') : 'Відпусти, щоб закинути!';
     else if (st === 'wait') {
-      const b = game.biter;
-      if (b && b.state === 'bite') { h = 'ТИСНИ!'; big = true; }
-      else if (b && b.state === 'nibble') h = 'Клює… чекай, поки пірне!';
+      const b = game.biter, l = game.lure;
+      if (l && l.snag) { h = 'ЗАЧЕП! Смикай короткими натисканнями'; big = false; }
+      else if (b && b.state === 'bite') { h = 'ТИСНИ!'; big = true; }
+      else if (b && b.state === 'nibble') h = b.bs === 'lift' ? 'Поплавок підіймається… чекай, поки ляже!' : b.bs === 'tremble' ? 'Дрібнота смикає… чекай, поки втопить' : 'Клює… чекай, поки пірне!';
+      else if (l && l.bare && l.bareT > 9) h = 'Давно тихо… може, наживку об’їли? Підмотай і перевір';
       else if (s.tut.bite < 3) {
         if (game.lure.mode === 'float') h = 'Чекай, поки поплавок пірне. Тримай — підтягнути';
         else if (game.lure.mode === 'spin') h = 'Тримай — веди приманку. Хижаки люблять рух!';
@@ -1304,6 +1588,7 @@
       if (!Fs || Fs.net || Fs.snag) h = '';
       else if (Fs.T > 0.82 || (f.mode === 'jump' && f.jump.phase === 'air')) { h = 'ВІДПУСТИ!'; big = true; }
       else if (Fs.T < 0.2 && Fs.hookH < 0.6) { h = 'ТЯГНИ!'; big = true; }
+      else if (Fs.slip && Math.hypot(f.x - game.L.anchorX, f.y - game.L.anchorY) > game.stats().line * 0.7) h = 'Шпуля пустіє! Затягни фрикціон (кнопка внизу)';
       else if (s.tut.fight < 15) h = 'Тримай стрілку в зеленому';
     }
     if (!s.settings.hints && !big) h = '';
@@ -1432,14 +1717,30 @@
       const l = game.lure;
       if (l.mode === 'float') {
         const sy = G.world.surfY(sc, l.x, t, env);
-        let dip = l.dip;
-        if (game.biter && game.biter.state === 'bite') dip = 5 + Math.sin(t * 30) * 1.5;
+        let dip = l.dip, flat = false;
+        const b = game.biter;
+        if (b && b.state === 'bite') {
+          // кожен вид клює по-своєму (див. biteStyle)
+          const bs = b.bs || 'sink', k = 1 - U.clamp(b.window / (b.window0 || 1), 0, 1);
+          if (bs === 'lift') { dip = k < 0.25 ? -2 : -1; flat = k >= 0.25; }
+          else if (bs === 'stab') dip = 7 + Math.sin(t * 40) * 0.6;
+          else if (bs === 'slide') dip = 2 + k * 3 + Math.sin(t * 12) * 0.5;
+          else if (bs === 'tremble') dip = 3 + Math.sin(t * 45) * 2;
+          else dip = 5 + Math.sin(t * 30) * 1.5;
+        }
         const by = sy + dip * (l.dipK > 0 ? Math.sin(l.dipK * 6) : 1);
         drawLine(l.x, by - 3, 3);
         g.fillStyle = 'rgba(230,240,255,0.3)';
         for (let y = by + 2; y < l.hy; y++) g.fillRect(Math.round(l.x), y, 1, 1);
         drawLureSprite(g, l.x, l.hy, false);
-        G.sprites.drawBobber(g, l.x, by, SV().cos.equip.bobber, t);
+        if (flat) {
+          // поплавок ліг на воду: повертаємо спрайт на 90° (піксель у піксель)
+          g.save();
+          g.translate(Math.round(l.x), Math.round(sy) - 1);
+          g.rotate(Math.PI / 2);
+          G.sprites.drawBobber(g, 0, 0, SV().cos.equip.bobber, t);
+          g.restore();
+        } else G.sprites.drawBobber(g, l.x, by, SV().cos.equip.bobber, t);
       } else if (l.mode === 'spin') {
         drawLine(l.x, l.y, G.input.down ? 1 : 6);
         drawLureSprite(g, l.x, l.y, false);
@@ -1462,6 +1763,8 @@
   function drawLureSprite(g, x, y, flying) {
     const b = SV().bait, t = game.t;
     x = Math.round(x); y = Math.round(y);
+    // голий гачок: наживку об'їли
+    if (!flying && game.lure && game.lure.bare) { px(g, x, y - 1, '#c8d0dc'); px(g, x, y, '#c8d0dc'); px(g, x + 1, y + 1, '#8a94a4'); px(g, x + 2, y, '#c8d0dc'); return; }
     switch (b) {
       case 'worm': px(g, x, y, '#ff8a9a'); px(g, x + 1, y + 1, '#e86a7a'); px(g, x - 1, y + 1, '#ff8a9a'); break;
       case 'maggot': px(g, x, y, '#fff6e0'); px(g, x + 1, y, '#e8dcc0'); break;
@@ -1560,6 +1863,12 @@
       const c = Math.cos(game.t * 14), sy = Math.sign(c || 1) * Math.max(0.2, Math.abs(c));
       g.translate(cx, cy);
       g.scale(1, sy);
+      g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
+    } else if (game.F && game.F.tired && h.mode === 'rest' && !game.F.net) {
+      // втомлена риба задирає голову до поверхні й ковтає повітря
+      const spr = G.sprites.fishFrame(h.sp, h.L, h.face < 0, frameOf(h, 3));
+      g.translate(cx, cy);
+      g.rotate(-0.35 * (h.face < 0 ? -1 : 1) + Math.sin(game.t * 2) * 0.05);
       g.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
     } else {
       const wig = h.mode === 'shake' ? (Math.sin(game.t * 18) > 0 ? 1 : 0) : 0;
