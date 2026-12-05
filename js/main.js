@@ -46,14 +46,8 @@
     resize();
     window.addEventListener('resize', resize);
     const game = G.game;
-    game.loc = G.LOCS.river;
-    game.sc = G.world.get('river');
-    game.L = game.sc.L;
-    game.ev = { timer: 99, frenzy: 0, bossT: 99, frenzyCount: 0 };
-    game.wx = { type: 'clear', k: 0, t: 999, next: 'cloudy', wind: 0.1, windT: 0.1 };
-    game.env = G.world.env(G.save.data.clock, 'clear', 0, 0.1);
-    for (let i = 0; i < 7; i++) game.spawnFish(true);
     game.state = 'title';
+    G.season.setupTitle();
     G.ui.showTitle();
     requestAnimationFrame(loop);
   }
@@ -73,6 +67,7 @@
     if (G.net) G.net.tick();
     if (G.mini) G.mini.update(dt);
     if (!game.paused) game.update(dt);
+    G.season.update(dt);
     if (G.music) G.music.auto(game);
     if (game.state === 'title') {
       for (const f of game.fishes) { const mx = game.fishFit(f).minX; f.x += f.vx * dt; if (f.x < mx) f.vx = Math.abs(f.vx); if (f.x > W - 6) f.vx = -Math.abs(f.vx); f.face = f.vx >= 0 ? 1 : -1; }
@@ -97,7 +92,9 @@
     const [ox, oy] = G.fx.offset();
     g.translate(ox, oy);
     G.world.drawSky(g, sc, t, env);
+    G.season.drawSky(g);
     G.world.drawBack(g, sc, t, env);
+    G.season.drawBack(g);
     game.drawGb(g);
     game.drawFishes(g);
     G.world.drawUnderLife(g, sc, t, env);
@@ -114,6 +111,8 @@
     if (G.mini && G.mini.active) G.mini.drawOver(g);
     G.world.drawAmbientFront(g, sc, t, env);
     G.world.drawLight(g, sc, t, env);
+    G.season.drawGlow(g);
+    G.season.drawFront(g);
     g.restore();
 
     if (game.wantPhoto) {
@@ -191,18 +190,23 @@
       for (let i = 0; i < w * p; i++) { const k = i / w; box(x + i, y, 1, 4, k < 0.5 ? '#63d471' : k < 0.8 ? '#ffd23f' : '#ff6a5a'); }
       box(x + w * p - 0.5, y - 2, 1, 8, '#ffffff');
       text('СИЛА', L.heroX, y - 6, 1, '#ffffff');
-      const tx = game.castTarget(p), tip = game.tip;
+      const tx = game.castTarget(p), tip = game.tip, rig = game.rig();
       const ty = L.kind === 'ice' ? L.feetY + 2 : L.waterY;
       // пунктир траєкторії
       if (G.save.data.settings.trajectory !== false) for (let i = 2; i < 26; i++) {
         const k = i / 26;
-        const px = U.lerp(tip[0], tx, k), py = U.lerp(tip[1], ty, k) - Math.sin(k * Math.PI) * (22 + p * 20);
+        const [px, py] = game.castPath(k, tip[0], tip[1], tx, ty, p, rig.g);
         if ((i + Math.floor(game.t * 12)) % 3 !== 0) { box(px, py + 1, 1, 1, '#140f1f'); box(px, py, 1, 1, '#ffffff'); }
       }
       const blink = Math.sin(game.t * 14) > 0;
       box(tx - 2, ty - 1, 5, 1, blink ? '#ffffff' : '#ffd23f');
       box(tx, ty - 3, 1, 5, blink ? '#ffffff' : '#ffd23f');
       if (Math.abs(game.wx.wind) > 0.3) text(game.wx.wind > 0 ? 'ВІТЕР >>' : '<< ВІТЕР', tx, ty - 10, 1, '#cfe8ff');
+      // вага оснастки проти тесту вудки
+      const fmtG = (v) => (v < 1 ? String(v).replace('.', ',') : Math.round(v)) + '';
+      const rigCol = rig.fit === 'ok' ? '#9af0a8' : '#ffb07a';
+      text(fmtG(rig.g) + ' г · тест ' + fmtG(rig.lo) + '–' + fmtG(rig.hi), x + w + 5, y - 1, 1, rigCol, 'left');
+      if (rig.fit !== 'ok') text(rig.fit === 'light' ? 'ЗАЛЕГКО — НЕДОЛІТ' : 'ПЕРЕВАНТАЖЕННЯ БЛАНКА', x + w + 5, y + 7, 1, '#ff8a7a', 'left');
     }
     if (game.state === 'wait' && game.biter && game.biter.state === 'bite') text('!', L.heroX, by - 14, Math.abs(Math.sin(game.t * 16)) > 0.5 ? 3 : 2, '#ffd23f');
     if (game.state === 'fight' && game.hooked && game.F) drawFightHUD(game, L);
@@ -241,7 +245,7 @@
     // риба: назва, сила, відстань
     const known = !f.junk && G.save.data.album[f.sp.id];
     const name = f.junk ? 'Щось важке…' : known ? f.sp.name : f.boss ? 'БОС!' : 'Невідома риба';
-    const D = Math.hypot(f.x - L.anchorX, f.y - L.anchorY);
+    const D = game.fightDist ? game.fightDist(f) : Math.hypot(f.x - L.anchorX, f.y - L.anchorY);
     const px = W / 2 - 52, py = 26;
     box(px - 3, py - 9, 110, 24, 'rgba(20,15,31,0.72)');
     text(name, px, py - 3, 1, f.boss ? '#d38bff' : known ? G.RARITY[f.sp.r].color : '#ffffff', 'left');

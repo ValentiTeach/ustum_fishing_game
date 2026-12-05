@@ -109,6 +109,7 @@
       s.settings.sfxVol = num(d.settings.sfxVol, 0, 1, 0.8);
       for (const k of ['shake', 'hints', 'trajectory', 'vibrate']) s.settings[k] = d.settings[k] !== false;
       s.settings.autoSell = d.settings.autoSell === true;
+      s.settings.menuTheme = ['auto', 'christmas', 'autumn', 'spring', 'summer'].includes(d.settings.menuTheme) ? d.settings.menuTheme : 'auto';
       s.settings.difficulty = ['easy', 'normal', 'hard'].includes(d.settings.difficulty) ? d.settings.difficulty : 'normal';
       s.settings.dayLen = [0, 180, 360, 720].includes(d.settings.dayLen) ? d.settings.dayLen : 360;
       s.settings.weather = ['auto', 'calm', 'clear'].includes(d.settings.weather) ? d.settings.weather : 'auto';

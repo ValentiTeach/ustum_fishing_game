@@ -617,25 +617,40 @@
    * bonus — наживки, з якими ця вудка працює краще (нахлист і мушки, тролінг).
    */
   G.RODS = {
-    bamboo: { name: 'Бамбукова вудочка', price: 0, lvl: 1, power: 1.0, reel: 20, cast: 0.55, line: 150, sens: 1.0, luck: 0, len: 26, maxKg: 10,
-      col: { blank: '#d8b85a', handle: '#8a5a2a', reel: '#7a7a7a', tip: '#f0e0a0' }, desc: 'Перша вудка кожного рибалки. Легка і надійна.' },
-    orange: { name: 'Помаранчевий спінінг', price: 200, lvl: 2, power: 1.5, reel: 26, cast: 0.75, line: 190, sens: 1.1, luck: 0.05, len: 28, maxKg: 25,
-      col: { blank: '#22222a', handle: '#3a3a44', reel: '#ff7a1a', tip: '#ff7a1a' }, desc: 'Чорний спінінг з помаранчевою котушкою. Улюблений у Устима.' },
-    feeder: { name: 'Карбоновий фідер', price: 700, lvl: 4, power: 2.2, reel: 30, cast: 0.9, line: 230, sens: 1.25, luck: 0.1, len: 30, maxKg: 60,
-      col: { blank: '#3a4a6a', handle: '#c9a46a', reel: '#c0c8d8', tip: '#ffe14d' }, desc: 'Чутливий кінчик помічає навіть найобережніше клювання.' },
-    flyrod: { name: 'Нахлистове вудлище', price: 900, lvl: 4, power: 1.8, reel: 28, cast: 0.85, line: 200, sens: 1.45, luck: 0.08, len: 34, maxKg: 20, bonus: { mushka: 1.6 },
-      col: { blank: '#6a3a2a', handle: '#e0c898', reel: '#2a2a2a', tip: '#ffb03a' }, desc: 'Довге легке вудлище для ловлі на мушку. Форель, харіус і лососі клюють помітно частіше.' },
-    sea: { name: 'Морський богатир', price: 1800, lvl: 6, power: 3.2, reel: 34, cast: 1.0, line: 280, sens: 1.15, luck: 0.12, len: 30, maxKg: 250,
-      col: { blank: '#e8e8f0', handle: '#2a3a7a', reel: '#ffd23f', tip: '#ff4d4d' }, desc: 'Витримає навіть акулу! Для найбільших риб.' },
-    rainbow: { name: 'Райдужна вудка', price: 4000, lvl: 8, power: 4.2, reel: 40, cast: 1.0, line: 320, sens: 1.5, luck: 0.3, len: 31, rainbow: true, maxKg: 300,
-      col: { blank: '#ff6fa8', handle: '#ffd23f', reel: '#7a5cff', tip: '#ffffff' }, desc: 'Легендарна вудка. З нею Золота Рибка може клюнути будь-де.' },
-    troll: { name: 'Тролінговий «Марлін»', price: 9000, lvl: 12, power: 5.6, reel: 44, cast: 1.0, line: 360, sens: 1.2, luck: 0.15, len: 30, maxKg: 800, bonus: { troll: 1.4 },
-      col: { blank: '#1a2a5a', handle: '#8a8a8a', reel: '#e8e8f0', tip: '#ff4d4d' }, desc: 'Потужна снасть для відкритого океану: тунці, ваху й марліни до 800 кг.' },
-    titan: { name: 'Трофейний спінінг «Титан»', price: 16000, lvl: 15, power: 7.5, reel: 48, cast: 1.0, line: 380, sens: 1.25, luck: 0.2, len: 31, maxKg: 2000,
-      col: { blank: '#2a2a30', handle: '#c87a2a', reel: '#ffd23f', tip: '#ffd23f' }, desc: 'Спеціалізований спінінг для велетнів понад тонну: білуга, гренландська акула. Котушка тягне, як лебідка.' }
+    bamboo: { name: 'Бамбукова вудочка', price: 0, lvl: 1, power: 1.0, reel: 20, cast: 0.55, line: 150, sens: 1.0, luck: 0, len: 30, maxKg: 10,
+      col: { blank: '#d8b85a', handle: '#8a5a2a', reel: '#7a7a7a', tip: '#f0e0a0' }, spec: { m: 3.0, test: [3, 15], act: 'slow', mat: 'Бамбук, 3 колінця', rings: 5, reel: 'inert', reelName: 'Інерційна котушка «Дніпро»', gear: 1, lineName: 'Моно 0,25 мм', drag: 2, gr: 320, rig: 6 },
+      desc: 'Перша вудка кожного рибалки. Легка і надійна.' },
+    orange: { name: 'Помаранчевий спінінг', price: 200, lvl: 2, power: 1.5, reel: 26, cast: 0.75, line: 190, sens: 1.1, luck: 0.05, len: 26, maxKg: 25,
+      col: { blank: '#22222a', handle: '#3a3a44', reel: '#ff7a1a', tip: '#ff7a1a' }, spec: { m: 2.4, test: [5, 25], act: 'fast', mat: 'Карбон IM6', rings: 7, reel: 'spin', reelName: 'Безінерційна 2500', gear: 5.2, lineName: 'Моно 0,28 мм', drag: 4, gr: 165, rig: 10 },
+      desc: 'Чорний спінінг з помаранчевою котушкою. Улюблений у Устима.' },
+    feeder: { name: 'Карбоновий фідер', price: 700, lvl: 4, power: 2.2, reel: 30, cast: 0.9, line: 230, sens: 1.25, luck: 0.1, len: 34, maxKg: 60,
+      col: { blank: '#3a4a6a', handle: '#c9a46a', reel: '#c0c8d8', tip: '#ffe14d' }, spec: { m: 3.6, test: [20, 80], act: 'mod', mat: 'Карбон IM7', rings: 11, reel: 'spin', reelName: 'Безінерційна 4000 з байтранером', gear: 4.8, lineName: 'Моно 0,25 мм + шок-лідер', drag: 8, gr: 240, rig: 40 },
+      desc: 'Чутливий кінчик помічає навіть найобережніше клювання.' },
+    flyrod: { name: 'Нахлистове вудлище', price: 900, lvl: 4, power: 1.8, reel: 28, cast: 0.85, line: 200, sens: 1.45, luck: 0.08, len: 29, maxKg: 20, bonus: { mushka: 1.6 },
+      col: { blank: '#6a3a2a', handle: '#e0c898', reel: '#2a2a2a', tip: '#ffb03a' }, spec: { m: 2.7, test: [0.5, 6], act: 'slow', mat: 'Графіт, клас #5', rings: 10, reel: 'fly', reelName: 'Нахлистова котушка 1:1', gear: 1, lineName: 'Шнур WF5F + повідець 0,16 мм', drag: 3, gr: 95, rig: 2 },
+      desc: 'Довге легке вудлище для ловлі на мушку. Форель, харіус і лососі клюють помітно частіше.' },
+    sea: { name: 'Морський богатир', price: 1800, lvl: 6, power: 3.2, reel: 34, cast: 1.0, line: 280, sens: 1.15, luck: 0.12, len: 25, maxKg: 250,
+      col: { blank: '#e8e8f0', handle: '#2a3a7a', reel: '#ffd23f', tip: '#ff4d4d' }, spec: { m: 2.1, test: [50, 200], act: 'mod', mat: 'Скловолокно', rings: 6, reel: 'multi', reelName: 'Мультиплікатор 30', gear: 4.2, lineName: 'Шнур PE 4.0 (50 lb)', drag: 15, gr: 420, rig: 100 },
+      desc: 'Витримає навіть акулу! Для найбільших риб.' },
+    rainbow: { name: 'Райдужна вудка', price: 4000, lvl: 8, power: 4.2, reel: 40, cast: 1.0, line: 320, sens: 1.5, luck: 0.3, len: 28, rainbow: true, maxKg: 300,
+      col: { blank: '#ff6fa8', handle: '#ffd23f', reel: '#7a5cff', tip: '#ffffff' }, spec: { m: 2.7, test: [10, 60], act: 'fast', mat: 'Карбон IM10', rings: 9, reel: 'spin', reelName: 'Безінерційна 5000', gear: 6.2, lineName: 'Шнур PE 1.5 (25 lb)', drag: 18, gr: 190, rig: 25 },
+      desc: 'Легендарна вудка. З нею Золота Рибка може клюнути будь-де.' },
+    troll: { name: 'Тролінговий «Марлін»', price: 9000, lvl: 12, power: 5.6, reel: 44, cast: 1.0, line: 360, sens: 1.2, luck: 0.15, len: 23, maxKg: 800, bonus: { troll: 1.4 },
+      col: { blank: '#1a2a5a', handle: '#8a8a8a', reel: '#e8e8f0', tip: '#ff4d4d' }, spec: { m: 1.8, test: [100, 400], act: 'slow', mat: 'Скловолокно E-glass', rings: 6, roller: true, reel: 'multi', reelName: 'Мультиплікатор 50W', gear: 3.8, lineName: 'Шнур PE 8.0 (80 lb)', drag: 25, gr: 780, rig: 150 },
+      desc: 'Потужна снасть для відкритого океану: тунці, ваху й марліни до 800 кг.' },
+    titan: { name: 'Трофейний спінінг «Титан»', price: 16000, lvl: 15, power: 7.5, reel: 48, cast: 1.0, line: 380, sens: 1.25, luck: 0.2, len: 25, maxKg: 2000,
+      col: { blank: '#2a2a30', handle: '#c87a2a', reel: '#ffd23f', tip: '#ffd23f' }, spec: { m: 2.1, test: [150, 600], act: 'mod', mat: 'Композит карбон/скло', rings: 8, roller: true, reel: 'multi', reelName: 'Двошвидкісний мультиплікатор 80W', gear: 6.0, gear2: 2.4, lineName: 'Шнур PE 12 (130 lb)', drag: 40, gr: 1150, rig: 300 },
+      desc: 'Спеціалізований спінінг для велетнів понад тонну: білуга, гренландська акула. Котушка тягне, як лебідка.' }
   };
   for (const id in G.RODS) G.RODS[id].id = id;
   G.ROD_LIST = Object.keys(G.RODS);
+  // Лад вудки: де згинається бланк і як він поводиться
+  G.ROD_ACT = {
+    fast: { name: 'Швидкий', tip: 0.7, hook: 1.12, shock: 1.15, acc: 0.75, flex: 1.1, desc: 'гнеться лише кінчик: точна підсічка й закид' },
+    mod: { name: 'Середній', tip: 0.45, hook: 1.0, shock: 0.95, acc: 1.0, flex: 1.0, desc: 'гнеться верхня половина: універсальний' },
+    slow: { name: 'Повільний', tip: 0.15, hook: 0.9, shock: 0.75, acc: 1.25, flex: 0.85, desc: 'гнеться весь бланк: гасить ривки, але підсічка запізнюється' }
+  };
+  G.REEL_TYPES = { inert: 'Інерційна', spin: 'Безінерційна', multi: 'Мультиплікаторна', fly: 'Нахлистова' };
   G.FAIR_ROD = 'feeder'; // однакова вудка для чесних змагань
 
   /*
@@ -651,22 +666,22 @@
     tisto: { name: 'Тісто з анісом', type: 'bait', cat: 'plant', price: 25, pack: 25, lvl: 1, col: ['#f0d8a0', '#d8b878'], desc: 'Ароматне тісто. Карась, тиляпія, кефаль і навіть велетенський меконгський сом.' },
     motyl: { name: 'Мотиль', type: 'bait', cat: 'natural', price: 45, pack: 25, lvl: 2, col: ['#d82a3a', '#a81a2a'], desc: 'Червоні личинки комара. Найкраще взимку й для обережної риби.' },
     corn: { name: 'Кукурудза', type: 'bait', cat: 'plant', price: 35, pack: 30, lvl: 2, col: ['#ffd23f', '#f0b020'], desc: 'Солодка наживка для коропа, сазана й амура.' },
-    vertushka: { name: 'Обертова блешня', type: 'lure', cat: 'lure', price: 70, pack: 2, lvl: 2, col: ['#e8e8f0', '#ffd23f'], desc: 'Пелюстка крутиться й блищить. Окунь, форель, голавль, лосось.' },
-    twister: { name: 'Твістер', type: 'lure', cat: 'lure', price: 60, pack: 3, lvl: 2, col: ['#5cd65c', '#3a9a3a'], desc: 'Гумова рибка з хвостиком. Тримай кнопку — і вона «пливе».' },
-    spoon: { name: 'Коливальна блешня', type: 'lure', cat: 'lure', price: 90, pack: 2, lvl: 3, col: ['#ffffff', '#a8b4c4'], desc: 'Важка блискуча пластина. Щуки не можуть встояти!' },
-    vibro: { name: 'Віброхвіст на джигу', type: 'lure', cat: 'lure', price: 80, pack: 3, lvl: 3, col: ['#ff9a3a', '#c85a1a'], desc: 'Стрибає по дну, як поранена рибка. Головна приманка на судака.' },
+    vertushka: { name: 'Обертова блешня', type: 'lure', g: 60, g: 5, cat: 'lure', price: 70, pack: 2, lvl: 2, col: ['#e8e8f0', '#ffd23f'], desc: 'Пелюстка крутиться й блищить. Окунь, форель, голавль, лосось.' },
+    twister: { name: 'Твістер', type: 'lure', g: 7, cat: 'lure', price: 60, pack: 3, lvl: 2, col: ['#5cd65c', '#3a9a3a'], desc: 'Гумова рибка з хвостиком. Тримай кнопку — і вона «пливе».' },
+    spoon: { name: 'Коливальна блешня', type: 'lure', g: 18, cat: 'lure', price: 90, pack: 2, lvl: 3, col: ['#ffffff', '#a8b4c4'], desc: 'Важка блискуча пластина. Щуки не можуть встояти!' },
+    vibro: { name: 'Віброхвіст на джигу', type: 'lure', g: 14, cat: 'lure', price: 80, pack: 3, lvl: 3, col: ['#ff9a3a', '#c85a1a'], desc: 'Стрибає по дну, як поранена рибка. Головна приманка на судака.' },
     boili: { name: 'Бойли', type: 'bait', cat: 'plant', price: 90, pack: 20, lvl: 4, col: ['#d8a040', '#b07a20'], desc: 'Тверді ароматні кульки для великого коропа — його не з’їсть дрібнота.' },
     zhyvets: { name: 'Живець', type: 'bait', cat: 'natural', price: 90, pack: 10, lvl: 4, col: ['#c8d0d8', '#8a98a4'], desc: 'Маленька жива рибка. Щука, судак, нільський окунь і арапайма.' },
-    mushka: { name: 'Мушка', type: 'lure', cat: 'lure', price: 80, pack: 4, lvl: 4, col: ['#8a5a2a', '#ffb03a'], desc: 'Пір’їнки на гачку, схожі на комаху. Найкраща з нахлистовим вудлищем.' },
-    wobbler: { name: 'Воблер', type: 'lure', cat: 'lure', price: 160, pack: 1, lvl: 5, col: ['#ffd23f', '#5cd65c'], desc: 'Схожий на справжню рибку. Для великих хижаків.' },
+    mushka: { name: 'Мушка', type: 'lure', g: 1, cat: 'lure', price: 80, pack: 4, lvl: 4, col: ['#8a5a2a', '#ffb03a'], desc: 'Пір’їнки на гачку, схожі на комаху. Найкраща з нахлистовим вудлищем.' },
+    wobbler: { name: 'Воблер', type: 'lure', g: 12, cat: 'lure', price: 160, pack: 1, lvl: 5, col: ['#ffd23f', '#5cd65c'], desc: 'Схожий на справжню рибку. Для великих хижаків.' },
     shrimp: { name: 'Креветка', type: 'bait', cat: 'sea', price: 70, pack: 20, lvl: 5, col: ['#ff9a7a', '#ff7a5a'], desc: 'Делікатес для морських мешканців.' },
     nereis: { name: 'Морський черв’як', type: 'bait', cat: 'sea', price: 60, pack: 20, lvl: 5, col: ['#c86a5a', '#8a3a3a'], desc: 'Нереїс — чорноморська класика на бичка, барабулю й камбалу.' },
     pechinka: { name: 'Куряча печінка', type: 'bait', cat: 'natural', price: 70, pack: 15, lvl: 6, col: ['#8a2a2a', '#6a1a1a'], desc: 'Пахне так, що соми й піраньї припливають здалеку.' },
     squid: { name: 'Кальмар', type: 'bait', cat: 'sea', price: 120, pack: 12, lvl: 7, col: ['#f4e8f0', '#d8a8c0'], desc: 'Шматочки кальмара: риф, тріска, зубатка.' },
-    pilker: { name: 'Пількер', type: 'lure', cat: 'sea', price: 180, pack: 1, lvl: 8, col: ['#d8dce4', '#e8483b'], desc: 'Важка морська приманка для глибин фіордів. Тріска й сайда її обожнюють.' },
+    pilker: { name: 'Пількер', type: 'lure', g: 120, cat: 'sea', price: 180, pack: 1, lvl: 8, col: ['#d8dce4', '#e8483b'], desc: 'Важка морська приманка для глибин фіордів. Тріска й сайда її обожнюють.' },
     sardina: { name: 'Сардина', type: 'bait', cat: 'sea', price: 160, pack: 10, lvl: 8, col: ['#a8c0d0', '#5a7a90'], desc: 'Ціла рибка на гаку: палтус, тунець, акули.' },
-    zhabka: { name: 'Жабка-незачіпляйка', type: 'lure', cat: 'lure', price: 170, pack: 1, lvl: 8, col: ['#4aa84a', '#e8f08a'], desc: 'Гумова жабка, що ковзає по лататтю. Змієголов, сом, арована.' },
-    popper: { name: 'Поппер', type: 'lure', cat: 'lure', price: 200, pack: 1, lvl: 9, col: ['#ffffff', '#e8483b'], desc: 'Чмокає по поверхні. Каранкс, павиний окунь, тигрова риба б’ють з розгону.' },
+    zhabka: { name: 'Жабка-незачіпляйка', type: 'lure', g: 15, cat: 'lure', price: 170, pack: 1, lvl: 8, col: ['#4aa84a', '#e8f08a'], desc: 'Гумова жабка, що ковзає по лататтю. Змієголов, сом, арована.' },
+    popper: { name: 'Поппер', type: 'lure', g: 20, cat: 'lure', price: 200, pack: 1, lvl: 9, col: ['#ffffff', '#e8483b'], desc: 'Чмокає по поверхні. Каранкс, павиний окунь, тигрова риба б’ють з розгону.' },
     trophy: { name: 'Трофейна наживка', type: 'bait', cat: 'big', price: 600, pack: 3, lvl: 9, col: ['#8aa0b0', '#4a5a68'], desc: 'Цілий оселедець на величезному гаку. Лише для велетнів: білуга, гренландська акула, скат.' },
     ikra: { name: 'Лососева ікра', type: 'bait', cat: 'natural', price: 140, pack: 20, lvl: 12, col: ['#ff5a2a', '#ff9a3a'], desc: 'Помаранчеві ікринки — найкраще на лососів і гольців Аляски.' },
     troll: { name: 'Тролінговий «октопус»', type: 'lure', cat: 'big', price: 450, pack: 1, lvl: 13, col: ['#ff4dd2', '#3ab0ff'], desc: 'Яскрава спідничка, яку тягнуть за човном. Марлін, тунець, махі-махі.' },

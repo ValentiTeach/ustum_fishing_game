@@ -5,7 +5,7 @@
   "description": "Піксельна гра «Устим і Золота Рибка» з онлайн-змаганнями",
   "scripts": {
     "start": "node server/server.js",
-    "build": "node tools/build.js"
+    "build": "node tools/build.js && node tools/public.js"
   },
   "engines": {
     "node": ">=18"

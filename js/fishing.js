@@ -10,7 +10,7 @@
     loc: null, sc: null, L: null,
     fishes: [], hooked: null, biter: null, lure: null,
     power: 0, chargeT: 0, castT: 0, cast: null,
-    rodA: -1.0, bend: 0, crank: 0, tip: [0, 0], hand: [0, 0],
+    rodA: -1.0, bend: 0, flex: 0, flexV: 0, crank: 0, tip: [0, 0], hand: [0, 0], lineSlack: 0,
     tension: 0, overT: 0, slackT: 0, waitT: 0, idleT: 0, quietT: 0, reelTick: 0,
     ev: null, show: null, wantPhoto: null, hint: '', hintBig: false, noCompatHint: false,
     wx: null, env: null, streak: 0, blinkT: 3, match: null, rng: Math.random, saveT: 0
@@ -57,6 +57,21 @@
       luck: r.luck + 0.06 * up.luck + (game.boost('luck') ? 0.25 : 0)
     };
   };
+  /*
+   * Оснастка й тест вудки. Природна наживка йде на «рідній» оснастці вудки (поплавок, годівничка, грузило),
+   * а штучна приманка важить скільки важить: легка мушка на морському спінінгу далеко не полетить,
+   * а важкий пількер перевантажує тонкий бланк.
+   */
+  game.act = () => G.ROD_ACT[(game.rod().spec || {}).act] || G.ROD_ACT.mod;
+  game.rig = () => {
+    const r = game.rod(), sp = r.spec || { test: [1, 999], rig: 10 }, b = game.bait();
+    const g = b.type === 'lure' && b.g ? b.g : sp.rig;
+    const [lo, hi] = sp.test;
+    let k = 1, fit = 'ok';
+    if (g < lo) { k = Math.max(0.5, Math.pow(g / lo, 0.35)); fit = 'light'; }
+    else if (g > hi) { k = Math.max(0.6, 1 - (g / hi - 1) * 0.25); fit = 'heavy'; }
+    return { g, lo, hi, k, fit };
+  };
   game.frenzy = () => game.ev && game.ev.frenzy > 0;
   // Складність (у змаганні завжди «нормальна» — для чесності)
   const DIFF = {
@@ -90,7 +105,8 @@
   game.diff = () => DIFF[game.match ? 'normal' : SV().settings.difficulty] || DIFF.normal;
   game.heroOpts = () => {
     const eq = SV().cos.equip;
-    return { shirt: eq.shirt, hat: eq.hat, winter: !!(game.loc && game.loc.theme === 'winter') };
+    const th = game.state === 'title' && G.season ? G.season.theme() : null;
+    return { shirt: eq.shirt, hat: th && th.hat ? th.hat : eq.hat, winter: !!(game.loc && game.loc.theme === 'winter') };
   };
   const isIce = () => game.L.kind === 'ice';
   const anchor = () => [game.L.anchorX, game.L.anchorY + (isIce() ? 4 : 0)];
@@ -213,6 +229,7 @@
     game.L = game.sc.L;
     game.fishes = [];
     game.hooked = game.biter = game.lure = game.show = game.F = null;
+    game.titleClock = null;
     game.gbCloud = game.gbBall = null;
     game.state = 'idle';
     game.rodA = -1.0;
@@ -303,6 +320,18 @@
     f.y = U.clamp(f.y, fit.top, fitBot(fit, f.x));
     return fit;
   }
+  /*
+   * Відстань «до підсаку»: від якоря до риби, але по вертикалі — лише від найвищої точки,
+   * куди риба фізично може піднятися (велика риба з високим тілом не може торкнутися поверхні
+   * центром, тож раніше зависала на 3–4 м і підсак не з'являвся ніколи).
+   */
+  function fightDist(f) {
+    const [ax, ay] = anchor();
+    const top = f.junk ? game.L.waterY + 3 : fishFit(f).top;
+    const dy = Math.max(0, f.y - Math.max(ay, top));
+    return Math.hypot(f.x - ax, dy);
+  }
+  game.fightDist = fightDist;
   function depthY(f, x) {
     const fit = fishFit(f);
     return U.lerp(fit.top, fitBot(fit, Math.max(x, fit.minX)), U.rand(f.sp.depth[0], f.sp.depth[1]));
@@ -528,7 +557,7 @@
     const st = game.stats();
     f.bs = f.bs || biteStyle(f.sp);
     const bsK = { sink: 1, lift: 1.25, slide: 1.2, stab: 0.75, tremble: 0.9 }[f.bs] || 1;
-    f.window = f.window0 = (f.junk ? 1.4 : 1.0) * st.sens * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1) * game.diff().window * (game.lure && game.lure.mode === 'float' ? bsK : 1);
+    f.window = f.window0 = (f.junk ? 1.4 : 1.0) * st.sens * game.act().hook * (game.frenzy() ? 1.2 : 1) * (f.boss ? 0.9 : 1) * game.diff().window * (game.lure && game.lure.mode === 'float' ? bsK : 1);
     G.vib(60);
     G.audio.play('bite');
     if (game.lure) {
@@ -580,13 +609,33 @@
     if (isIce()) return L.holeX;
     const minX = L.anchorX + 10, maxX = W - 6;
     // вітер зносить приманку
-    return U.clamp(minX + p * st.cast * (maxX - minX) + game.wx.wind * 28 * (0.4 + p), minX, maxX);
+    const rig = game.rig();
+    // легку приманку вітер зносить сильніше
+    const windK = U.clamp(12 / (rig.g + 4), 0.4, 2.2);
+    return U.clamp(minX + p * st.cast * rig.k * (maxX - minX) + game.wx.wind * 28 * (0.4 + p) * windK, minX, maxX);
+  };
+  /*
+   * Політ приманки: горизонтально її гальмує опір повітря (легка гальмує сильніше),
+   * а вертикально — дуга, що круто падає вниз наприкінці. Те саме бачить пунктир прицілу.
+   */
+  game.castPath = (k, x0, y0, tx, ty, p, g) => {
+    const drag = U.clamp(2.6 - Math.log(g + 1) * 0.45, 0.5, 2.4);
+    const kx = (1 - Math.exp(-drag * k)) / (1 - Math.exp(-drag));
+    const h = isIce() ? 4 : 20 + p * 26;
+    return [U.lerp(x0, tx, kx), U.lerp(y0, ty, k) - h * 4 * kx * (1 - kx) * (1 - 0.25 * k)];
   };
   function startCast(p) {
     game.state = 'cast';
     game.castT = 0;
-    const tx = game.castTarget(p);
-    game.cast = { tx, p, x0: game.tip[0], y0: game.tip[1], dur: isIce() ? 0.3 : 0.45 + p * 0.25 };
+    const rig = game.rig(), act = game.act();
+    let tx = game.castTarget(p);
+    // розкид: що далі й сильніше закид, то менш точно; швидкий лад точніший
+    if (!isIce()) tx = U.clamp(tx + U.rand(-1, 1) * (1.5 + 7 * p * p) * act.acc * (rig.fit === 'ok' ? 1 : 1.6), game.L.anchorX + 10, W - 6);
+    // rel — мить, коли палець відпускає волосінь: доти приманка рухається разом з кінчиком
+    const rel = isIce() ? 0 : 0.09;
+    game.cast = { a0: game.rodA, tx, p, g: rig.g, rel, released: isIce(), x0: game.tip[0], y0: game.tip[1], dur: isIce() ? 0.3 : 0.5 + p * 0.35 + U.clamp(rig.g / 400, 0, 0.15) };
+    // бланк «завантажується»: кінчик відстає від руху вперед
+    if (!isIce()) game.flexV -= (1.6 + p * 2.4) * act.flex;
     G.audio.play('swish');
     SV().tut.cast++;
   }
@@ -605,7 +654,13 @@
     game.quietT = 0;
     game.needRelease = G.input.down;
     game.noCompatHint = false;
-    G.fx.splash(x, isIce() ? L.feetY + 2 : L.waterY, isIce() ? 4 : 8);
+    const g = game.cast.g || 10;
+    G.fx.splash(x, isIce() ? L.feetY + 2 : L.waterY, isIce() ? 4 : Math.round(U.clamp(3 + Math.sqrt(g) * 1.2, 4, 16)));
+    if (!isIce()) {
+      game.lineSlack = 1;
+      const m = Math.round((x - L.anchorX) / 5);
+      G.fx.text('Закид ' + m + ' м', x, L.waterY - 12, { c: '#cfe8ff', size: 1, life: 1.2, vy: -6 });
+    }
     G.audio.play('plop');
     if (G.mini.active && G.mini.active.id === 'cast') { G.mini.onLand(x); endCast(); return; }
     spookByCast(x, game.cast.p, bait);
@@ -781,9 +836,11 @@
       game.reelTick -= dt;
       if (game.reelTick <= 0) { G.audio.play('drag'); game.reelTick = 0.05; }
     } else Fs.slipT = Math.max(0, Fs.slipT - dt);
-    if (f.mode === 'shake') target += (hold ? 0.17 : 0.08) * Math.sin(f.t * 24);
-    if (f.mode === 'roll') target += (hold ? 0.14 : 0.1) * Math.sin(f.t * 14);
-    if (airborne && hold) target += 0.8;
+    // лад вудки: повільний бланк гасить ривки, швидкий передає їх у руки
+    const shock = game.act().shock;
+    if (f.mode === 'shake') target += (hold ? 0.17 : 0.08) * Math.sin(f.t * 24) * shock;
+    if (f.mode === 'roll') target += (hold ? 0.14 : 0.1) * Math.sin(f.t * 14) * shock;
+    if (airborne && hold) target += 0.8 * shock;
     // стрілка з інерцією (пружина з демпфером)
     Fs.Tv += ((target - Fs.T) * 60 - Fs.Tv * 10) * dt;
     Fs.T = U.clamp(Fs.T + Fs.Tv * dt, 0, 1.3);
@@ -889,7 +946,7 @@
     if (D > st.line) return lose('line');
     Fs.netCD -= dt;
     // підсак: риба біля берега (велика — там, де ще поміщається на мілині)
-    const nearShore = D < 16 || (!f.junk && f.x <= fishFit(f).minX + 6 && f.y <= fishFit(f).top + 8);
+    const nearShore = fightDist(f) < 16 || (!f.junk && f.x <= fishFit(f).minX + 6 && f.y <= fishFit(f).top + 8);
     if (nearShore && f.mode !== 'jump' && !Fs.snag && Fs.netCD <= 0) startNet(f);
     SV().tut.fight += dt;
   }
@@ -1336,7 +1393,8 @@
       s.clock = c % 1;
     }
     if (game.wx) updateWeather(dt);
-    game.env = G.world.env(s.clock, game.wx ? game.wx.type : 'clear', game.wx ? game.wx.k : 0, game.wx ? game.wx.wind : 0);
+    const clk = game.state === 'title' && game.titleClock != null ? game.titleClock : s.clock;
+    game.env = G.world.env(clk, game.wx ? game.wx.type : 'clear', game.wx ? game.wx.k : 0, game.wx ? game.wx.wind : 0);
     game.blinkT -= dt;
     if (game.blinkT < -0.13) game.blinkT = U.rand(2.5, 5);
     if (game.state === 'title') { idleRod(dt); return; }
@@ -1357,14 +1415,22 @@
       case 'charge':
         game.chargeT += dt;
         game.power = U.tri(game.chargeT / 1.3);
-        aimRod(-2.3, dt * 10);
+        // плавний замах назад: що більша сила, то далі за спину
+        aimRod(-1.9 - 0.55 * game.power, dt * 10);
+        game.flex += ((-0.1 - 0.25 * game.power) - game.flex) * Math.min(1, dt * 8);
         if (!inp.down) startCast(game.power);
         break;
       case 'cast': {
         game.castT += dt;
-        const k = game.castT / 0.16;
-        game.rodA = k < 1 ? U.lerp(-2.3, isIce() ? 0.55 : -0.35, U.easeOutCubic(k)) : game.rodA;
-        if (game.castT >= game.cast.dur) landLure();
+        const c = game.cast, k = game.castT / 0.16;
+        game.rodA = k < 1 ? U.lerp(c.a0 != null ? c.a0 : -2.3, isIce() ? 0.55 : -0.35, U.easeOutCubic(k)) : game.rodA;
+        if (!c.released && game.castT >= c.rel) {
+          // відпустив волосінь: приманка злітає з кінчика, а бланк розпрямляється й тремтить
+          c.released = true; c.x0 = game.tip[0]; c.y0 = game.tip[1]; c.ft = 0;
+          game.flexV += (2.2 + c.p * 2) * game.act().flex;
+        }
+        if (c.released) { c.ft = (c.ft || 0) + dt; game.crank += dt * 40; }
+        if (c.released && c.ft >= c.dur) landLure();
         break;
       }
       case 'wait':
@@ -1409,6 +1475,11 @@
     }
     const bt = game.state === 'fight' ? game.tension : game.lure && game.lure.snag ? 0.55 : game.biter && game.biter.state === 'bite' ? 0.35 : game.lure && game.lure.dip > 0 && game.lure.mode !== 'float' ? 0.15 : 0;
     game.bend += (bt - game.bend) * Math.min(1, dt * 10);
+    // пружність бланка: швидкий лад тремтить частіше й швидше заспокоюється
+    const act = game.act(), w = 26 + 18 * act.tip;
+    game.flexV += (-game.flex * w * w * 0.08 - game.flexV * (3.6 + act.tip * 2.2)) * dt;
+    game.flex = U.clamp(game.flex + game.flexV * dt, -0.9, 0.9);
+    if (game.lineSlack > 0) game.lineSlack = Math.max(0, game.lineSlack - dt * (G.input.down ? 3 : 0.9));
     updateHints();
   };
 
@@ -1605,7 +1676,7 @@
   }
   game.heroGeom = () => {
     const L = game.L, Sp = G.sprites;
-    const hx0 = L.heroX - 12;
+    const hx0 = (game.state === 'title' && game.titleHeroX != null ? game.titleHeroX : L.heroX) - 12;
     const hy0 = L.feetY - (Sp.HERO_H + Sp.HERO_PAD);
     return { hx0, hy0, by: hy0 + Sp.HERO_PAD, bx: hx0 + Sp.HERO_OX };
   };
@@ -1624,52 +1695,115 @@
     game.hand = hand;
     g.drawImage(Sp.heroSprite(opts), hx0, hy0);
     // моргання
-    if (game.blinkT < 0) { g.fillStyle = pal.skinShade; g.fillRect(bx + 5, by + 8, 2, 1); g.fillRect(bx + 12, by + 8, 2, 1); }
+    if (game.blinkT < 0) {
+      g.fillStyle = pal.skin; g.fillRect(bx + 5, by + 8, 2, 2); g.fillRect(bx + 12, by + 8, 2, 2);
+      g.fillStyle = pal.lash; g.fillRect(bx + 5, by + 9, 2, 1); g.fillRect(bx + 12, by + 9, 2, 1);
+    }
     if (opts.winter && Math.floor(game.t * 10) % 25 === 0 && Math.random() < 0.5) G.fx.puff(bx + 14, by + 12);
-    // вудка
-    const len = isIce() ? 16 : rod.len;
-    const a = game.rodA;
-    const dx = Math.cos(a), dy = Math.sin(a);
-    const butt = [hand[0] - dx * 5, hand[1] - dy * 5];
-    const tip0 = [hand[0] + dx * len, hand[1] + dy * len];
-    const b = game.bend;
-    const tip = [tip0[0] - b * len * 0.12, tip0[1] + b * len * 0.45];
-    const ctrl = [hand[0] + dx * len * 0.55, hand[1] + dy * len * 0.55];
-    game.tip = tip;
-    const N = game.hideRod ? -1 : Math.ceil(len * 2.2);
-    let reelPos = null, grip = null;
-    game.reelPos = null;
+    // вудка: бланк звужується до кінчика, гнеться згідно з ладом, має кільця й котушку свого типу
+    const spec = rod.spec || { rings: 4, reel: 'spin' }, act = game.act();
+    const len = isIce() ? 16 : rod.len, a = game.rodA;
+    const B = game.bend * 1.15 + game.flex; // сумарний згин бланка (радіани на кінчику)
+    const s0 = act.tip * 0.8; // звідки починає гнутись: швидкий лад — лише кінчик
+    const total = len + 5, N = game.hideRod ? 0 : Math.ceil(total * 1.6);
+    const pts = [];
+    let cx = hand[0] - Math.cos(a) * 5, cy = hand[1] - Math.sin(a) * 5;
     for (let i = 0; i <= N; i++) {
-      const t = i / N, it = 1 - t;
-      const x = it * it * butt[0] + 2 * it * t * ctrl[0] + t * t * tip[0];
-      const y = it * it * butt[1] + 2 * it * t * ctrl[1] + t * t * tip[1];
-      let c = t < 0.24 ? rod.col.handle : rod.col.blank;
-      if (rod.rainbow && t >= 0.24) c = ['#ff4d4d', '#ffa33a', '#ffe14d', '#59d66b', '#4db8ff', '#9a6bff'][Math.floor(t * 18) % 6];
-      if (t > 0.95) c = rod.col.tip;
-      if (Math.abs(t - 0.55) < 0.02 || Math.abs(t - 0.75) < 0.02 || Math.abs(t - 0.9) < 0.015) c = '#d8d8d8';
-      px(g, x, y, c);
-      if (t < 0.2) px(g, x, y + 1, U.shade(c, -0.3));
-      if (Math.abs(t - 0.15) < 0.01) reelPos = [x, y];
-      if (Math.abs(t - 0.04) < 0.01) grip = [x, y];
+      const t = i / Math.max(1, N);
+      const u = t > s0 ? (t - s0) / (1 - s0) : 0;
+      const ang = a + B * Math.pow(u, 2.2);
+      pts.push({ x: cx, y: cy, t, ang });
+      cx += Math.cos(ang) * (total / Math.max(1, N));
+      cy += Math.sin(ang) * (total / Math.max(1, N));
     }
-    if (reelPos) {
-      g.fillStyle = '#1b1020'; g.fillRect(Math.round(reelPos[0]) - 1, Math.round(reelPos[1]) + 1, 4, 4);
-      g.fillStyle = rod.col.reel; g.fillRect(Math.round(reelPos[0]), Math.round(reelPos[1]) + 2, 2, 2);
-      const kx = reelPos[0] + 1 + Math.cos(game.crank) * 2, ky = reelPos[1] + 3 + Math.sin(game.crank) * 2;
-      px(g, kx, ky, '#e8e8e8');
+    const at = (t) => pts[Math.min(pts.length - 1, Math.round(t * N))];
+    const nrm = (p, d) => [p.x - Math.sin(p.ang) * d, p.y + Math.cos(p.ang) * d]; // d>0 — «низ» бланка
+    game.tip = N ? [pts[N].x, pts[N].y] : [hand[0], hand[1]];
+    game.reelPos = null;
+    let grip = null;
+    if (N) {
+      const H0 = 0.2; // руків'я з корком
+      // кільця: густіше біля кінчика, як на справжньому бланку
+      const rings = [];
+      const nr = isIce() ? 3 : spec.rings || 4;
+      for (let i = 1; i <= nr; i++) rings.push(0.3 + 0.68 * Math.pow(i / nr, 0.85));
+      const reelT = spec.reel === 'fly' ? 0.03 : spec.reel === 'inert' ? 0.1 : 0.15;
+      const side = spec.reel === 'multi' ? -1 : 1; // мультиплікатор стоїть зверху бланка
+      // волосінь від шпулі крізь кільця до кінчика (тонка й напівпрозора)
+      const lp = [nrm(at(reelT), side * 3)];
+      for (const rt of rings) lp.push(nrm(at(rt), side * (rt < 0.6 ? 2 : 1)));
+      lp.push(game.tip);
+      g.fillStyle = 'rgba(238,244,255,0.55)';
+      for (let i = 0; i < lp.length - 1; i++) {
+        const [x0, y0] = lp[i], [x1, y1] = lp[i + 1], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+        for (let k = 1; k <= n; k++) g.fillRect(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), 1, 1);
+      }
+      // бланк
+      for (const p of pts) {
+        const t = p.t;
+        let c = t < H0 ? rod.col.handle : rod.col.blank;
+        if (rod.rainbow && t >= H0) c = ['#ff4d4d', '#ffa33a', '#ffe14d', '#59d66b', '#4db8ff', '#9a6bff'][Math.floor(t * 18) % 6];
+        if (t < H0 && Math.floor(t * 40) % 2) c = U.shade(c, -0.14); // корок/EVA
+        if (Math.abs(t - reelT) < 0.035 && t < H0 + 0.02) c = '#c8ccd4'; // котушкотримач
+        if (t > 0.96) c = rod.col.tip;
+        px(g, p.x, p.y, c);
+        if (t < 0.34) { const q = nrm(p, 1); px(g, q[0], q[1], U.shade(c, -0.3)); } // товща комлева частина
+      }
+      for (const rt of rings) { const q = nrm(at(rt), side * (rt < 0.6 ? 2 : 1)); px(g, q[0], q[1], spec.roller && rt > 0.9 ? '#ffd23f' : '#e0e4ea'); }
+      // котушка
+      const rp = at(reelT), kAng = game.crank;
+      const body = nrm(rp, side * 3);
+      const bx0 = Math.round(body[0]), by0 = Math.round(body[1]);
+      const dark = '#1b1020', rc = rod.col.reel;
+      if (spec.reel === 'spin') {
+        const st0 = nrm(rp, side * 1.5); px(g, st0[0], st0[1], '#8a8e98');
+        g.fillStyle = dark; g.fillRect(bx0 - 2, by0 - 1, 5, 4);
+        g.fillStyle = rc; g.fillRect(bx0 - 1, by0, 3, 2);
+        g.fillStyle = '#e8e8f0'; g.fillRect(bx0 + 1, by0, 1, 2); // шпуля
+      } else if (spec.reel === 'multi') {
+        g.fillStyle = dark; g.fillRect(bx0 - 2, by0 - 2, 6, 4);
+        g.fillStyle = rc; g.fillRect(bx0 - 1, by0 - 1, 4, 2);
+        g.fillStyle = '#e8e8f0'; g.fillRect(bx0, by0 - 1, 2, 1);
+      } else {
+        // кругла котушка: нахлистова чи інерційна «Дніпро»
+        const r = spec.reel === 'fly' ? 2 : 3;
+        g.fillStyle = dark; g.fillRect(bx0 - r, by0 - r + 1, r * 2 + 1, r * 2 - 1); g.fillRect(bx0 - r + 1, by0 - r, r * 2 - 1, r * 2 + 1);
+        g.fillStyle = rc; g.fillRect(bx0 - r + 1, by0 - r + 1, r * 2 - 1, r * 2 - 1);
+        px(g, bx0, by0, '#e8e8f0');
+      }
+      const kr = spec.reel === 'inert' ? 2.5 : 2;
+      const kx = bx0 + Math.cos(kAng) * kr + (spec.reel === 'spin' ? 1 : 0), ky = by0 + Math.sin(kAng) * kr;
+      px(g, kx, ky, '#f4f4f4');
       game.reelPos = [kx, ky];
+      grip = nrm(at(0.05), 0);
+      // під час замаху вудка йде за спиною: голову малюємо поверх бланка
+      if (st === 'charge' || (st === 'cast' && game.castT < 0.06)) {
+        const hs = Sp.heroSprite(opts), hh = Sp.HERO_PAD + 14;
+        g.drawImage(hs, 0, 0, hs.width, hh, hx0, hy0, hs.width, hh);
+      }
     }
-    // руки: рукав, передпліччя з тінню, кисть
+    // руки: рукав із манжетою, передпліччя з тінню, кисть — спершу м'який контур, потім заливка
     const arm = (sx, sy, ex, ey) => {
       const n = Math.max(1, Math.ceil(Math.hypot(ex - sx, ey - sy)));
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        const x = Math.round(sx + (ex - sx) * t), y = Math.round(sy + (ey - sy) * t);
-        if (t < 0.32) { g.fillStyle = pal.sleeve; g.fillRect(x, y, 3, 3); g.fillStyle = pal.sleeveShade; g.fillRect(x, y + 2, 3, 1); }
-        else { g.fillStyle = pal.skin; g.fillRect(x, y, 2, 2); g.fillStyle = pal.skinShade; g.fillRect(x, y + 1, 1, 1); }
+      const pts = [];
+      for (let i = 0; i <= n; i++) { const t = i / n; pts.push([Math.round(sx + (ex - sx) * t), Math.round(sy + (ey - sy) * t), t]); }
+      const hx = Math.round(ex), hy = Math.round(ey);
+      g.fillStyle = pal.outline;
+      for (const [x, y, t] of pts) if (t >= 0.32) g.fillRect(x - 1, y - 1, 4, 4);
+      g.fillRect(hx - 2, hy - 2, 5, 5);
+      for (const [x, y, t] of pts) {
+        if (t < 0.32) {
+          g.fillStyle = pal.sleeve; g.fillRect(x, y, 3, 3);
+          g.fillStyle = pal.sleeveShade; g.fillRect(x, y + 2, 3, 1);
+          if (t > 0.24) { g.fillStyle = pal.cuff; g.fillRect(x, y, 3, 1); }
+        } else {
+          g.fillStyle = pal.skin; g.fillRect(x, y, 2, 2);
+          g.fillStyle = pal.skinShade; g.fillRect(x, y + 1, 1, 1);
+        }
       }
-      g.fillStyle = pal.skin; g.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 3);
-      g.fillStyle = pal.skinShade; g.fillRect(Math.round(ex) - 1, Math.round(ey) + 1, 3, 1);
+      g.fillStyle = pal.skin; g.fillRect(hx - 1, hy - 1, 3, 3);
+      g.fillStyle = pal.skinLight; g.fillRect(hx - 1, hy - 1, 1, 1);
+      g.fillStyle = pal.skinShade; g.fillRect(hx - 1, hy + 1, 3, 1);
     };
     arm(bx + 16, by + 16, hand[0], hand[1]);
     const reeling = st === 'fight' || (st === 'wait' && G.input.down);
@@ -1707,11 +1841,16 @@
     };
     const st = game.state;
     if (st === 'cast') {
-      const c = game.cast, k = Math.min(1, game.castT / c.dur);
+      const c = game.cast;
       const ty = isIce() ? L.feetY + 2 : L.waterY;
-      const x = U.lerp(c.x0, c.tx, k);
-      const y = U.lerp(c.y0, ty, k) - Math.sin(k * Math.PI) * (isIce() ? 4 : 22 + c.p * 20);
-      drawLine(x, y, 2);
+      let x, y;
+      if (!c.released) { x = tip[0]; y = tip[1] + 3; drawLine(x, y, 0); }
+      else {
+        const k = Math.min(1, c.ft / c.dur);
+        [x, y] = game.castPath(k, c.x0, c.y0, c.tx, ty, c.p, c.g);
+        // волосінь сходить зі шпулі петлями й провисає тим більше, чим далі полетіла приманка
+        drawLine(x, y, 2 + k * (6 + c.p * 10));
+      }
       drawLureSprite(g, x, y, true);
     } else if (st === 'wait' && game.lure) {
       const l = game.lure;
@@ -1729,7 +1868,7 @@
           else dip = 5 + Math.sin(t * 30) * 1.5;
         }
         const by = sy + dip * (l.dipK > 0 ? Math.sin(l.dipK * 6) : 1);
-        drawLine(l.x, by - 3, 3);
+        drawLine(l.x, by - 3, 3 + game.lineSlack * 14);
         g.fillStyle = 'rgba(230,240,255,0.3)';
         for (let y = by + 2; y < l.hy; y++) g.fillRect(Math.round(l.x), y, 1, 1);
         drawLureSprite(g, l.x, l.hy, false);
@@ -1742,7 +1881,7 @@
           g.restore();
         } else G.sprites.drawBobber(g, l.x, by, SV().cos.equip.bobber, t);
       } else if (l.mode === 'spin') {
-        drawLine(l.x, l.y, G.input.down ? 1 : 6);
+        drawLine(l.x, l.y, (G.input.down ? 1 : 6) + game.lineSlack * 14);
         drawLureSprite(g, l.x, l.y, false);
       } else {
         drawLine(L.holeX, L.feetY + 2, 0);
