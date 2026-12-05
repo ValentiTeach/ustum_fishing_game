@@ -299,7 +299,6 @@
         case 'bite': this.tone(n(76), 0.08, { vol: 0.2 }); this.tone(n(83), 0.12, { vol: 0.2, delay: 0.08 }); break;
         case 'hook': this.tone(n(64), 0.06, { vol: 0.2 }); this.tone(n(71), 0.06, { vol: 0.2, delay: 0.05 }); this.tone(n(76), 0.12, { vol: 0.2, delay: 0.1 }); break;
         case 'reel': this.tone(1800 + Math.random() * 300, 0.02, { vol: 0.04, type: 'triangle' }); break;
-        case 'drag': this.tone(2600 + Math.random() * 500, 0.012, { vol: 0.05, type: 'square' }); break;
         case 'warn': this.tone(1046, 0.07, { vol: 0.12, type: 'sawtooth' }); break;
         case 'snap': this.noise(0.15, { f0: 6000, ftype: 'highpass', vol: 0.4 }); this.tone(600, 0.4, { type: 'sawtooth', to: 80, vol: 0.18 }); break;
         case 'lose': [67, 63, 60, 55].forEach((m, i) => this.tone(n(m), 0.16, { vol: 0.15, delay: i * 0.12, type: 'triangle' })); break;
@@ -317,6 +316,8 @@
         case 'pop': this.tone(300, 0.06, { type: 'square', to: 900, vol: 0.12 }); break;
         case 'thunder': this.noise(2.2, { f0: 400, f1: 60, vol: 0.55, attack: 0.05 }); this.tone(45, 1.6, { type: 'sawtooth', vol: 0.12, to: 30 }); break;
         case 'tick': this.tone(1600, 0.025, { vol: 0.08, type: 'square' }); break;
+        // тріск фрикціону: шпуля прокручується під натягом
+        case 'drag': this.noise(0.03, { f0: 4200, ftype: 'bandpass', q: 6, vol: 0.12 }); this.tone(2600 + Math.random() * 500, 0.015, { vol: 0.05, type: 'square' }); break;
         case 'caseOpen': this.noise(0.4, { f0: 800, f1: 3000, ftype: 'bandpass', q: 3, vol: 0.2 }); [60, 67, 72].forEach((m, i) => this.tone(n(m), 0.12, { vol: 0.12, delay: 0.1 + i * 0.07 })); break;
         case 'reveal': [72, 76, 79, 84, 88].forEach((m, i) => this.tone(n(m), 0.18, { vol: 0.14, delay: i * 0.06, type: 'triangle' })); break;
         case 'legend': [72, 76, 79, 84, 79, 84, 88, 91, 96].forEach((m, i) => this.tone(n(m), 0.22, { vol: 0.13, delay: i * 0.08 })); break;
@@ -344,10 +345,10 @@
         album: {}, ach: {},
         stats: { caught: 0, released: 0, sold: 0, bosses: 0, bottles: 0, trash: 0, maxW: 0, frenzyBest: 0, golden: 0, junk: 0, night: 0, storm: 0, bestStreak: 0, casesOpened: 0, contracts: 0, bullseye: 0, minis: 0, netBest: 0, wormsBest: 0, protected: 0, favCatch: 0, groundbait: 0, quizBest: 0, sonarBest: 0, gullsPerfect: 0, giants: 0 },
         tut: { cast: 0, bite: 0, fight: 0 },
-        settings: { music: true, sfx: true, musicVol: 0.8, sfxVol: 0.8, quality: 'auto', shake: true, hints: true, difficulty: 'normal', dayLen: 360, weather: 'auto', autoSell: false, trajectory: true, vibrate: true, menuTheme: 'auto' },
+        settings: { music: true, sfx: true, musicVol: 0.8, sfxVol: 0.8, quality: 'auto', shake: true, hints: true, difficulty: 'normal', dayLen: 360, weather: 'auto', autoSell: false, trajectory: true, vibrate: true, drag: 'medium', menuTheme: 'auto' },
         heroName: '',
         mini: { cast: { best: 0, last: [] }, net: { best: 0, last: [] }, worms: { best: 0, last: [] }, quiz: { best: 0, last: [] }, sonar: { best: 0, last: [] }, gulls: { best: 0, last: [] } },
-        noteIdx: 0, clock: 0.32,
+        noteIdx: 0, clock: 0.32, day: 0,
         cos: { owned: { hat: ['none'], shirt: ['grey'], bobber: ['classic'] }, equip: { hat: 'none', shirt: 'grey', bobber: 'classic' } },
         cases: { wood: 1, silver: 0, gold: 0 },
         boosts: { luck: 0, coins: 0, reel: 0, bite: 0 },

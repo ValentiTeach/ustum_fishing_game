@@ -755,6 +755,7 @@
     mg_gulls: [['..........', '.oo....oo.', 'oWWo..oWWo', '.oWWooWWo.', '..oWWWWoYo', '...oWWWWo.', '....oooo..', '..........', 'oBBBBBBBBo', 'oooooooooo']],
     chat: [['..........', '.oooooooo.', 'oWWWWWWWWo', 'oWWWWWWWWo', 'oWoWoWoWWo', 'oWWWWWWWWo', '.oooWWoooo', '...oWo....', '...oo.....', '..........']],
     users: [['..oo...oo.', '.oSSo.oSSo', '.oSSo.oSSo', '..oo...oo.', '.oBBo.oRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', 'oBBBBoRRRo', '..........', '..........'], { S: '#f2c4a0' }],
+    restart: [['...oooo.o.', '.ooWWWWoWo', 'oWWooooWWo', 'oWo...oWWo', 'oWo..ooooo', 'oWo.......', 'oWo....oo.', '.oWo..oWo.', '..oWWWWo..', '...oooo...'], { W: '#9ae6ff' }],
     pause: [['..........', '.oooo.oooo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oWWo.oWWo', '.oooo.oooo', '..........']],
     // міні-ігри
     joy: [['..........', '.oooooooo.', 'oKKKKKKKKo', 'oKWKKKRKKo', 'oWWWKRKRKo', 'oKWKKKRKKo', 'oKKKKKKKKo', '.oo....oo.', '..........', '..........'], { K: '#4a4a5e' }],

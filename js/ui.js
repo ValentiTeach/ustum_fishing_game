@@ -24,13 +24,14 @@
               <div class="chip dim" id="locName"></div>
             </div>
             <div class="hud-row">
-              <div class="chip dim" id="wxChip" title="Погода і час доби">${img(ico('w_sun'), 'ico')}<span id="wxName"></span><span class="sep">·</span><span id="clockV"></span></div>
+              <div class="chip dim" id="wxChip" title="Погода і час доби">${img(ico('w_sun'), 'ico')}<span id="wxName"></span><span class="sep">·</span><span id="clockV"></span><span class="sep">·</span><span id="baroV"></span></div>
               <div class="chip streak" id="streakChip" hidden></div>
               <div class="chip dim" id="boostChip" hidden></div>
             </div>
           </div>
           <div class="hud-right">
             <button class="ibtn" data-act="pause" title="Пауза (Esc або P)" aria-label="Пауза">${img(ico('pause'))}</button>
+            <button class="ibtn" data-act="restartMenu" title="Рестарт (R)" aria-label="Рестарт гри">${img(ico('restart'))}</button>
             <button class="ibtn" data-open="map" title="Мапа" aria-label="Мапа">${img(ico('map'))}</button>
             <button class="ibtn" data-open="album" title="Альбом улову" aria-label="Альбом улову">${img(ico('book'))}</button>
             <button class="ibtn" data-open="shop" title="Магазин" aria-label="Магазин">${img(ico('bag'))}<i class="dot" id="shopDot" hidden></i></button>
@@ -50,6 +51,7 @@
             ${img('', 'ico" id="rodIco')}<span id="rodName"></span><span class="sep">·</span>${img('', 'ico" id="baitIco')}<span id="baitName"></span>
           </button>
           <button class="chip gear-chip gb-chip" id="gbBtn" data-act="throwGb" hidden>${img(ico('gb_sweet'), 'ico')}<span>Прикормка ×<b id="gbCnt">0</b></span></button>
+          <button class="chip gear-chip drag-chip" id="dragBtn" data-act="drag" title="Фрикціон котушки: натисни, щоб змінити (клавіша D)" hidden>${img(ico('reel'), 'ico')}<span>Фрикціон: <b id="dragV"></b></span></button>
           <button class="chip gear-chip" id="miniExit" data-act="miniExit" hidden>Вийти з міні-гри</button>
         </div>
       </div>
@@ -86,6 +88,8 @@
       if (e.target && e.target.tagName === 'INPUT') return;
       if (e.code === 'Escape' && !$('#modal').hidden) { ui.close(); return; }
       if (e.code === 'Escape' || e.code === 'KeyP') { if (ui.pauseOpen) ui.resume(); else ui.pause(); }
+      if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) { if (ui.pauseOpen && ui.pauseMode === 'restart') ui.resume(); else if (!ui.blocking() || ui.pauseOpen) ui.restartMenu(); }
+      if (e.code === 'KeyD' && !ui.blocking()) ui.act('drag');
     });
     // ховаємо вкладку чи згортаємо додаток — гра стає на паузу
     document.addEventListener('visibilitychange', () => { if (document.hidden) ui.pause(true); });
@@ -159,6 +163,14 @@
       $('#wxChip').title = 'Зараз: ' + Wd.name + ' · Далі: ' + G.WEATHER[gm.wx.next].name;
     }
     $('#clockV').textContent = G.clockText(s.clock) + ' ' + G.PHASES[G.phaseOf(s.clock)].toLowerCase();
+    if (gm.baro) {
+      const tr = gm.baroTrend();
+      $('#baroV').textContent = Math.round(gm.baro.p) + (tr < 0 ? '↓' : tr > 0 ? '↑' : '');
+      $('#wxChip').title = 'Зараз: ' + G.WEATHER[gm.wx.type].name + ' · Далі: ' + G.WEATHER[gm.wx.next].name + '\nТиск ' + Math.round(gm.baro.p) + ' мм рт. ст.: ' + gm.baroText() + '\nМісяць: ' + gm.moon().name.toLowerCase();
+    }
+    const dragOn = (gm.state === 'fight' || gm.state === 'wait' || gm.state === 'idle') && !gm.match && !G.mini.active;
+    $('#dragBtn').hidden = !dragOn;
+    if (dragOn) $('#dragV').textContent = gm.drag().name.toLowerCase();
     const sk = $('#streakChip');
     if (gm.streak >= 2) { sk.hidden = false; sk.textContent = 'Серія ×' + gm.streak + ' · +' + Math.min(gm.streak - 1, 10) * 5 + '%'; } else sk.hidden = true;
     const bc = $('#boostChip');
@@ -654,6 +666,8 @@
       return `<div class="setts">
         <p class="help"><b>Як грати.</b> Усе робиться однією кнопкою: мишка, дотик, пробіл або Enter. <b>Затисни</b> — замах, <b>відпусти</b> — закид. Коли поплавок <b>пірне</b> — тисни! Під час боротьби тримай стрілку манометра в <b>зеленому</b>: тримаєш кнопку — натяг росте, відпускаєш — слабшає. Наприкінці тисни, коли риска підсаку в зеленому. <b>Esc</b> або <b>P</b> — пауза.</p>
         <p class="help"><b>Погода й час.</b> Кожна риба має улюблений час доби й погоду — дивись в альбомі. Вітер зносить приманку, у тумані далеку рибу погано видно, у грозу великі риби активніші.</p>
+        <p class="help"><b>Як у житті.</b> Кожна риба клює по-своєму: лящ і карась <b>піднімають</b> поплавок і кладуть його на бік, окунь і судак <b>ведуть убік</b>, щука <b>різко топить</b>, дрібнота <b>смикає</b> й об’їдає наживку. Підсікай швидко — тоді гачок сидить міцно. Важкий сплеск лякає рибу. Спінінгова приманка може <b>зачепитися</b> за корч — смикай короткими натисканнями, не тягни. <b>Фрикціон</b> (кнопка внизу або D) рятує волосінь, але віддає рибі шпулю. Тиск і фаза місяця теж впливають на клювання — дивись на погоду вгорі.</p>
+        ${setRow('Рестарт рибалки', 'Якщо щось застрягло: перемотати снасті й почати рибалку тут заново. Прогрес лишається', `<button class="btn alt" data-act="restartSoft">${img(ico('restart'))}Рестарт</button>`)}
         ${setRow('Почати спочатку', 'Стерти весь прогрес', `<button class="btn danger" data-act="reset">${ui.confirmReset ? 'Точно стерти?' : 'Скинути'}</button>`)}
       </div>`;
     }
@@ -665,6 +679,7 @@
       ${setRow('Тривалість доби', 'Як швидко минає день і ніч', seg('dayLen', [[180, '3 хв'], [360, '6 хв'], [720, '12 хв'], [0, 'Стоп']]))}
       ${setRow('Час доби зараз', 'Перемотати годинник', `<div class="seg">${[['0.25', 'Світанок'], ['0.45', 'День'], ['0.76', 'Захід'], ['0.95', 'Ніч']].map(([k, n]) => `<button class="tab" data-act="setClock" data-id="${k}">${n}</button>`).join('')}</div>`)}
       ${setRow('Погода', 'Змінна — будь-яка; спокійна — без грози, туману й вітру', seg('weather', [['auto', 'Змінна'], ['calm', 'Спокійна'], ['clear', 'Завжди ясно']]))}
+      ${setRow('Фрикціон котушки', 'Слабкий — волосінь не рветься, але риба змотує шпулю; тугий — котушка тягне сильніше, ривки б’ють по волосіні', seg('drag', [['loose', 'Слабкий'], ['medium', 'Середній'], ['tight', 'Тугий']]))}
       ${setRow('Швидкий улов', 'Без фото: риба продається сама, не зупиняючи гру', tog('autoSell'))}
     </div>`;
   };
@@ -682,22 +697,52 @@
     ui.renderPause();
     $('#pauseOv').hidden = false;
   };
+  ui.pauseMode = 'pause';
   ui.renderPause = () => {
     const s = SV(), gm = G.game;
+    if (ui.pauseMode === 'restart') return ui.renderRestart();
     const wx = gm.wx ? G.WEATHER[gm.wx.type].name : '';
+    const nature = gm.baro ? `<p class="help small">Тиск ${Math.round(gm.baro.p)} мм — ${esc(gm.baroText())} · Місяць: ${esc(gm.moon().name.toLowerCase())} · День ${(s.day || 0) + 1}</p>` : '';
     $('#pauseOv').innerHTML = `<div class="res-box pause-box"><h2>Пауза</h2>
       <p class="help">${esc(gm.loc ? gm.loc.name : '')} · ${esc(G.clockText(s.clock))} · ${esc(wx)}${G.mini.active ? ' · міні-гра «' + esc(G.mini.DEFS[G.mini.active.id].name) + '»' : ''}</p>
+      ${nature}
       <div class="pause-btns">
         <button class="btn green big" data-act="resume">Продовжити</button>
+        <button class="btn alt" data-act="restartMenu">${img(ico('restart'))}Рестарт</button>
         <button class="btn alt" data-act="pauseSettings">${img(ico('gear'))}Налаштування</button>
         <button class="btn alt" data-act="pauseHelp">${img(ico('book'))}Як грати</button>
         <button class="btn alt" data-act="toTitle">Головне меню</button>
       </div>
-      <p class="help small">Esc або P — продовжити. Прогрес зберігається автоматично.</p></div>`;
+      <p class="help small">Esc або P — продовжити, R — рестарт. Прогрес зберігається автоматично.</p></div>`;
+  };
+  // Меню рестарту: м'який (лише рибалка) або повний (новий гравець з нуля)
+  ui.restartMenu = () => {
+    if (G.game.match) { ui.toast('Рестарт недоступний', 'Змагання триває для всіх гравців', 'flag'); return; }
+    if ($('#hud').hidden) return;
+    if (!$('#modal').hidden) ui.close();
+    for (const sel of ['#trophy', '#caseOv', '#results']) if (!$(sel).hidden) return;
+    if (!ui.pauseOpen) ui.pause();
+    if (!ui.pauseOpen) return;
+    ui.pauseMode = 'restart';
+    ui.confirmWipe = false;
+    G.audio.play('click');
+    ui.renderPause();
+  };
+  ui.renderRestart = () => {
+    const s = SV();
+    $('#pauseOv').innerHTML = `<div class="res-box pause-box"><h2>Рестарт</h2>
+      <div class="pause-btns">
+        <button class="btn green big" data-act="restartSoft">${img(ico('restart'))}Перезапустити рибалку</button>
+        <p class="help small">Снасті перемотаються, риба й погода — заново. Монети, вудки, улов і рівень (${s.level}) лишаються.</p>
+        <button class="btn danger" data-act="restartWipe">${ui.confirmWipe ? 'Так, стерти все й почати з нуля!' : 'Нова гра з нуля'}</button>
+        <p class="help small">${ui.confirmWipe ? 'Увесь прогрес зникне назавжди. Натисни ще раз, щоб підтвердити.' : 'Стирає весь прогрес: монети, улов, досягнення.'}</p>
+        <button class="btn alt" data-act="restartBack">Назад</button>
+      </div></div>`;
   };
   ui.resume = () => {
     if (!ui.pauseOpen) return;
     ui.pauseOpen = false;
+    ui.pauseMode = 'pause';
     $('#pauseOv').hidden = true;
     G.game.paused = !$('#modal').hidden;
     G.input.reset();
@@ -780,6 +825,32 @@
       case 'pauseHelp': ui.open('settings', 'other'); break;
       case 'toTitle': ui.toTitle(); break;
       case 'menuTheme': s.settings.menuTheme = id; G.save.write(); ui.render(); break;
+      case 'restartMenu': ui.restartMenu(); break;
+      case 'restartBack': G.audio.play('click'); ui.pauseMode = 'pause'; ui.confirmWipe = false; ui.renderPause(); break;
+      case 'restartSoft':
+        if (G.game.match) { no(); break; }
+        ui.closeAll();
+        ui.resume();
+        for (const sel of ['#trophy', '#caseOv', '#legend', '#results', '#quizOv']) $(sel).hidden = true;
+        G.game.restart();
+        ui.updateHud();
+        break;
+      case 'restartWipe':
+        if (!ui.confirmWipe) { ui.confirmWipe = true; G.audio.play('warn'); ui.renderPause(); break; }
+        ui.confirmWipe = false;
+        ui.closeAll();
+        ui.resume();
+        for (const sel of ['#trophy', '#caseOv', '#legend', '#results', '#quizOv']) $(sel).hidden = true;
+        if (G.mini.active) G.mini.abort();
+        G.save.reset();
+        G.game.loc = G.LOCS.river;
+        G.game.restart();
+        G.Q.apply();
+        G.audio.applySettings();
+        ui.updateHud(true);
+        ui.toast('Нова гра', 'Прогрес скинуто — почнімо з початку!', 'star');
+        break;
+      case 'drag': if (G.game.cycleDrag()) { ui.tickHud(1); if (ui.screen === 'settings') ui.render(); } else no(); break;
       case 'quality': s.settings.quality = id; if (id !== 'auto') G.Q.low = id === 'low'; else G.Q.low = false; G.Q.apply(); G.save.write(); ui.render(); break;
       case 'miniPlay': ui.close(); G.mini.start(id); break;
       case 'miniExit': G.mini.quit(); break;

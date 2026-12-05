@@ -1,0 +1,13 @@
+{
+  "name": "ustym-fishing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Піксельна гра «Устим і Золота Рибка» з онлайн-змаганнями",
+  "scripts": {
+    "start": "node server/server.js",
+    "build": "node tools/build.js && node tools/public.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
