@@ -66,6 +66,8 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .dot[hidden] { display: none; }
 .hud-bottom { position: absolute; left: calc(var(--s) * 3); bottom: calc(var(--s) * 3); }
 .gear-chip { font-size: var(--fs); }
+/* фрикціон — над рядком спорядження, щоб не перекривати манометр під час боротьби */
+.drag-chip { position: absolute; left: 0; bottom: calc(100% + var(--s) * 2); color: #9ae6ff; }
 .gear-chip:hover { background: var(--panel-3); }
 .mp-panel { position: absolute; top: calc(var(--s) * 19); right: calc(var(--s) * 3); width: calc(var(--s) * 92); background: rgba(20, 15, 31, 0.82); padding: calc(var(--s) * 2) calc(var(--s) * 2.5); font-size: var(--fs); display: flex; flex-direction: column; gap: calc(var(--s) * 0.8); font-variant-numeric: tabular-nums; }
 .mp-panel[hidden] { display: none; }

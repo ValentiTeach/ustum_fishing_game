@@ -1,0 +1,12 @@
+# Опис сервісу для Render (https://render.com): New → Blueprint → вибрати цей репозиторій
+services:
+  - type: web
+    name: ustym-fishing
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: PUBLIC
+        value: "1"

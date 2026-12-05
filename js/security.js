@@ -112,6 +112,7 @@
       s.settings.difficulty = ['easy', 'normal', 'hard'].includes(d.settings.difficulty) ? d.settings.difficulty : 'normal';
       s.settings.dayLen = [0, 180, 360, 720].includes(d.settings.dayLen) ? d.settings.dayLen : 360;
       s.settings.weather = ['auto', 'calm', 'clear'].includes(d.settings.weather) ? d.settings.weather : 'auto';
+      s.settings.drag = ['loose', 'medium', 'tight'].includes(d.settings.drag) ? d.settings.drag : 'medium';
     }
     if (d.mini && typeof d.mini === 'object') for (const k in s.mini) {
       const m = d.mini[k];
@@ -121,6 +122,7 @@
     }
     s.noteIdx = int(d.noteIdx, 0, 1e6, 0);
     s.clock = num(d.clock, 0, 0.9999, s.clock);
+    s.day = int(d.day, 0, 1e6, 0);
     // косметика
     if (d.cos && typeof d.cos === 'object') {
       for (const slot in G.COSMETICS) {
