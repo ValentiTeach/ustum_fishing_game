@@ -117,9 +117,32 @@
     return s;
   }
 
+  // «Щедрик» Миколи Леонтовича (1916, суспільне надбання) — тема різдвяного меню, соль мінор, розмір 3/8
+  function xmasSong() {
+    const bars = 16, steps = bars * 6;
+    const s = Object.assign(blank(steps), { bpm: 112, swing: 0, steps, chords: [0, 0, 0, 0, 0, 0], sc: SC.minor, key: 67, o: { arp: 'tri' } });
+    const N = { F4: 65, G4: 67, A4: 69, Bb4: 70, C5: 72, D5: 74, Eb5: 75, F5: 77, G5: 79 };
+    const osti = (a, b, c, d) => [[a, 0, 2], [b, 2, 1], [a, 3, 1], [d || c, 4, 2]];
+    const bar = [];
+    for (let i = 0; i < 8; i++) bar.push(osti('Bb4', 'A4', 'G4'));
+    for (let i = 0; i < 4; i++) bar.push(osti('D5', 'C5', 'Bb4'));
+    bar.push([['G5', 0, 1], ['G5', 1, 1], ['G5', 2, 1], ['G5', 3, 1], ['F5', 4, 1], ['Eb5', 5, 1]]);
+    bar.push([['D5', 0, 2], ['D5', 2, 1], ['D5', 3, 1], ['C5', 4, 1], ['Bb4', 5, 1]]);
+    bar.push([['C5', 0, 2], ['C5', 2, 1], ['C5', 3, 1], ['Bb4', 4, 1], ['A4', 5, 1]]);
+    bar.push([['G4', 0, 6]]);
+    bar.forEach((notes, b) => {
+      for (const [n, p, l] of notes) put(s, b * 6 + p, N[n], l, p === 0 ? 1 : 0.8, b >= 4 && b < 8 ? N[n] - 12 : b >= 8 && b < 12 ? N[n] - 3 - (n === 'D5' ? 1 : 0) : null);
+      s.bass[b * 6] = [b >= 12 && b < 15 ? [39, 46, 50][b - 12] : 43, 6];
+      s.bell[b * 6] = 0.8; s.bell[b * 6 + 3] = 0.45;
+      if (b >= 4) s.kick[b * 6] = 0.7;
+    });
+    return s;
+  }
+
   // Теми (складаються один раз, коли знадобляться)
   const DEF = {
     title: { gain: 1.05, make: titleSong, lead: 'p25', arp: 'p12' },
+    xmas: { gain: 1.1, make: xmasSong, lead: 'p25', arp: 'tri' },
     river: { seed: 11, key: 72, mode: 'major', bpm: 128, progA: [0, 4, 5, 3], progB: [3, 4, 0, 5], rhyA: 0, rhyB: 5, conA: 0, conB: 3, bass: 'bounce', drums: 'pop', lead: 'p25', arp: 'p12' },
     lake: { gain: 1.05, seed: 23, key: 67, mode: 'major', bpm: 118, swing: 0.18, progA: [0, 5, 3, 4], progB: [3, 0, 4, 4], rhyA: 2, rhyB: 1, conA: 2, conB: 1, bass: 'walk', drums: 'pop', lead: 'tri', arp: 'p25' },
     pond: { gain: 1.1, seed: 37, key: 65, mode: 'mixo', bpm: 112, swing: 0.22, progA: [0, 6, 3, 0], progB: [3, 6, 0, 4], rhyA: 3, rhyB: 0, conA: 4, conB: 5, bass: 'bounce', drums: 'pop', lead: 'p12', arp: 'tri' },
@@ -356,7 +379,7 @@
       if (!A.ctx) return;
       let id, lvl = 1;
       const night = !!(game.env && game.env.night > 0.5);
-      if (game.state === 'title') id = 'title';
+      if (game.state === 'title') id = G.season ? G.season.theme().music : 'title';
       else if (G.mini && G.mini.active) { id = 'mini'; lvl = 2; }
       else if (game.match) { id = 'match'; lvl = game.match.phase === 'countdown' ? 1 : 2; }
       else if (game.state === 'fight' && game.hooked && game.hooked.boss) { id = 'boss'; lvl = 3; }

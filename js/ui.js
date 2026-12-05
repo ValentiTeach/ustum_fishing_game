@@ -288,6 +288,25 @@
   const lockTag = (lvl) => `<span class="need">${img(ico('lock'))}Рівень ${lvl}</span>`;
   const tierTag = (t) => `<span class="tier" style="color:${G.TIERS[t].color}">${esc(G.TIERS[t].name)}</span>`;
 
+  // Паспорт вудки: справжні характеристики бланка й котушки
+  function specTable(r) {
+    const sp = r.spec;
+    if (!sp) return '';
+    const num = (v) => String(v).replace('.', ',');
+    const act = G.ROD_ACT[sp.act];
+    const rows = [
+      ['Довжина', num(sp.m.toFixed(2)) + ' м'],
+      ['Тест', num(sp.test[0]) + '–' + num(sp.test[1]) + ' г'],
+      ['Лад', act.name + ' — ' + act.desc],
+      ['Бланк', sp.mat + ' · ' + sp.rings + (sp.roller ? ' роликових кілець' : ' кілець')],
+      ['Котушка', sp.reelName],
+      ['Передавальне', sp.gear2 ? num(sp.gear) + ':1 / ' + num(sp.gear2) + ':1' : num(sp.gear) + ':1'],
+      ['Волосінь', sp.lineName],
+      ['Фрикціон', 'до ' + sp.drag + ' кг'],
+      ['Вага', sp.gr + ' г']
+    ];
+    return `<dl class="spec">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  }
   function rodCard(id, mode) {
     const s = SV(), r = G.RODS[id];
     const own = s.rods.includes(id), on = s.rod === id, locked = r.lvl > s.level;
@@ -301,6 +320,7 @@
       <div class="ic">${img(G.sprites.rodIconURL(r))}</div>
       <div class="ct"><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
       <div class="stats"><span>Міцність</span>${bar(r.power, 7.5)}<span>Котушка</span>${bar(r.reel, 48)}<span>Закид</span>${bar(r.cast, 1)}<span>Чуйність</span>${bar(r.sens, 1.5)}</div>
+      ${specTable(r)}
       <div class="row"><span class="ds">Витримує до <b>${U.fmtN(r.maxKg)} кг</b> · волосінь ${Math.round(r.line / 5)} м${r.bonus ? '<br>Бонус: ' + Object.keys(r.bonus).map((b) => esc(G.BAITS[b].name.toLowerCase()) + ' ×' + r.bonus[b]).join(', ') : ''}</span>${action}</div>
     </div>`;
   }
@@ -341,11 +361,17 @@
     }
     const fl = fanList(id);
     const kind = b.type === 'lure' ? 'Штучна: служить довго, губиться при обриві' : id === 'worm' ? 'Природна: завжди під рукою' : 'Природна: з’їдається, коли риба клює';
+    let wtxt = '';
+    if (b.type === 'lure' && b.g) {
+      const sp = G.RODS[s.rod].spec;
+      const fit = !sp ? '' : b.g < sp.test[0] ? ' · <span class="warn">залегка для твоєї вудки (тест ' + sp.test[0] + '–' + sp.test[1] + ' г)</span>' : b.g > sp.test[1] ? ' · <span class="warn">заважка для твоєї вудки (тест ' + sp.test[0] + '–' + sp.test[1] + ' г)</span>' : ' · пасує до твоєї вудки';
+      wtxt = `<div class="ds">Вага ${b.g} г${fit}</div>`;
+    }
     return `<div class="card bait ${on ? 'on' : ''} ${locked && !own ? 'locked' : ''} ${isDeal ? 'deal' : ''}">
       <div class="ic">${img(ui.baitIcon(id))}${isDeal ? '<span class="dealtag">−' + deal.pct + '%</span>' : ''}</div>
       <div class="ct"><div class="nm">${esc(b.name)} ${hereFav ? '<span class="tag small hot">тут найкраща</span>' : hereAny ? '<span class="tag small">тут клює</span>' : ''}</div>
         <div class="ds">${esc(b.desc)}</div>
-        ${fl ? `<div class="ds fav">Найкраще для: ${esc(fl)}</div>` : ''}</div>
+        ${fl ? `<div class="ds fav">Найкраще для: ${esc(fl)}</div>` : ''}${wtxt}</div>
       <div class="row"><span class="ds">${esc(kind)}<br>${id === 'worm' ? 'У сумці: ∞' : 'У сумці: <b>' + (own ? cnt : 0) + '</b>' + (b.pack ? ' · у пачці ' + b.pack + ' шт.' : '')}</span>${action}</div>
     </div>`;
   }
@@ -619,6 +645,7 @@
         <div class="setrow"><div class="ct"><b>Якість графіки</b><div class="ds">${G.Q && G.Q.low ? 'Зараз: економна' : 'Зараз: висока'}. «Авто» сама вмикає економну на слабких пристроях</div></div><div class="seg">${[['auto', 'Авто'], ['high', 'Висока'], ['low', 'Економна']].map(([k, n]) => `<button class="tab" data-act="quality" data-id="${k}" aria-selected="${q === k}">${n}</button>`).join('')}</div></div>
         ${setRow('Трясіння екрана', 'Під час підсічки, стрибків і боротьби з босом', tog('shake'))}
         ${setRow('Траєкторія закиду', 'Пунктир і хрестик, куди впаде приманка', tog('trajectory'))}
+        <div class="setrow"><div class="ct"><b>Тема головного меню</b><div class="ds">«Авто» змінюється з порою року: зараз ${esc(G.season.auto() === 'christmas' ? 'Різдво' : G.season.THEMES[G.season.auto()].name.toLowerCase())}</div></div><div class="seg">${G.season.LIST.map((k) => `<button class="tab" data-act="menuTheme" data-id="${k}" aria-selected="${(st.menuTheme || 'auto') === k}">${k === 'auto' ? 'Авто' : esc(G.season.THEMES[k].name)}</button>`).join('')}</div></div>
         ${setRow('Підказки', 'Навчальні написи внизу екрана (важливі «ТИСНИ!» лишаються)', tog('hints'))}
         ${setRow('На весь екран', 'Якщо браузер дозволяє', `<button class="btn alt" data-act="fullscreen">${img(ico('fullscreen'))}Розгорнути</button>`)}
       </div>`;
@@ -683,6 +710,7 @@
     gm.endCast();
     gm.hooked = null; gm.F = null; gm.show = null;
     gm.state = 'title';
+    G.season.setupTitle();
     G.save.write();
     $('#hud').hidden = true;
     ui.showTitle();
@@ -751,6 +779,7 @@
       case 'pauseSettings': ui.open('settings', 'game'); break;
       case 'pauseHelp': ui.open('settings', 'other'); break;
       case 'toTitle': ui.toTitle(); break;
+      case 'menuTheme': s.settings.menuTheme = id; G.save.write(); ui.render(); break;
       case 'quality': s.settings.quality = id; if (id !== 'auto') G.Q.low = id === 'low'; else G.Q.low = false; G.Q.apply(); G.save.write(); ui.render(); break;
       case 'miniPlay': ui.close(); G.mini.start(id); break;
       case 'miniExit': G.mini.quit(); break;
@@ -975,9 +1004,12 @@
   /* ---------- титульний екран ---------- */
   ui.showTitle = () => {
     const started = SV().stats.caught > 0;
+    const thId = G.season.current(), th = G.season.theme();
+    $('#title').className = 'overlay theme-' + thId;
     $('#title').innerHTML = `<div class="t-wrap">
       <h1 class="t-title">${esc(G.heroName())}<span>і Золота Рибка</span></h1>
-      <div class="t-sub">піксельна рибалка</div>
+      <div class="t-sub">${esc(th.sub)}</div>
+      ${th.greet ? `<div class="t-greet">${esc(th.greet)}</div>` : ''}
       ${G.net && G.net.invite ? `<div class="t-invite">Тебе запросили в кімнату <b>${esc(G.net.invite.toUpperCase())}</b></div>` : ''}
       <div class="t-btns">${G.net && G.net.invite ? `<button class="btn green big" data-act="startInvite">${img(ico('users'))}Приєднатися</button>` : ''}<button class="btn big" data-act="start">${started ? 'Продовжити' : 'Грати'}</button><button class="btn alt big" data-act="startNet">${img(ico('flag'))}Змагання</button></div>
       <div class="t-hint">Одна кнопка: мишка, дотик або пробіл</div></div>`;

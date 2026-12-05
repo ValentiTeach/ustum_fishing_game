@@ -26,55 +26,56 @@
      футболка з принтом, джинсові шорти з червоним ярличком, кросівки.
      Тіло 20x41, полотно 24x47 (зверху й з боків — місце для шапок). Руки малюються окремо. */
   const HERO = [
-    '.......oooooo.......',
-    '.....ooHLLHHHoo.....',
-    '....oHLLHHHHHHHo....',
-    '...oHLHHHHHHHHHHo...',
-    '..oHHHhHHHhHHHhHHo..',
-    '..ohHhHHhHHhHHhHho..',
-    '..ohhSHhSSHhSShhdo..',
-    '..odSSBBSSSSBBSSdo..',
-    '.oSsSWESSSSSWESSso..',
-    '.osSSSSSSSSrSSSSso..',
-    '..osScSSSSSSSScSo...',
-    '...osSSMSSSSMSso....',
-    '...osSSSMMMMSSso....',
-    '....oosSSSSSsoo.....',
-    '......osSSSso.......',
-    '....ooTTusSuTToo....',
-    '...oTTTTTuuTTTTTo...',
+    '.......xxxxxx.......',
+    '.....xxHLLLHHxx.....',
+    '....xHLLLHHHHHHx....',
+    '...xHLLHHHHHHHHhx...',
+    '..xHHLHHHHhHHHHHhx..',
+    '..xhHHHhHHHhHHHhhx..',
+    '..xhhSHhSSHhSShhdx..',
+    '..xdSSbbSSSSbbSSdx..',
+    '.qSsSKKSSSSSKKSSsq..',
+    '.qssSWISSSSSWISSsq..',
+    '..qsScSSSSSnSScSq...',
+    '...qsSSMSSSSMSsq....',
+    '...qsSSSMMMMSSsq....',
+    '....qqsSSmSSsqq.....',
+    '......qsssssq.......',
+    '....ooTTuSSuTToo....',
+    '...oTTTTTTuuTTTTo...',
     '..oTTTTTTTTTTTTTto..',
-    '..otTTPPTpTTPPTTto..',
-    '..otTTPTPpppPTPTto..',
-    '..otTTPPTTpTTPPTto..',
-    '..otTTPTPpTpPTPTto..',
+    '..otTTPTTPPPTTTTto..',
+    '..otTTTPPPPpPPTTto..',
+    '..otTTPTTPPPTTTTto..',
     '..otTTTTTTTTTTTTto..',
+    '..otTTTpTpTpTpTTto..',
     '..otTTTTTTTTTTTtto..',
-    '..otuTTTTTTTTTTuto..',
-    '..oJJJJJJgJJJJJJJo..',
-    '..oJjJJJJgJJJJRJJo..',
-    '..okJJJJJgJJJJJJjo..',
+    '..otuuTTTTTTTTuuto..',
+    '..ojjkjjjgjjjkjjjo..',
+    '..oJgJJJJgJJJJRJgo..',
+    '..okJgJJJgJJJJJgjo..',
     '..ojJJJJJoJJJJJJjo..',
-    '..okjJJJko.okJJJko..',
+    '..oggggggo.ogggggo..',
     '...okkkko...okkkko..',
-    '....oSSo....oSSo....',
-    '....oSso....oSso....',
-    '....oSso....oSso....',
-    '....oSSo....oSSo....',
-    '....oSso....oSso....',
-    '....oSso....oSso....',
+    '....qSsq....qSsq....',
+    '....qSsq....qSsq....',
+    '....qSSq....qSSq....',
+    '....qSsq....qSsq....',
+    '....qSsq....qSsq....',
+    '....oaao....oaao....',
     '....oQQo....oQQo....',
-    '...oKKKKo..oKKKKo...',
-    '...oKzKKKo.oKzKKKo..',
+    '...oNQNNo..oNQNNo...',
+    '...oNzNNNo.oNzNNNo..',
     '...owwwwwo.owwwwwo..'
   ];
+  // Кольори: o — загальний контур, x — контур волосся, q — контур шкіри (вибіркові контури м'якші за чорний)
   const BASE_PAL = {
-    o: '#2a1a14', H: '#e6c066', h: '#b98c3a', L: '#fbe6a2', d: '#8a6428',
-    S: '#f2c4a0', s: '#d99c78', r: '#c07e60', c: '#efa088', E: '#33405e', W: '#f8f4f0', B: '#a9802e', M: '#a84a40',
+    o: '#2a1a14', x: '#6a4614', q: '#8a4a34', H: '#e6c066', h: '#b98c3a', L: '#fff0b8', d: '#8a6428', b: '#a8782a',
+    S: '#f4c8a4', s: '#d99c78', n: '#d08a6a', c: '#f2a28c', K: '#2a2238', I: '#4a78c8', W: '#fbf8f4', M: '#a8443c', m: '#e8a088',
     J: '#4d79bb', j: '#3b5f99', k: '#2c4878', g: '#86a8dc', R: '#d34a3c',
-    Q: '#ececec', K: '#3a3a46', z: '#5a5a70', w: '#e2e2e2'
+    a: '#d84a3c', Q: '#f2f2f2', N: '#3a3a52', z: '#ff8a3a', w: '#e8e8e8'
   };
-  const WINTER_LEGS = { J: '#2f3a58', j: '#232c44', k: '#1a2034', g: '#3a4a6a', R: '#2f3a58', Q: '#5a3a24', K: '#4a2c1c', z: '#6a4430', w: '#2a1a10' };
+  const WINTER_LEGS = { J: '#2f3a58', j: '#232c44', k: '#1a2034', g: '#3a4a6a', R: '#2f3a58', Q: '#5a3a24', a: '#5a3a24', N: '#4a2c1c', z: '#6a4430', w: '#2a1a10' };
   // Одяг: кольори для T t u (тканина) і P p (принт) або функція-візерунок
   const SHIRTS = {
     grey: { T: '#aeb2b9', t: '#8b8f97', u: '#6e727a', P: '#555a66', p: '#f0f0f0' },
@@ -98,6 +99,7 @@
     ushanka: { y: 3, pal: {}, rows: ['........oooooooo........', '......ooUUUUUUUUoo......', '.....oUUUuUUUUuUUUo.....', '....oUUUUUUUUUUUUUUo....', '...oFFFFFFFFFFFFFFFFo...', '...oFfFFFfFFFFfFFFfFo...', '...oFFo..........oFFo...', '...oFFo..........oFFo...', '...oFfo..........oFfo...', '...oFFo..........oFFo...', '...oFFo..........oFFo...', '....oo............oo....'] },
     straw: { y: 4, pal: { R: '#b8322a' }, rows: ['.........oooooo.........', '........oYYYYYYo........', '.......oYyYYYYyYo.......', '.......oRRRRRRRRo.......', '.oooooYYYYYYYYYYYYooooo.', 'oYYyYYYYYyYYYYYyYYYYyYYo', '.oooooooooooooooooooooo.'] },
     captain: { y: 4, pal: {}, rows: ['.......oooooooooo.......', '......oWWWWWWWWWWo......', '.....oWWWWWGWWWWWWo.....', '.....oWWWWGGGWWWWWo.....', '.....oKKKKKKKKKKKKo.....', '.....ooooooooooooKKKo...', '................oooo....'] },
+    santa: { y: 2, pal: { f: '#d8dce4' }, rows: ['...................oWWo.', '..........oooooooooWWWWo', '........ooCCCCCCCcoWWo..', '.......oCCCCCCCCCco.oo..', '......oCCCCCCcCCCCo.....', '.....oCCCCCCCCCCCCCo....', '...oWWWWWWWWWWWWWWWWo...', '...oWfWWWfWWWWfWWWfWo...', '....oooooooooooooooo....'] },
     crown: { y: 3, pal: {}, rows: ['.......G...G...G........', '......oGo.oGo.oGo.......', '......oGGoGrGoGGo.......', '......oGGGGGGGGGo.......', '......oGBGGrGGBGo.......', '......oggggggggggo......'.slice(0, 24), '.......oooooooooo.......'] }
   };
   HATS.cap_blue.rows = HATS.cap_red.rows;
@@ -123,6 +125,7 @@
         let ch = HERO[y][x];
         if (ch === '.') continue;
         if (winter && y >= 31 && y <= 37 && (ch === 'S' || ch === 's')) ch = ch === 'S' ? 'J' : 'j';
+        if (winter && y >= 31 && ch === 'q') ch = 'o';
         let col;
         if ('TtuPp'.includes(ch)) {
           if (typeof shirt === 'function') col = 'Pp'.includes(ch) ? shirt('T', x, y) : shirt(ch, x, y);
@@ -140,7 +143,11 @@
   };
   S.heroPal = (opts) => {
     const winter = !!opts.winter;
-    return { skin: BASE_PAL.S, skinShade: BASE_PAL.s, sleeve: winter ? SHIRTS.jacket.T : S.shirtBase(opts.shirt), sleeveShade: U.shade(winter ? SHIRTS.jacket.T : S.shirtBase(opts.shirt), -0.2) };
+    const sl = winter ? SHIRTS.jacket.T : S.shirtBase(opts.shirt);
+    return {
+      skin: BASE_PAL.S, skinShade: BASE_PAL.s, skinLight: '#ffdcc0', lash: BASE_PAL.q, outline: 'rgba(122,58,40,0.75)',
+      sleeve: sl, sleeveShade: U.shade(sl, -0.2), cuff: U.shade(sl, -0.32)
+    };
   };
   // Мініатюри косметики для гардероба
   S.cosmeticIcon = (slot, id) => {
@@ -799,10 +806,12 @@
       g.fillStyle = cl;
       g.fillRect(x, y, 1, 1);
     }
+    // котушка свого типу: безінерційна знизу, мультиплікатор зверху, кругла — на п'ятці
+    const kind = (rod.spec && rod.spec.reel) || 'spin';
     g.fillStyle = '#1b1020';
-    g.fillRect(2, 9, 4, 3);
-    g.fillStyle = col.reel;
-    g.fillRect(3, 9, 2, 2);
+    if (kind === 'multi') { g.fillRect(2, 6, 4, 3); g.fillStyle = col.reel; g.fillRect(3, 6, 2, 2); }
+    else if (kind === 'fly' || kind === 'inert') { g.fillRect(0, 8, 4, 4); g.fillStyle = col.reel; g.fillRect(1, 9, 2, 2); }
+    else { g.fillRect(3, 9, 4, 3); g.fillStyle = col.reel; g.fillRect(4, 10, 2, 1); g.fillStyle = '#e8e8f0'; g.fillRect(6, 10, 1, 1); }
     iconCache.set(key, cc);
     return cc;
   };
